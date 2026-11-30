@@ -41,6 +41,12 @@ func jsGet(v any, key string) any {
 	return jsUndefined
 }
 
+// isJSString is `typeof v === "string"` for a JSON value.
+func isJSString(v any) bool {
+	_, ok := v.(string)
+	return ok
+}
+
 // jsIndex0 is `v?.[0]`: an array's first element, a string's first UTF-16
 // code unit, an object's "0" member, else undefined.
 func jsIndex0(v any) any {

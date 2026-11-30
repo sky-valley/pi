@@ -1609,9 +1609,13 @@ moment the port gains a `PrepareNextTurn`-driven or persisted compaction path.
 
 **D5 — `reasoning_details` merge: a saturated `index` renders differently.**
 `{"index": 1e400}` followed by an adjacent same-type delta yields no `index` key
-in the port and `"index":null` in pi. Unmerged, the two agree. Mechanism stated
-in full on `mergeOpenAIReasoningDetail` (`ai/providers/openai_reasoning_details.go:241-257`);
-this entry exists so that comment's "see docs/UPSTREAM.md" resolves.
+in the port and `"index":null` in pi. Unmerged, the two agree. And since
+`a9ee7a358` (deltas merge only when their `index` agrees), `{"index": 1e400}`
+then `{"index": -1e400}` merge in the port, both rendering `null`, where pi's
+`Infinity === -Infinity` is false and keeps them apart. Mechanism stated in full
+on `mergeOpenAIReasoningDetail` and `sameReasoningDetailIndex`
+(`ai/providers/openai_reasoning_details.go`); this entry exists so those
+comments' "see docs/UPSTREAM.md" resolves.
 
 **D6 — `PackageDir`: two divergences from pi's `getPackageDir`.** (1) Above
 cosmetic: `PI_PACKAGE_DIR` is returned raw (`coding/resources.go:37-38`) where

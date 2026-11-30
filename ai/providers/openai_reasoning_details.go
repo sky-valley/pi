@@ -3,6 +3,7 @@ package providers
 import (
 	"bytes"
 	"encoding/json"
+	"fmt"
 	"slices"
 	"strings"
 
@@ -146,15 +147,14 @@ func isOpenAIReasoningDetailValue(detail any) bool {
 	if !hasValidCommonReasoningDetailValueFields(detail) {
 		return false
 	}
-	isString := func(v any) bool { _, ok := v.(string); return ok }
 	switch jsGet(detail, "type") {
 	case "reasoning.summary":
-		return isString(jsGet(detail, "summary"))
+		return isJSString(jsGet(detail, "summary"))
 	case "reasoning.encrypted":
-		return isString(jsGet(detail, "data"))
+		return isJSString(jsGet(detail, "data"))
 	case "reasoning.text":
 		signature := jsGet(detail, "signature")
-		return isString(jsGet(detail, "text")) && (signature == jsUndefined || signature == nil || isString(signature))
+		return isJSString(jsGet(detail, "text")) && (signature == jsUndefined || signature == nil || isJSString(signature))
 	}
 	return false
 }
@@ -168,12 +168,11 @@ func hasValidCommonReasoningDetailValueFields(detail any) bool {
 	if _, isObject := detail.(ai.OrderedObject); !isObject {
 		return false
 	}
-	isString := func(v any) bool { _, ok := v.(string); return ok }
 	absent := func(v any) bool { return v == jsUndefined }
-	if id := jsGet(detail, "id"); !absent(id) && id != nil && !isString(id) {
+	if id := jsGet(detail, "id"); !absent(id) && id != nil && !isJSString(id) {
 		return false
 	}
-	if format := jsGet(detail, "format"); !absent(format) && !isString(format) {
+	if format := jsGet(detail, "format"); !absent(format) && !isJSString(format) {
 		return false
 	}
 	if index := jsGet(detail, "index"); !absent(index) {
@@ -314,49 +313,53 @@ func stringifyReasoningDetail(raw json.RawMessage) json.RawMessage {
 // deltas whose `index` differs. Only ADJACENT entries merge, so an encrypted
 // entry between two text deltas breaks the run and the next text delta starts
 // a fresh entry.
-func appendOpenAIReasoningDetail(details []json.RawMessage, detail json.RawMessage) []json.RawMessage {
+func appendOpenAIReasoningDetail(details []reasoningDetailMembers, detail json.RawMessage) ([]reasoningDetailMembers, error) {
 	// pi's `details.push({ ...detail })` is a shallow copy, so later merges
-	// mutate the STORED entry and never the arriving one; rendering the detail
-	// into bytes of its own is that copy.
-	normalized := stringifyReasoningDetail(detail)
-	if len(details) > 0 {
-		if merged, ok := mergeOpenAIReasoningDetail(details[len(details)-1], normalized); ok {
-			details[len(details)-1] = merged
-			return details
-		}
+	// mutate the STORED entry and never the arriving one; decoding the detail
+	// into members of its own is that copy.
+	source, ok := decodeReasoningDetailMembers(stringifyReasoningDetail(detail))
+	if !ok {
+		return details, fmt.Errorf("reading a reasoning detail's members: %s is not a JSON object; this is a port bug, report it with the event", detail)
 	}
-	return append(details, normalized)
+	if len(details) > 0 && mergeOpenAIReasoningDetail(&details[len(details)-1], source) {
+		return details, nil
+	}
+	return append(details, source), nil
+}
+
+// renderOpenAIReasoningDetails renders a streamed sequence for the thinking
+// signature, once, where the block is finalized: pi holds live objects while
+// the stream runs and stringifies them only then (upstream 7aab6c26e).
+func renderOpenAIReasoningDetails(details []reasoningDetailMembers) []json.RawMessage {
+	rendered := make([]json.RawMessage, len(details))
+	for i, detail := range details {
+		rendered[i] = detail.render()
+	}
+	return rendered
 }
 
 // mergeOpenAIReasoningDetail folds a text or summary delta into the preceding
-// entry of the same type, reporting false when the two do not merge and the
-// delta has to be appended on its own.
+// entry of the same type and index, in place, reporting false when the two do
+// not merge and the delta has to be appended on its own.
 //
-// Both arguments are stringifyReasoningDetail output, so the merge is a
-// rendering-level edit of the object pi mutates in place. Since upstream
-// 7aab6c26e pi no longer re-parses the sequence out of the signature per
-// arriving detail: it holds live JS objects and stringifies once at block end.
-// Rendering per arrival is still equivalent for every value that survives a
-// JSON round trip, which is every value a provider can send but one — a
-// magnitude JSON.parse saturates to Infinity. That renders to `null` here on
-// arrival, and the nullish fill below then reads it as absent and drops the
-// key, where pi's live Infinity is not nullish, survives the fill, and
-// serializes as `null`. So `{"index": 1e400}` followed by an ADJACENT same-type
-// delta yields no `index` here and `"index":null` in pi; unmerged, both render
-// `"index":null` and agree. Recorded, not fixed — see docs/UPSTREAM.md — since
-// reaching it needs a provider to send `index: 1e400` in the first place.
-func mergeOpenAIReasoningDetail(last, detail json.RawMessage) (json.RawMessage, bool) {
-	target, ok := decodeReasoningDetailMembers(last)
-	if !ok {
-		return nil, false
-	}
-	source, ok := decodeReasoningDetailMembers(detail)
-	if !ok {
-		return nil, false
-	}
+// The target is the live entry pi mutates, members whose value is undefined
+// included: a fill from a member the source lacks leaves the key in place with
+// no value, and a later fill writes into that slot rather than appending.
+//
+// The values themselves are stringifyReasoningDetail output, which is
+// equivalent to pi's live values for every value that survives a JSON round
+// trip, which is every value a provider can send but one — a magnitude
+// JSON.parse saturates to Infinity. That renders to `null` here on arrival, and
+// the nullish fill below then reads it as absent and drops the key, where pi's
+// live Infinity is not nullish, survives the fill, and serializes as `null`. So
+// `{"index": 1e400}` followed by an ADJACENT same-type delta yields no `index`
+// here and `"index":null` in pi; unmerged, both render `"index":null` and
+// agree. Recorded, not fixed — see docs/UPSTREAM.md — since reaching it needs a
+// provider to send `index: 1e400` in the first place.
+func mergeOpenAIReasoningDetail(target *reasoningDetailMembers, source reasoningDetailMembers) bool {
 	detailType := source.stringMember("type")
-	if target.stringMember("type") != detailType || !sameReasoningDetailIndex(target, source) {
-		return nil, false
+	if target.stringMember("type") != detailType || !sameReasoningDetailIndex(*target, source) {
+		return false
 	}
 	switch detailType {
 	case "reasoning.text":
@@ -371,7 +374,7 @@ func mergeOpenAIReasoningDetail(last, detail json.RawMessage) (json.RawMessage, 
 	case "reasoning.summary":
 		target.concat("summary", source)
 	default:
-		return nil, false
+		return false
 	}
 	// fillMissingCommonReasoningDetailFields, inlined. The assignment order is
 	// observable: a key the target lacks is created at the END of the object,
@@ -386,7 +389,7 @@ func mergeOpenAIReasoningDetail(last, detail json.RawMessage) (json.RawMessage, 
 	if isNullishJSMember(target.get("index")) {
 		target.assign("index", source)
 	}
-	return target.render(), true
+	return true
 }
 
 // sameReasoningDetailIndex reports whether two deltas belong to the same entry
@@ -394,9 +397,10 @@ func mergeOpenAIReasoningDetail(last, detail json.RawMessage) (json.RawMessage, 
 // lastDetail.index === undefined || detail.index === lastDetail.index`.
 // Validation admits only an absent or numeric index, and both are rendered by
 // JSON.stringify, so equal numbers render equal (`1.0` and `1`, `-0` and `0`).
-// The one pair that compares differently is two saturated magnitudes: ±Infinity
-// both render `null` here — the same recorded 1e400 divergence as the merge's
-// nullish fill below.
+// The one pair that compares differently is two saturated magnitudes:
+// Infinity and -Infinity both render `null` here, so `{"index":1e400}` and
+// `{"index":-1e400}` merge where pi keeps them apart — recorded with the
+// merge's nullish-fill case of the same values (docs/UPSTREAM.md D5).
 func sameReasoningDetailIndex(last, detail reasoningDetailMembers) bool {
 	lastIndex, lastHas := last.get("index")
 	index, has := detail.get("index")
@@ -404,10 +408,12 @@ func sameReasoningDetailIndex(last, detail reasoningDetailMembers) bool {
 }
 
 // reasoningDetailMember is one member of a detail object: its key and its
-// already-rendered JSON value.
+// already-rendered JSON value, or no value at all when undefined is assigned to
+// it — a key JS keeps in its place, and JSON.stringify leaves out.
 type reasoningDetailMember struct {
-	key   string
-	value string
+	key       string
+	value     string
+	undefined bool
 }
 
 // reasoningDetailMembers is a detail broken into members in JSON.stringify
@@ -447,12 +453,13 @@ func decodeReasoningDetailMembers(raw json.RawMessage) (reasoningDetailMembers, 
 	return members, true
 }
 
-// get returns a member's rendered value, and whether the object has the key at
-// all — the distinction `??=` and `||=` both start from.
+// get returns a member's rendered value, and whether it has one at all — the
+// distinction `??=` and `||=` both start from. A member holding undefined reads
+// as one the object lacks, as it does in JS.
 func (m reasoningDetailMembers) get(key string) (string, bool) {
 	for _, member := range m {
 		if member.key == key {
-			return member.value, true
+			return member.value, !member.undefined
 		}
 	}
 	return "", false
@@ -467,47 +474,47 @@ func (m reasoningDetailMembers) stringMember(key string) string {
 	return s
 }
 
-// set overwrites a member in place, or appends it when the object lacks the key
-// — JS property assignment, whose ordering rule this whole type exists to keep.
-func (m *reasoningDetailMembers) set(key, value string) {
+// set overwrites a member in place — an undefined one included — or appends it
+// when the object lacks the key: JS property assignment, whose ordering rule
+// this whole type exists to keep.
+func (m *reasoningDetailMembers) set(key, value string, undefined bool) {
 	for i := range *m {
 		if (*m)[i].key == key {
-			(*m)[i].value = value
+			(*m)[i].value, (*m)[i].undefined = value, undefined
 			return
 		}
 	}
-	*m = append(*m, reasoningDetailMember{key: key, value: value})
+	*m = append(*m, reasoningDetailMember{key: key, value: value, undefined: undefined})
 }
 
-// assign renders `target[key] = source[key]`. Assigning an ABSENT source member
-// assigns undefined, and JSON.stringify omits an undefined value, so the key
-// leaves the rendering entirely — which is what removing it here reproduces.
+// assign is `target[key] = source[key]`. Assigning an ABSENT source member
+// assigns undefined: the key stays (or is created, at the end) holding no
+// value, so JSON.stringify leaves it out, but a later assignment fills it in
+// that place.
 func (m *reasoningDetailMembers) assign(key string, source reasoningDetailMembers) {
-	if value, ok := source.get(key); ok {
-		m.set(key, value)
-		return
-	}
-	for i := range *m {
-		if (*m)[i].key == key {
-			*m = append((*m)[:i], (*m)[i+1:]...)
-			return
-		}
-	}
+	value, ok := source.get(key)
+	m.set(key, value, !ok)
 }
 
 // concat renders pi's `target[key] += source[key]` on two string members.
 func (m *reasoningDetailMembers) concat(key string, source reasoningDetailMembers) {
-	m.set(key, jsQuote(m.stringMember(key)+source.stringMember(key)))
+	m.set(key, jsQuote(m.stringMember(key)+source.stringMember(key)), false)
 }
 
-// render serializes the members back into a detail, JSON.stringify-shaped.
+// render serializes the members back into a detail, JSON.stringify-shaped:
+// members holding undefined are left out.
 func (m reasoningDetailMembers) render() json.RawMessage {
 	var buf bytes.Buffer
 	buf.WriteByte('{')
-	for i, member := range m {
-		if i > 0 {
+	first := true
+	for _, member := range m {
+		if member.undefined {
+			continue
+		}
+		if !first {
 			buf.WriteByte(',')
 		}
+		first = false
 		buf.WriteString(jsQuote(member.key))
 		buf.WriteByte(':')
 		buf.WriteString(member.value)

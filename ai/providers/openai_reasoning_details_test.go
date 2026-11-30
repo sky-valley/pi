@@ -1048,14 +1048,17 @@ func TestAppendOpenAIReasoningDetailMergesDeltas(t *testing.T) {
 
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			var details []json.RawMessage
+			var details []reasoningDetailMembers
 			for _, delta := range tc.deltas {
 				if !isOpenAIReasoningDetail(json.RawMessage(delta)) {
 					t.Fatalf("delta is not a valid reasoning detail: %s", delta)
 				}
-				details = appendOpenAIReasoningDetail(details, json.RawMessage(delta))
+				var err error
+				if details, err = appendOpenAIReasoningDetail(details, json.RawMessage(delta)); err != nil {
+					t.Fatal(err)
+				}
 			}
-			got := marshalOpenAIReasoningDetails(details)
+			got := marshalOpenAIReasoningDetails(renderOpenAIReasoningDetails(details))
 			want := "[" + strings.Join(tc.want, ",") + "]"
 			if got != want {
 				t.Fatalf("merged sequence =\n%s\nwant\n%s", got, want)
@@ -1224,6 +1227,56 @@ func TestOpenAIStreamReasoningDetailsSignatures(t *testing.T) {
 			},
 			want: `[{"type":"reasoning.text","index":0,"text":"","signature":"S0","format":"anthropic-claude-v1"},` +
 				`{"type":"reasoning.text","index":1,"text":"Checking the calendar.","format":"anthropic-claude-v1","signature":"S1"}]`,
+		},
+		// A fill from a member the source lacks assigns undefined: pi keeps the
+		// key in its place, so a later fill lands there and not at the end. The
+		// signature, filled only from a truthy source since a9ee7a358, is then
+		// created behind the slots the earlier merge left. Expected bytes are
+		// pi's, from the TS functions at 7bfc17716.
+		{
+			name: "a format left undefined by an earlier merge is filled in its place",
+			deltas: []string{
+				`{"type":"reasoning.text","text":"a"}`,
+				`{"type":"reasoning.text","text":"b"}`,
+				`{"type":"reasoning.text","signature":"s","format":"f"}`,
+			},
+			want: `[{"type":"reasoning.text","text":"ab","format":"f","signature":"s"}]`,
+		},
+		{
+			name: "an id left undefined by an earlier merge is filled in its place",
+			deltas: []string{
+				`{"type":"reasoning.text","text":"a"}`,
+				`{"type":"reasoning.text","text":"b"}`,
+				`{"type":"reasoning.text","text":"c","signature":"s","id":"x"}`,
+			},
+			want: `[{"type":"reasoning.text","text":"abc","id":"x","signature":"s"}]`,
+		},
+		{
+			name: "a signature merged first stays ahead of the common fields",
+			deltas: []string{
+				`{"type":"reasoning.text","text":"a"}`,
+				`{"type":"reasoning.text","text":"b","signature":"s"}`,
+				`{"type":"reasoning.text","text":"c","id":"i","format":"f","index":2}`,
+			},
+			want: `[{"type":"reasoning.text","text":"abc","signature":"s","id":"i","format":"f","index":2}]`,
+		},
+		{
+			name: "a null id made undefined keeps its leading place",
+			deltas: []string{
+				`{"type":"reasoning.text","id":null,"text":"a"}`,
+				`{"type":"reasoning.text","text":"b"}`,
+				`{"type":"reasoning.text","text":"c","id":"x"}`,
+			},
+			want: `[{"type":"reasoning.text","id":"x","text":"abc"}]`,
+		},
+		{
+			name: "an empty summary format made undefined keeps its leading place",
+			deltas: []string{
+				`{"type":"reasoning.summary","format":"","summary":"a"}`,
+				`{"type":"reasoning.summary","summary":"b"}`,
+				`{"type":"reasoning.summary","summary":"c","format":"f"}`,
+			},
+			want: `[{"type":"reasoning.summary","format":"f","summary":"abc"}]`,
 		},
 	}
 	for _, tc := range cases {

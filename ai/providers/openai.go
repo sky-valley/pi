@@ -115,7 +115,7 @@ func streamOpenAICompletions(ctx context.Context, model *ai.Model, req ai.Transc
 		// signature slot: pi dropped its seed-from-the-existing-signature step in
 		// 7aab6c26e, so a signature already in the slot (the reasoning field name)
 		// is replaced rather than extended.
-		var thinkingDetails []json.RawMessage
+		var thinkingDetails []reasoningDetailMembers
 		// reasoningField is the reasoning field the latest reasoning text came
 		// in ("" until one does), and reasoningOpaque the latest GitHub Copilot
 		// reasoning_opaque ("" until a non-empty one arrives). Copilot sends one
@@ -143,7 +143,7 @@ func streamOpenAICompletions(ctx context.Context, model *ai.Model, req ai.Transc
 			}
 			switch {
 			case len(thinkingDetails) > 0:
-				thinkBuilder.thinkingSig = completionsThinkingSignature{kind: signatureDetails, details: thinkingDetails}.encode()
+				thinkBuilder.thinkingSig = completionsThinkingSignature{kind: signatureDetails, details: renderOpenAIReasoningDetails(thinkingDetails)}.encode()
 			case reasoningOpaque != "":
 				thinkBuilder.thinkingSig = completionsThinkingSignature{kind: signatureOpaque, field: reasoningField, opaque: reasoningOpaque}.encode()
 			default:
@@ -589,7 +589,9 @@ func streamOpenAICompletions(ctx context.Context, model *ai.Model, req ai.Transc
 				}
 				// Deltas, not finished entries: consecutive text/summary details
 				// fold into the entry they extend (upstream c5ad7c1b0).
-				thinkingDetails = appendOpenAIReasoningDetail(thinkingDetails, json.RawMessage(text))
+				if thinkingDetails, err = appendOpenAIReasoningDetail(thinkingDetails, json.RawMessage(text)); err != nil {
+					return err
+				}
 			}
 
 			// pi: `content !== null && content !== undefined && content.length > 0`,
