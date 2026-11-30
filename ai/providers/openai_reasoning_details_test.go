@@ -10,6 +10,7 @@ import (
 	"testing"
 
 	"github.com/sky-valley/pi/ai"
+	"github.com/sky-valley/pi/internal/jstext"
 )
 
 // openai-completions reasoning_details (upstream 4ca636c5e + b7bb00b93).
@@ -893,11 +894,12 @@ func TestAppendOpenAIReasoningDetailMergesDeltas(t *testing.T) {
 	}{
 		{
 			// `index ??= source.index`: 0 is falsy but PRESENT, so it stays.
-			// `||=` here would let the second delta's 7 through.
+			// `||=` here would assign the second delta's absent index and erase
+			// it. (A different index no longer merges at all: upstream a9ee7a358.)
 			name: "an index of 0 is present and survives",
 			deltas: []string{
 				`{"type":"reasoning.text","text":"a","index":0}`,
-				`{"type":"reasoning.text","text":"b","index":7}`,
+				`{"type":"reasoning.text","text":"b"}`,
 			},
 			want: []string{`{"type":"reasoning.text","text":"ab","index":0}`},
 		},
@@ -923,11 +925,57 @@ func TestAppendOpenAIReasoningDetailMergesDeltas(t *testing.T) {
 		},
 		{
 			// Filling from a member the source does not have assigns undefined,
-			// and JSON.stringify omits an undefined value: the key is gone.
+			// and JSON.stringify omits an undefined value: the key is gone. The
+			// signature is the exception since upstream a9ee7a358: it is filled
+			// only from a truthy source, so the null one stays.
 			name: "an absent source member erases a null target member",
 			deltas: []string{
 				`{"type":"reasoning.text","text":"a","signature":null,"id":null,"index":1}`,
 				`{"type":"reasoning.text","text":"b"}`,
+			},
+			want: []string{`{"type":"reasoning.text","text":"ab","signature":null,"index":1}`},
+		},
+		{
+			// `if (detail.signature)`: an empty arriving signature fills nothing,
+			// where the bare `||=` before a9ee7a358 wrote it over the null.
+			name: "an empty source signature leaves a null one alone",
+			deltas: []string{
+				`{"type":"reasoning.text","text":"a","signature":null}`,
+				`{"type":"reasoning.text","text":"b","signature":""}`,
+			},
+			want: []string{`{"type":"reasoning.text","text":"ab","signature":null}`},
+		},
+		{
+			// Deltas of different entries stay discrete (upstream a9ee7a358), so
+			// each entry keeps its own signature.
+			name: "text deltas with different indexes do not merge",
+			deltas: []string{
+				`{"type":"reasoning.text","text":"a","signature":"S0","index":0}`,
+				`{"type":"reasoning.text","text":"b","index":1}`,
+				`{"type":"reasoning.text","text":"","signature":"S1","index":1}`,
+			},
+			want: []string{
+				`{"type":"reasoning.text","text":"a","signature":"S0","index":0}`,
+				`{"type":"reasoning.text","text":"b","index":1,"signature":"S1"}`,
+			},
+		},
+		{
+			name: "summary deltas with different indexes do not merge",
+			deltas: []string{
+				`{"type":"reasoning.summary","summary":"a","index":0}`,
+				`{"type":"reasoning.summary","summary":"b","index":1}`,
+			},
+			want: []string{
+				`{"type":"reasoning.summary","summary":"a","index":0}`,
+				`{"type":"reasoning.summary","summary":"b","index":1}`,
+			},
+		},
+		{
+			// `===` on numbers: the same index spelled differently is the same.
+			name: "equal indexes merge however they are spelled",
+			deltas: []string{
+				`{"type":"reasoning.text","text":"a","index":1}`,
+				`{"type":"reasoning.text","text":"b","index":1.0}`,
 			},
 			want: []string{`{"type":"reasoning.text","text":"ab","index":1}`},
 		},
@@ -1091,5 +1139,118 @@ data: [DONE]
 	want := `[{"type":"reasoning.text","text":"one two"}]`
 	if sig != want {
 		t.Fatalf("signature =\n%s\nwant\n%s", sig, want)
+	}
+}
+
+// ---- signature-only text deltas (upstream a9ee7a358) ----
+
+// parseOpenAIReasoningDetailValue normalizes a reasoning.text delta that
+// carries a signature but no text, and rejects every other malformed detail
+// as isOpenAIReasoningDetailValue does.
+func TestParseOpenAIReasoningDetailValue(t *testing.T) {
+	cases := []struct {
+		name string
+		in   string
+		want string // "" = rejected
+	}{
+		{"a valid detail passes as is", rdSummary, rdSummary},
+		{"a null text keeps its place", `{"type":"reasoning.text","text":null,"signature":"s","index":0}`, `{"type":"reasoning.text","text":"","signature":"s","index":0}`},
+		{"a missing text is appended last", `{"type":"reasoning.text","signature":"s","format":"f"}`, `{"type":"reasoning.text","signature":"s","format":"f","text":""}`},
+		{"no signature", `{"type":"reasoning.text","text":null}`, ""},
+		{"a null signature", `{"type":"reasoning.text","signature":null}`, ""},
+		{"an empty signature", `{"type":"reasoning.text","signature":""}`, ""},
+		{"a non-string text", `{"type":"reasoning.text","text":1,"signature":"s"}`, ""},
+		{"a summary without summary", `{"type":"reasoning.summary","signature":"s"}`, ""},
+		{"invalid common fields", `{"type":"reasoning.text","signature":"s","index":"0"}`, ""},
+		{"not an object", `["reasoning.text"]`, ""},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			value, err := ai.DecodeOrderedValue([]byte(tc.in))
+			if err != nil {
+				t.Fatal(err)
+			}
+			got, ok := parseOpenAIReasoningDetailValue(value)
+			if tc.want == "" {
+				if ok {
+					t.Fatalf("accepted %s as %#v", tc.in, got)
+				}
+				return
+			}
+			if !ok {
+				t.Fatalf("rejected %s", tc.in)
+			}
+			text, err := jstext.Stringify(got)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if text != tc.want {
+				t.Fatalf("parsed =\n%s\nwant\n%s", text, tc.want)
+			}
+		})
+	}
+}
+
+// Mirrors pi's three a9ee7a358 tests (openai-completions-reasoning-details.test.ts,
+// issues 9534 and 12615) end to end: the stream's signature and the
+// reasoning_details replayed into the next request.
+func TestOpenAIStreamReasoningDetailsSignatures(t *testing.T) {
+	cases := []struct {
+		name   string
+		deltas []string
+		want   string
+	}{
+		{
+			name: "a signature delivered in a text-less reasoning.text delta is kept",
+			deltas: []string{
+				`{"type":"reasoning.text","text":"I should call the read tool.","index":0}`,
+				`{"type":"reasoning.text","signature":"sha256:late-signature","format":"anthropic-claude-v1","index":0}`,
+			},
+			want: `[{"type":"reasoning.text","text":"I should call the read tool.","index":0,"signature":"sha256:late-signature","format":"anthropic-claude-v1"}]`,
+		},
+		{
+			name: "a standalone signature-only delta with null text is normalized",
+			deltas: []string{
+				`{"type":"reasoning.text","text":null,"signature":"sha256:standalone-signature","format":"anthropic-claude-v1","index":0}`,
+			},
+			want: `[{"type":"reasoning.text","text":"","signature":"sha256:standalone-signature","format":"anthropic-claude-v1","index":0}]`,
+		},
+		{
+			name: "entries with different indexes keep both signatures",
+			deltas: []string{
+				`{"type":"reasoning.text","index":0,"text":"","signature":"S0","format":"anthropic-claude-v1"}`,
+				`{"type":"reasoning.text","index":1,"text":"Checking the calendar.","format":"anthropic-claude-v1"}`,
+				`{"type":"reasoning.text","index":1,"signature":"S1","format":"anthropic-claude-v1"}`,
+			},
+			want: `[{"type":"reasoning.text","index":0,"text":"","signature":"S0","format":"anthropic-claude-v1"},` +
+				`{"type":"reasoning.text","index":1,"text":"Checking the calendar.","format":"anthropic-claude-v1","signature":"S1"}]`,
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			var sse strings.Builder
+			for _, delta := range tc.deltas {
+				sse.WriteString(`data: {"choices":[{"delta":{"reasoning_details":[` + delta + "]}}]}\n\n")
+			}
+			sse.WriteString(`data: {"choices":[{"delta":{"tool_calls":[{"index":0,"id":"call_1","function":{"name":"f","arguments":"{}"}}]}}]}` + "\n\n")
+			sse.WriteString(`data: {"choices":[{"delta":{},"finish_reason":"tool_calls"}]}` + "\n\ndata: [DONE]\n\n")
+
+			final := runOpenAIStream(t, sse.String(), nil)
+			if final.StopReason != ai.StopToolUse {
+				t.Fatalf("stop: %s (%s)", final.StopReason, final.ErrorMessage)
+			}
+			think, sig := thinkingSig(final)
+			if think != "" {
+				t.Fatalf("thinking text = %q, want empty", think)
+			}
+			if sig != tc.want {
+				t.Fatalf("thinking signature =\n%s\nwant\n%s", sig, tc.want)
+			}
+			msg := replayAssistant(t, replayModel(), final.Content,
+				ai.ToolResultMessage{ToolCallID: "call_1", ToolName: "f", Content: ai.ContentList{ai.TextContent{Text: "ok"}}})
+			if got := wireReasoningDetails(t, msg); got != tc.want {
+				t.Fatalf("replayed reasoning_details =\n%s\nwant\n%s", got, tc.want)
+			}
+		})
 	}
 }

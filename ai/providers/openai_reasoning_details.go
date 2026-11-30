@@ -139,11 +139,32 @@ func isOpenAIReasoningDetail(raw json.RawMessage) bool {
 
 // isOpenAIReasoningDetailValue is isOpenAIReasoningDetail over a detail as
 // JSON.parse made it (ai.DecodeOrderedValue's shapes), the form a streamed
-// chunk arrives in: an object (not null, not an array) whose id is absent,
-// null or a string, whose format is absent or a string, whose index is absent
-// or a number, and whose type names one of the three shapes with its string
-// member. A number JSON.parse reads as ±Infinity is still a number here.
+// chunk arrives in: an object with valid common fields (see
+// hasValidCommonReasoningDetailValueFields) whose type names one of the three
+// shapes with its string member.
 func isOpenAIReasoningDetailValue(detail any) bool {
+	if !hasValidCommonReasoningDetailValueFields(detail) {
+		return false
+	}
+	isString := func(v any) bool { _, ok := v.(string); return ok }
+	switch jsGet(detail, "type") {
+	case "reasoning.summary":
+		return isString(jsGet(detail, "summary"))
+	case "reasoning.encrypted":
+		return isString(jsGet(detail, "data"))
+	case "reasoning.text":
+		signature := jsGet(detail, "signature")
+		return isString(jsGet(detail, "text")) && (signature == jsUndefined || signature == nil || isString(signature))
+	}
+	return false
+}
+
+// hasValidCommonReasoningDetailValueFields is hasValidCommonReasoningDetailFields
+// over a parsed value: an object (not null, not an array) whose id is absent,
+// null or a string, whose format is absent or a string, and whose index is
+// absent or a number. A number JSON.parse reads as ±Infinity is still a number
+// here.
+func hasValidCommonReasoningDetailValueFields(detail any) bool {
 	if _, isObject := detail.(ai.OrderedObject); !isObject {
 		return false
 	}
@@ -160,16 +181,45 @@ func isOpenAIReasoningDetailValue(detail any) bool {
 			return false
 		}
 	}
-	switch jsGet(detail, "type") {
-	case "reasoning.summary":
-		return isString(jsGet(detail, "summary"))
-	case "reasoning.encrypted":
-		return isString(jsGet(detail, "data"))
-	case "reasoning.text":
-		signature := jsGet(detail, "signature")
-		return isString(jsGet(detail, "text")) && (absent(signature) || signature == nil || isString(signature))
+	return true
+}
+
+// parseOpenAIReasoningDetailValue validates a streamed reasoning_details delta
+// (pi parseOpenAIReasoningDetail, upstream a9ee7a358): a well-formed detail
+// passes as is, and a signature-only reasoning.text delta — `text` absent or
+// null beside a non-empty string signature, which OpenRouter and Bifrost send
+// for Claude's final thinking signature — is normalized to `text: ""` rather
+// than dropped. Anything else is rejected.
+//
+// The normalized detail is pi's `{ ...detail, text: "" }`: a copy in which a
+// null `text` keeps its place and an absent one is appended last.
+func parseOpenAIReasoningDetailValue(detail any) (any, bool) {
+	if isOpenAIReasoningDetailValue(detail) {
+		return detail, true
 	}
-	return false
+	if !hasValidCommonReasoningDetailValueFields(detail) || jsGet(detail, "type") != "reasoning.text" {
+		return nil, false
+	}
+	if text := jsGet(detail, "text"); text != jsUndefined && text != nil {
+		return nil, false
+	}
+	if signature, isString := jsGet(detail, "signature").(string); !isString || signature == "" {
+		return nil, false
+	}
+	source := detail.(ai.OrderedObject)
+	normalized := make(ai.OrderedObject, 0, len(source)+1)
+	replaced := false
+	for _, field := range source {
+		if field.Key == "text" {
+			field.Value = ""
+			replaced = true
+		}
+		normalized = append(normalized, field)
+	}
+	if !replaced {
+		normalized = append(normalized, ai.OrderedField{Key: "text", Value: ""})
+	}
+	return normalized, true
 }
 
 // decodeDetailsSignature reads the reasoning-detail sequence serialized in a
@@ -257,12 +307,13 @@ func stringifyReasoningDetail(raw json.RawMessage) json.RawMessage {
 }
 
 // appendOpenAIReasoningDetail appends detail to a sequence, merging it into the
-// previous entry when both are text or both are summary (pi
-// appendOpenAIReasoningDetail, upstream c5ad7c1b0). OpenRouter streams
-// reasoning_details as DELTAS: consecutive text/summary deltas are one logical
-// entry, while encrypted entries stay opaque and discrete. Only ADJACENT
-// entries merge, so an encrypted entry between two text deltas breaks the run
-// and the next text delta starts a fresh entry.
+// previous entry when both are text or both are summary of the same entry (pi
+// appendOpenAIReasoningDetail, upstream c5ad7c1b0 and a9ee7a358). OpenRouter
+// streams reasoning_details as DELTAS: consecutive text/summary deltas are one
+// logical entry, while encrypted entries stay opaque and discrete, and so do
+// deltas whose `index` differs. Only ADJACENT entries merge, so an encrypted
+// entry between two text deltas breaks the run and the next text delta starts
+// a fresh entry.
 func appendOpenAIReasoningDetail(details []json.RawMessage, detail json.RawMessage) []json.RawMessage {
 	// pi's `details.push({ ...detail })` is a shallow copy, so later merges
 	// mutate the STORED entry and never the arriving one; rendering the detail
@@ -304,15 +355,17 @@ func mergeOpenAIReasoningDetail(last, detail json.RawMessage) (json.RawMessage, 
 		return nil, false
 	}
 	detailType := source.stringMember("type")
-	if target.stringMember("type") != detailType {
+	if target.stringMember("type") != detailType || !sameReasoningDetailIndex(target, source) {
 		return nil, false
 	}
 	switch detailType {
 	case "reasoning.text":
 		target.concat("text", source)
-		// `signature ||= detail.signature` is a FALSY fill, unlike the nullish
-		// fills below: an empty signature is overwritten, a null one too.
-		if isFalsyJSMember(target.get("signature")) {
+		// `if (detail.signature) lastDetail.signature ||= detail.signature`: a
+		// FALSY fill, unlike the nullish fills below (an empty signature is
+		// overwritten, a null one too), and only from a truthy source, so an
+		// absent, null or empty arriving signature leaves the target's alone.
+		if !isFalsyJSMember(source.get("signature")) && isFalsyJSMember(target.get("signature")) {
 			target.assign("signature", source)
 		}
 	case "reasoning.summary":
@@ -334,6 +387,20 @@ func mergeOpenAIReasoningDetail(last, detail json.RawMessage) (json.RawMessage, 
 		target.assign("index", source)
 	}
 	return target.render(), true
+}
+
+// sameReasoningDetailIndex reports whether two deltas belong to the same entry
+// by index (upstream a9ee7a358): `detail.index === undefined ||
+// lastDetail.index === undefined || detail.index === lastDetail.index`.
+// Validation admits only an absent or numeric index, and both are rendered by
+// JSON.stringify, so equal numbers render equal (`1.0` and `1`, `-0` and `0`).
+// The one pair that compares differently is two saturated magnitudes: ±Infinity
+// both render `null` here — the same recorded 1e400 divergence as the merge's
+// nullish fill below.
+func sameReasoningDetailIndex(last, detail reasoningDetailMembers) bool {
+	lastIndex, lastHas := last.get("index")
+	index, has := detail.get("index")
+	return !has || !lastHas || index == lastIndex
 }
 
 // reasoningDetailMember is one member of a detail object: its key and its

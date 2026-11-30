@@ -573,8 +573,11 @@ func streamOpenAICompletions(ctx context.Context, model *ai.Model, req ai.Transc
 			// end of the block (upstream 7aab6c26e). pi guards the field with
 			// `Array.isArray`, so anything else in it is ignored.
 			details, _ := jsGet(d, "reasoning_details").([]any)
-			for _, detail := range details {
-				if !isOpenAIReasoningDetailValue(detail) {
+			for _, rawDetail := range details {
+				// Signature-only text deltas are normalized, not dropped
+				// (upstream a9ee7a358).
+				detail, ok := parseOpenAIReasoningDetailValue(rawDetail)
+				if !ok {
 					continue
 				}
 				// The details alone are enough to open a thinking block, whose
