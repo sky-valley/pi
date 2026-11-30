@@ -648,3 +648,62 @@ func TestParsePermute(t *testing.T) {
 		t.Errorf("reserved WirePermute path: got %v, want *UnsafePathError", err)
 	}
 }
+
+// opAt (upstream fa9acdc58): an op made on a value, re-addressed to that value
+// at a path inside a larger one. Every verb's path is prefixed; a replacement,
+// which has no path, becomes a set at the prefix. Upstream exercises it only
+// through host/list and jobs/running (Scope queue row 27), so these cases are
+// the function's own contract, one per verb.
+func TestOpAtPrefixesEveryVerb(t *testing.T) {
+	at := Path{Key("rows"), Index(2)}
+	cases := []struct {
+		op   Op
+		want string
+	}{
+		{Replace{Value: map[string]any{"a": float64(1)}}, `["s",["rows",2],{"a":1}]`},
+		{Set{Path: Path{Key("a")}, Value: "x"}, `["s",["rows",2,"a"],"x"]`},
+		{Delete{Path: Path{Key("a")}}, `["d",["rows",2,"a"]]`},
+		{Append{Path: Path{Key("a")}, Text: "x"}, `["a",["rows",2,"a"],"x"]`},
+		{Truncate{Path: Path{Key("a")}, Count: 3}, `["t",["rows",2,"a"],3]`},
+		{Splice{Path: Path{}, Index: 1, Remove: 2, Items: []any{"x"}}, `["p",["rows",2],1,2,["x"]]`},
+		{Permute{Path: Path{Key("xs")}, Permutation: []int{1, 0}}, `["m",["rows",2,"xs"],[1,0]]`},
+	}
+	for _, tc := range cases {
+		got := OpAt(at, tc.op)
+		if err := got.Validate(); err != nil {
+			t.Errorf("OpAt(%v) = %v: invalid: %v", tc.op, got, err)
+		}
+		b, err := json.Marshal(got)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if string(b) != tc.want {
+			t.Errorf("OpAt(%s) = %s, want %s", mustMarshal(t, tc.op), b, tc.want)
+		}
+	}
+}
+
+// The prefixed paths are fresh: upstream builds a new array per op, so writing
+// through the result's path never reaches the prefix or the op's own path.
+func TestOpAtSharesNoPath(t *testing.T) {
+	at := make(Path, 1, 4)
+	at[0] = Key("rows")
+	inner := Path{Key("a")}
+	replaced := OpAt(at, Replace{Value: 1}).(Set)
+	set := OpAt(at, Set{Path: inner, Value: 1}).(Set)
+	replaced.Path[0] = Key("changed")
+	set.Path[0], set.Path[1] = Key("changed"), Key("changed")
+	_ = append(replaced.Path, Key("grown"))
+	if at[0] != Key("rows") || inner[0] != Key("a") || at[:2][1] != nil {
+		t.Fatalf("OpAt shared a path: prefix %v (spare %v), inner %v", at, at[:2][1], inner)
+	}
+}
+
+func mustMarshal(t *testing.T, v any) []byte {
+	t.Helper()
+	b, err := json.Marshal(v)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return b
+}

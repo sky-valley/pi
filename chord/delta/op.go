@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"slices"
 )
 
 // ErrInvalidOp is wrapped by every shape rejection — wrong arity, a payload of
@@ -332,6 +333,32 @@ func IsReplace[O tuple](op O) bool {
 // It accepts either vocabulary because Replace encodes to itself.
 func IsBase[O tuple](ops []O) bool {
 	return len(ops) > 0 && IsReplace(ops[0])
+}
+
+// OpAt re-addresses op, made on a value, to that value at path inside a larger
+// one (upstream opAt, fa9acdc58): every path is prefixed with path, and a
+// Replace — which has no path — becomes a Set there. path must be non-empty
+// (upstream's NonEmptyPath), as a Set cannot target the root. The result's
+// paths are fresh slices, so neither argument's backing array is shared.
+func OpAt(path Path, op Op) Op {
+	at := func(p Path) Path { return slices.Concat(path, p) }
+	switch op := op.(type) {
+	case Replace:
+		return Set{Path: slices.Clone(path), Value: op.Value}
+	case Set:
+		return Set{Path: at(op.Path), Value: op.Value}
+	case Delete:
+		return Delete{Path: at(op.Path)}
+	case Append:
+		return Append{Path: at(op.Path), Text: op.Text}
+	case Truncate:
+		return Truncate{Path: at(op.Path), Count: op.Count}
+	case Splice:
+		return Splice{Path: at(op.Path), Index: op.Index, Remove: op.Remove, Items: op.Items}
+	case Permute:
+		return Permute{Path: at(op.Path), Permutation: op.Permutation}
+	}
+	panic(fmt.Sprintf("delta: OpAt: %T is not a decoded op", op))
 }
 
 // ─── Validators ──────────────────────────────────────────────────────────────
