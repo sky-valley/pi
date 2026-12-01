@@ -539,6 +539,65 @@ func TestNonConversationMessagesStayOffDisk(t *testing.T) {
 	}
 }
 
+// Starting a session creates no directory: the session directory is created
+// only when the first session file is written (pi session-manager.ts, upstream
+// 9063e9d1f; oracle file-operations.test.ts "creates the session directory
+// only when the first session file is written").
+func TestSessionDirectoryCreatedOnFirstWrite(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	cwd := t.TempDir()
+
+	rec, err := StartSession(cwd, &ai.Model{Provider: "anthropic", ID: "claude-sonnet-4-5"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer rec.Close()
+	dir := filepath.Dir(rec.Path())
+	if _, err := os.Stat(dir); !os.IsNotExist(err) {
+		t.Fatalf("session directory %s must not exist before the first write, stat err=%v", dir, err)
+	}
+
+	rec.RecordMessage(ai.NewUserText("new", 1))
+	want := []string{"session", "model_change", "user"}
+	if got := readSessionFileRoles(t, rec.Path()); !slices.Equal(got, want) {
+		t.Fatalf("session file records = %v, want %v", got, want)
+	}
+}
+
+// A session directory that cannot be created does not fail StartSession (pi's
+// constructor no longer creates it); the first write fails, its entries stay
+// pending, and the next entry retries and flushes them all.
+func TestSessionDirectoryCreateFailureKeepsEntriesPending(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	cwd := t.TempDir()
+	dir := DefaultSessionDir(cwd)
+	if err := os.MkdirAll(filepath.Dir(dir), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(dir, nil, 0o644); err != nil { // a file blocks the directory
+		t.Fatal(err)
+	}
+
+	rec, err := StartSession(cwd, nil)
+	if err != nil {
+		t.Fatalf("StartSession must not create the session directory: %v", err)
+	}
+	defer rec.Close()
+	rec.RecordMessage(ai.NewUserText("first question", 1))
+	if _, err := os.Stat(rec.Path()); err == nil {
+		t.Fatal("session file must not exist while its directory cannot be created")
+	}
+
+	if err := os.Remove(dir); err != nil {
+		t.Fatal(err)
+	}
+	rec.RecordMessage(&ai.AssistantMessage{Content: ai.ContentList{ai.TextContent{Text: "answer"}}, StopReason: ai.StopStop, Timestamp: 2})
+	want := []string{"session", "user", "assistant"}
+	if got := readSessionFileRoles(t, rec.Path()); !slices.Equal(got, want) {
+		t.Fatalf("session file records = %v, want %v", got, want)
+	}
+}
+
 // Once an entry is on disk the recorder lets go of it: pending holds only the
 // entries of a session that has no file yet, for a new session and a resumed
 // one alike.

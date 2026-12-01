@@ -3,6 +3,7 @@ package coding
 import (
 	"encoding/json"
 	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -138,6 +139,11 @@ func TestFirstFlushExclusiveCreate(t *testing.T) {
 	cwd := t.TempDir()
 	rec, err := StartSession(cwd, nil)
 	if err != nil {
+		t.Fatal(err)
+	}
+	// The session directory is created with the first session file, so the
+	// pre-existing file's directory is made here.
+	if err := os.MkdirAll(filepath.Dir(rec.Path()), 0o755); err != nil {
 		t.Fatal(err)
 	}
 	if err := os.WriteFile(rec.Path(), []byte("pre-existing\n"), 0o644); err != nil {

@@ -431,8 +431,8 @@ type SessionRecorder struct {
 }
 
 // StartSession creates a new session for cwd and buffers the header plus an
-// initial model entry. The session file is created lazily on the first recorded
-// user or assistant message.
+// initial model entry. The session file, and the session directory with it, is
+// created lazily on the first recorded user or assistant message.
 //
 // When thinkingLevel is given, a thinking_level_change entry is recorded after
 // the model_change, matching pi's createAgentSession for new sessions
@@ -443,9 +443,6 @@ func StartSession(cwd string, model *ai.Model, thinkingLevel ...string) (*Sessio
 	dir := DefaultSessionDir(cwd)
 	if dir == "" {
 		return nil, fmt.Errorf("cannot locate the agent directory: no home directory is set, so there is nowhere to store sessions. Set HOME (or USERPROFILE on Windows), or pass an explicit session directory")
-	}
-	if err := os.MkdirAll(dir, 0o755); err != nil {
-		return nil, err
 	}
 	id, err := uuidv7Now()
 	if err != nil {
@@ -460,6 +457,12 @@ func StartSession(cwd string, model *ai.Model, thinkingLevel ...string) (*Sessio
 		id:   id,
 		byID: map[string]bool{},
 		createFn: func() (*os.File, error) {
+			// The session directory is created here, with the first session
+			// file, not when the session starts (pi _persist, upstream
+			// 9063e9d1f); a failure leaves the entries pending for a retry.
+			if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+				return nil, err
+			}
 			// pi opens the first flush with "wx" (O_EXCL): never clobber an
 			// existing file (session-manager.ts _persist).
 			return os.OpenFile(path, os.O_CREATE|os.O_EXCL|os.O_WRONLY|os.O_APPEND, 0o644)
