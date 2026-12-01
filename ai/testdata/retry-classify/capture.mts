@@ -3,25 +3,29 @@
 // in package ai.
 //
 //   node --experimental-strip-types capture.mts <extraction> <out.json> <sha>
-//   e.g. ... capture.mts <dir> classify-e67240c1f.json e67240c1f
+//   e.g. ... capture.mts <dir> classify-db5ee1b18.json db5ee1b18
 //
 // <extraction> holds packages/ai at <sha> (`git archive <sha> packages/ai` from
 // the upstream clone) and a node_modules resolving pi-ai's dependencies (the npm
 // build's). It is a src capture, checked against the build when a release
-// ships the source it read (the BUILD wins): classify-e67240c1f.json was
-// captured from src at e67240c1f with the 1.7.0 build's node_modules. The 1.7.0
+// ships the source it read (the BUILD wins): classify-db5ee1b18.json was
+// captured from src at db5ee1b18 with the 1.7.0 build's node_modules. The 1.7.0
 // build (fb0fe8235) ships every alternative through 4f3d2be9a: its
 // dist/utils/retry.js, evaluated with the same export appended, gives the two
 // pattern sources this script captures at 4f3d2be9a, flags "i". It predates
-// e67240c1f's "upstream.?sse.?stream.?failed", so re-verify it against the
-// first build that ships it. Control: this script at e67240c1f^1 (c9c1899f7),
-// with the same node_modules, differs from classify-e67240c1f.json only in the
-// retryable source and in the 3 rows e67240c1f's alternative decides (retryable
-// false); before e67240c1f's rows were added, it reproduced
-// classify-4f3d2be9a.json at 4f3d2be9a byte for byte with the 1.7.0 build's
-// node_modules, and that file's own controls chain back through 0888fd79a,
-// 8433532f9, a00a5048d, 25190b72c, fb62c069b, 30a3e0b1f (whose patterns are
-// bb1a2b354's), 4699b5b26 and 9b88b94e2 to 566344046.
+// e67240c1f's "upstream.?sse.?stream.?failed" and db5ee1b18's "provider
+// stopped with: malformed_response", so re-verify it against the first build
+// that ships them. Control: this script at db5ee1b18^1 (67349d9db), with the
+// same node_modules, differs from classify-db5ee1b18.json only in the
+// retryable source and in the 3 rows db5ee1b18's alternative decides
+// (retryable false), and its sources are classify-e67240c1f.json's. That
+// file's control at e67240c1f^1 (c9c1899f7) differed from it only in the
+// retryable source and the 3 rows e67240c1f's alternative decides; before
+// e67240c1f's rows were added, this script reproduced classify-4f3d2be9a.json
+// at 4f3d2be9a byte for byte with the 1.7.0 build's node_modules, and that
+// file's own controls chain back through 0888fd79a, 8433532f9, a00a5048d,
+// 25190b72c, fb62c069b, 30a3e0b1f (whose patterns are bb1a2b354's), 4699b5b26
+// and 9b88b94e2 to 566344046.
 //
 // Every row records three answers: isRetryableAssistantError on the message
 // retry.test.ts would build (fauxAssistantMessage), and RegExp.prototype.test of
@@ -230,6 +234,12 @@ const rows: Row[] = [
 	// mistral-raw-stop-reason.test.ts (4f3d2be9a, #10487): Mistral's
 	// `finish_reason: "error"` now reads like every other unmapped stop reason.
 	error("pi: Mistral finish_reason error (#10487)", "Provider stopped with: error"),
+	// retry.test.ts regression for #12622 (db5ee1b18): Gemini's transient
+	// MALFORMED_RESPONSE on the native Google adapters retries; its other
+	// finish reasons do not.
+	error("pi: temporary provider failure (#12622)", "Provider stopped with: MALFORMED_RESPONSE"),
+	error("pi: does not retry (#12622)", "Provider stopped with: MALFORMED_FUNCTION_CALL"),
+	error("pi: does not retry (#12622)", "Provider stopped with: SAFETY"),
 
 	// isRetryableAssistantError's guard: only stopReason "error" with error text.
 	{ covers: "guard: stop", stopReason: "stop", errorMessage: "overloaded" },
@@ -316,6 +326,8 @@ const rows: Row[] = [
 	error("provider finish_reason: error", "PROVIDER FINISH_REASON: ERROR"),
 	error("provider stopped with: error", "PROVIDER STOPPED WITH: ERROR"),
 	error("provider stopped with: error", "Provider stopped with: errored"),
+	error("provider stopped with: malformed_response", "provider stopped with: malformed_response"),
+	error("provider stopped with: malformed_response", "Provider stopped with: Malformed_Responses"),
 	error("returned an empty response", "Returned An Empty Response"),
 	error("stopped before completing the response", "Stopped Before Completing The Response"),
 	error("stream disconnected before completion", "Stream Disconnected Before Completion"),
@@ -472,6 +484,9 @@ const rows: Row[] = [
 	error("near-miss", "Provider stopped with: sensitive"),
 	error("near-miss", "Provider stopped with:error"),
 	error("near-miss", "provider stopped: error"),
+	error("near-miss", "Provider stopped with: MALFORMED RESPONSE"),
+	error("near-miss", "Provider stopped with:MALFORMED_RESPONSE"),
+	error("near-miss", "Provider finish_reason: MALFORMED_RESPONSE"),
 
 	// The socket-code boundaries: one UTF-16 code unit on each side that is not
 	// [a-z0-9_] under "i" (ASCII letters only), or the start or end of the text.

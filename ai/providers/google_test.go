@@ -423,8 +423,14 @@ func googleStreamWithFinish(t *testing.T, finish string) *ai.AssistantMessage {
 // TOO_MANY_TOOL_CALLS joined pi's error-mapped set in upstream 4a6ed0194 (the
 // @google/genai 1.52.0 -> 2.21.0 bump); 71dca871b dropped it and ceea48f5d
 // reverted that drop three days later.
+//
+// Since db5ee1b18 (#12622) the test also asks whether the message is
+// retryable: Gemini's transient MALFORMED_RESPONSE is, MALFORMED_FUNCTION_CALL
+// and SAFETY are not. pi asserts it through both native adapters; the Go port
+// has only google-generative-ai.
 func TestGoogleFinishReasonSafety(t *testing.T) {
-	for _, finish := range []string{"SAFETY", "MALFORMED_FUNCTION_CALL", "TOO_MANY_TOOL_CALLS"} {
+	retryable := map[string]bool{"SAFETY": false, "MALFORMED_FUNCTION_CALL": false, "MALFORMED_RESPONSE": true}
+	for _, finish := range []string{"SAFETY", "MALFORMED_FUNCTION_CALL", "TOO_MANY_TOOL_CALLS", "MALFORMED_RESPONSE"} {
 		t.Run(finish, func(t *testing.T) {
 			final := googleStreamWithFinish(t, finish)
 			if final.StopReason != ai.StopError {
@@ -435,6 +441,11 @@ func TestGoogleFinishReasonSafety(t *testing.T) {
 			}
 			if want := "Provider stopped with: " + finish; final.ErrorMessage != want {
 				t.Fatalf("error message = %q, want %q", final.ErrorMessage, want)
+			}
+			if want, asserted := retryable[finish]; asserted {
+				if got := ai.IsRetryableAssistantError(*final); got != want {
+					t.Fatalf("IsRetryableAssistantError = %v, want %v", got, want)
+				}
 			}
 		})
 	}
