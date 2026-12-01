@@ -12,13 +12,30 @@ import (
 // Each implementation follows what Node (libuv) does on that system.
 
 // shellConfig is how a string command runs: the shell, its arguments before
-// the command, and whether the command goes to its stdin instead of its
-// arguments (legacy WSL bash.exe).
+// the command, and how the command reaches it.
 type shellConfig struct {
-	program        string
-	args           []string
-	commandOnStdin bool
+	program   string
+	args      []string
+	transport commandTransport
 }
+
+// commandTransport is how a string command reaches the shell, as Node's
+// ShellConfig.commandTransport. Only Windows shells use transportStdin and
+// transportEnv; exec handles every one on every system.
+type commandTransport int
+
+const (
+	// transportArgv: after args.
+	transportArgv commandTransport = iota
+	// transportStdin: on stdin (legacy WSL bash.exe).
+	transportStdin
+	// transportEnv: in the environment variable shellCommandEnvVar (bash on
+	// Windows, see bashConfig).
+	transportEnv
+)
+
+// shellCommandEnvVar carries the command under transportEnv.
+const shellCommandEnvVar = "PI_BASH_COMMAND"
 
 // errNulData is how Rust's Command refuses a NUL byte in the program, an
 // argument or the environment, before it starts anything.

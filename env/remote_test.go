@@ -174,6 +174,32 @@ func TestRefusesAFIFOInFlushDirAtOnce(t *testing.T) {
 	}
 }
 
+// #12704 (upstream 73076d885): Git Bash cuts quoted arguments after about
+// 8 KB and splits unquoted ones at newlines. It locks the fix on Windows; on
+// other systems, whose bash takes the command as an argument, it is a
+// characterization test.
+func TestRunsShellCommandsInFullThatGitBashWouldCutOrSplitAsAnArgument(t *testing.T) {
+	env, _ := environment(t)
+	output := ""
+	long := `printf 'START\n'; # ` + strings.Repeat("a ", 10_000) + "\ntrue\nprintf '%s\\n' \"${PI_BASH_COMMAND-unset}\" DONE"
+	result, err := env.RunShell(background(), long, &RunOptions{OnOutput: func(text string, _ OutputInfo) error {
+		output += text
+		return nil
+	}})
+	if err != nil || result.ExitCode != 0 {
+		t.Fatalf("long command: %+v, %v", result, err)
+	}
+	if output != "START\nunset\nDONE\n" {
+		t.Fatalf("long command output %q", output)
+	}
+	// Split at the newline, `bash -c true` would run with $0 set to false and
+	// exit 0.
+	result, err = env.RunShell(background(), "true\nfalse", nil)
+	if err != nil || result.ExitCode != 1 {
+		t.Fatalf("true\\nfalse: %+v, %v", result, err)
+	}
+}
+
 func TestCancelsAListingInTheDaemon(t *testing.T) {
 	env, connection := environment(t)
 	for dir := 0; dir < 100; dir++ {

@@ -1,38 +1,38 @@
 {
 	"go": "go1.26.0",
-	"source": "43da95f5d91f75455fde7442a3ed10eec3a50d9e87866f3451253f8734094b48",
+	"source": "2eafbf968006b09dbc335f86de437aad5d017e09db79e9a4a4f300002532f96b",
 	"daemons": {
 		"pi-env-android-arm64": {
-			"sha256": "c7a0b2556e9340be13103d1d1c2c0d74e8a1e476b5bd6d50401f5a72fb8f1e24",
+			"sha256": "b4e20b3c1fe3afec907b7c0fc56d8ca2ab8250a64121bfbf7e210f27dc680135",
 			"size": 3408132
 		},
 		"pi-env-android-x64": {
-			"sha256": "dd1ba0b66add6cc78791c1b0bf50f0fd086c1f4141da8380cf47c19ca9f9f058",
-			"size": 3207294
+			"sha256": "caf5540343907d712498f3bc2449a3133f48b75fbcd16a50d4216ea7a45f361e",
+			"size": 3215486
 		},
 		"pi-env-darwin-arm64": {
-			"sha256": "6e30cea59cd7f5b1a127b8499b121bb611017823bac14c61cd5c011ccf434d5d",
+			"sha256": "19c63e73de4853148bdb8826a369d6323b881f70e77446d4536cf8ed4351999e",
 			"size": 3022658
 		},
 		"pi-env-darwin-x64": {
-			"sha256": "6fe2db59df245c923872377e89f21179e7093bb5ad68f64178809c6155da85e7",
-			"size": 3183472
+			"sha256": "6b2c25523a572576f8abe52b7d916dddbd99829400e4fb90106d27a693a81109",
+			"size": 3187568
 		},
 		"pi-env-linux-arm64": {
-			"sha256": "c897d6e5813620a713214a3bb4c86e83ed1d2dd1512a40a641068a958f630e8f",
+			"sha256": "a0d41bd6e48bd5b20c70132a2fcaadab0e6894894d6702677e3dbd97956df637",
 			"size": 3145854
 		},
 		"pi-env-linux-x64": {
-			"sha256": "29fc0a7c8d5d1756938df3b7abc1db19eaea247c06cbe8e4e059e31a63206d36",
-			"size": 3211390
+			"sha256": "0a6bc80932990517de4fa0bff54224be909ea5452e274dfc056c1cba4e571f3e",
+			"size": 3215486
 		},
 		"pi-env-windows-arm64": {
-			"sha256": "acf8334e7a3c5452fa8d4a44ba4ac87f13da9d346f3a280c12a67afeb2f40f53",
-			"size": 3338752
+			"sha256": "68095e8fc9c274c22aa11b7d2947ae8a2c95d064e4563f1947fbba9d517f8063",
+			"size": 3343872
 		},
 		"pi-env-windows-x64": {
-			"sha256": "3348724eca0191f052ead9ec14b9a5bb0d4f48f50908f0ae43de087208712aa9",
-			"size": 3601408
+			"sha256": "16461338ab4b0d9d1bc7ba65e84afd2b2c2da4fe259d98c7a6f139e40a83d387",
+			"size": 3606528
 		}
 	}
 }

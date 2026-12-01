@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/hex"
 	"errors"
+	"maps"
 	"math"
 	"os"
 	"strconv"
@@ -442,14 +443,18 @@ func runExec(id uint32, request execRequest, tmpdir string, out *output, ctl *co
 	if ctl.aborted.Load() {
 		return nil, newFailure("aborted", "aborted")
 	}
-	// A string runs through the shell (as its last argument, or on stdin for
-	// legacy WSL bash); argv runs directly.
+	// A string runs through the shell (as its last argument, on stdin for
+	// legacy WSL bash, or in an environment variable for bash on Windows);
+	// argv runs directly.
 	var (
 		program      string
 		args         []string
 		stdinCommand string
 		pipeCommand  bool
 	)
+	// The request's launch; under transportEnv its env is a copy with the
+	// command added.
+	shellLaunch := request.launch
 	switch {
 	case request.hasCommand:
 		shell, fail := resolveShell(request.shellPath, request.hasShellPath)
@@ -457,10 +462,18 @@ func runExec(id uint32, request execRequest, tmpdir string, out *output, ctl *co
 			return nil, fail
 		}
 		program, args = shell.program, shell.args
-		if shell.commandOnStdin {
-			stdinCommand, pipeCommand = request.command, true
-		} else {
+		switch shell.transport {
+		case transportArgv:
 			args = append(args, request.command)
+		case transportStdin:
+			stdinCommand, pipeCommand = request.command, true
+		case transportEnv:
+			env := maps.Clone(shellLaunch.env)
+			if env == nil {
+				env = object{}
+			}
+			env[shellCommandEnvVar] = request.command
+			shellLaunch.env = env
 		}
 	case request.hasArgv:
 		if len(request.argv) == 0 {
@@ -477,7 +490,7 @@ func runExec(id uint32, request execRequest, tmpdir string, out *output, ctl *co
 	if !pathExists(request.cwd) {
 		return nil, newFailure("spawn_error", "Working directory does not exist: "+request.cwd+"\nCannot execute bash commands.")
 	}
-	command, fail := startCommand(program, args, request.launch, pipeCommand)
+	command, fail := startCommand(program, args, shellLaunch, pipeCommand)
 	if fail != nil {
 		return nil, fail
 	}

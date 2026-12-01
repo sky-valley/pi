@@ -527,24 +527,6 @@ func isHiddenEntry(name, path string) bool {
 	return strings.HasPrefix(name, ".")
 }
 
-// isLegacyWSLBash is Node's isLegacyWslBashPath:
-// ^[a-z]:\\windows\\(system32|sysnative)\\bash\.exe$, case-insensitive.
-func isLegacyWSLBash(path string) bool {
-	normalized := strings.ToLower(strings.ReplaceAll(path, "/", `\`))
-	if len(normalized) < 2 || normalized[0] < 'a' || normalized[0] > 'z' {
-		return false
-	}
-	rest := normalized[1:]
-	return rest == `:\windows\system32\bash.exe` || rest == `:\windows\sysnative\bash.exe`
-}
-
-func bashConfig(program string) shellConfig {
-	if isLegacyWSLBash(program) {
-		return shellConfig{program: program, args: []string{"-s"}, commandOnStdin: true}
-	}
-	return shellConfig{program: program, args: []string{"-c"}}
-}
-
 func whereBash() string {
 	command := exec.Command("where", "bash.exe")
 	command.SysProcAttr = &syscall.SysProcAttr{CreationFlags: windows.CREATE_NO_WINDOW}
