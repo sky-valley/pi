@@ -9,7 +9,7 @@ import (
 
 // retryClassifyCaptureFile is written by testdata/retry-classify/capture.mts,
 // which runs upstream's own packages/ai/src/utils/retry.ts under node.
-const retryClassifyCaptureFile = "testdata/retry-classify/classify-4f3d2be9a.json"
+const retryClassifyCaptureFile = "testdata/retry-classify/classify-e67240c1f.json"
 
 type capturedPattern struct {
 	Source string `json:"source"`
@@ -241,6 +241,13 @@ func TestIsRetryableAssistantError(t *testing.T) {
 			// request (message byte-identical to pi's vitest constant).
 			name: "upstream request buffer exhaustion is retryable",
 			msg:  AssistantMessage{StopReason: StopError, ErrorMessage: "Error: exceeded request buffer limit while retrying upstream"},
+			want: true,
+		},
+		{
+			// pi e67240c1f (#12605): a gateway's SSE relay failure
+			// (message byte-identical to pi's vitest literal).
+			name: "upstream SSE stream failure is retryable",
+			msg:  AssistantMessage{StopReason: StopError, ErrorMessage: "upstream_error: upstream SSE stream failed"},
 			want: true,
 		},
 		{

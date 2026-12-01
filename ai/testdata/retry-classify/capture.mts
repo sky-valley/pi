@@ -3,29 +3,23 @@
 // in package ai.
 //
 //   node --experimental-strip-types capture.mts <extraction> <out.json> <sha>
-//   e.g. ... capture.mts <dir> classify-4f3d2be9a.json 4f3d2be9a
+//   e.g. ... capture.mts <dir> classify-e67240c1f.json e67240c1f
 //
 // <extraction> holds packages/ai at <sha> (`git archive <sha> packages/ai` from
 // the upstream clone) and a node_modules resolving pi-ai's dependencies (the npm
 // build's). It is a src capture, checked against the build when a release
-// ships the source it read (the BUILD wins): classify-4f3d2be9a.json was
-// captured from src at 4f3d2be9a with the 1.6.0 build's node_modules. The 1.6.0
-// build (released at faac58588) ships every alternative through bb1a2b354: its
-// dist/utils/retry.js gives classify-bb1a2b354.json's two pattern sources and
-// all 315 of its rows' answers. It predates fb62c069b's 525 in the status-code
-// alternative; 25190b72c's "provider.?(?:is.?)?temporarily.?unavailable",
-// "ended the response before it was complete", "connection to the provider was
-// reset" and "reported a failure while generating the response"; a00a5048d's
-// "admission ceiling", "type"\s*:\s*"api_error", "provider finish_reason:
-// error", "returned an empty response", "stopped before completing the
-// response" and "repeat the request later"; 0888fd79a's "rate increased too
-// quickly"; and 4f3d2be9a's "provider stopped with: error", so re-verify it
-// against the first build that ships them. Control: this script at
-// 4f3d2be9a^1 (e3fa711f4), with the same node_modules, differs from
-// classify-4f3d2be9a.json only in the retryable source and in the 3 rows
-// 4f3d2be9a's alternative decides (retryable false); before 4f3d2be9a's rows
-// were added, it reproduced classify-0888fd79a.json at e3fa711f4 byte for
-// byte but the sha label, and that file's own controls chain back through
+// ships the source it read (the BUILD wins): classify-e67240c1f.json was
+// captured from src at e67240c1f with the 1.7.0 build's node_modules. The 1.7.0
+// build (fb0fe8235) ships every alternative through 4f3d2be9a: its
+// dist/utils/retry.js, evaluated with the same export appended, gives the two
+// pattern sources this script captures at 4f3d2be9a, flags "i". It predates
+// e67240c1f's "upstream.?sse.?stream.?failed", so re-verify it against the
+// first build that ships it. Control: this script at e67240c1f^1 (c9c1899f7),
+// with the same node_modules, differs from classify-e67240c1f.json only in the
+// retryable source and in the 3 rows e67240c1f's alternative decides (retryable
+// false); before e67240c1f's rows were added, it reproduced
+// classify-4f3d2be9a.json at 4f3d2be9a byte for byte with the 1.7.0 build's
+// node_modules, and that file's own controls chain back through 0888fd79a,
 // 8433532f9, a00a5048d, 25190b72c, fb62c069b, 30a3e0b1f (whose patterns are
 // bb1a2b354's), 4699b5b26 and 9b88b94e2 to 566344046.
 //
@@ -151,6 +145,8 @@ const rows: Row[] = [
 	error("pi: gateway upstream failure (#10920)", "upstream_error: Upstream request failed"),
 	error("pi: gateway upstream failure (#10920)", "upstream_stream_read_error: Upstream response stream was interrupted"),
 	error("pi: gateway upstream failure (#10920)", "Upstream HTTP/2 stream failed"),
+	// retry.test.ts regression for #12605 (e67240c1f): the same gateway's SSE wording.
+	error("pi: gateway upstream failure (#12605)", "upstream_error: upstream SSE stream failed"),
 	// CHANGELOG wording of the alternatives whose commits added no test.
 	error("pi: model at capacity (#10278)", "Selected model is at capacity"),
 	error("pi: server busy (#10543)", "server_busy"),
@@ -282,6 +278,8 @@ const rows: Row[] = [
 	error("stream was interrupted", "Stream Was Interrupted"),
 	error("http/?2 stream failed", "http2 stream failed"),
 	error("http/?2 stream failed", "HTTP/2 Stream Failed"),
+	error("upstream.?sse.?stream.?failed", "UpstreamSSEStreamFailed"),
+	error("upstream.?sse.?stream.?failed", "upstream-sse-stream-failed"),
 	error("network.?error", "NetworkError when attempting to fetch resource."),
 	error("connection.?error", "Connection error."),
 	error("connection.?refused", "connection refused"),
@@ -427,6 +425,9 @@ const rows: Row[] = [
 	error("near-miss", "stream interrupted"),
 	error("near-miss", "http/1.1 stream failed"),
 	error("near-miss", "http//2 stream failed"),
+	error("near-miss", "upstream sse stream closed"),
+	error("near-miss", "upstream  sse stream failed"),
+	error("near-miss", "upstream sse-stream failure"),
 	error("near-miss", "pending stream has been cancelled"),
 	error("near-miss", "request to  failed, reason:"),
 	error("near-miss", "request to a b failed, reason:"),
