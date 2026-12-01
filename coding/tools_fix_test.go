@@ -211,7 +211,10 @@ func TestLegacyWslBashDetection(t *testing.T) {
 		if isLegacyWslBashPath(p, "") {
 			t.Fatalf("%q should NOT be detected as legacy WSL bash", p)
 		}
-		shell, args, useStdin, _ := unpackShellConfig(fakeShellHost(true, nil, nil, nil).bashShellConfig(p), nil)
+		// Off Windows every non-legacy bash keeps `bash -c <command>`; on
+		// Windows a bash build takes the env transport (upstream 4b9d057f0,
+		// TestWindowsBashCommandTransport).
+		shell, args, useStdin, _ := unpackShellConfig(fakeShellHost(false, nil, nil, nil).bashShellConfig(p), nil)
 		if shell != p || useStdin || !reflect.DeepEqual(args, []string{"-c"}) {
 			t.Fatalf("%q: got shell=%q args=%v stdin=%v, want -c + argv", p, shell, args, useStdin)
 		}

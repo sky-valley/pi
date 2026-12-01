@@ -228,12 +228,12 @@ func TestWindowsAccessPathIsNamespaced(t *testing.T) {
 func TestWindowsGitBashCandidates(t *testing.T) {
 	env := map[string]string{"ProgramFiles": `C:\Program Files`, "ProgramFiles(x86)": `C:\Program Files (x86)`}
 	x86 := `C:\Program Files (x86)\Git\bin\bash.exe`
-	shell, args, stdin, err := unpackShellConfig(fakeShellHost(true, env, existsOnly(x86), nil).shellConfig(""))
+	got, err := fakeShellHost(true, env, existsOnly(x86), nil).shellConfig("")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if shell != x86 || stdin || !reflect.DeepEqual(args, []string{"-c"}) {
-		t.Fatalf("got shell=%q args=%v stdin=%v, want %q -c", shell, args, stdin, x86)
+	if want := windowsEnvBashConfig(x86); !reflect.DeepEqual(got, want) {
+		t.Fatalf("got %+v, want %+v", got, want)
 	}
 
 	_, err = fakeShellHost(true, env, existsOnly(), nil).shellConfig("")
@@ -286,7 +286,7 @@ func TestWindowsGitBashOfGitOnPath(t *testing.T) {
 	t.Run("prefers Git Bash of git on PATH over the WSL launcher on PATH", func(t *testing.T) {
 		var spawned []string
 		got, err := host(existsOnly(git, gitBash, wslBash), "G:/Programmi Aggiuntivi/Git/usr/bin/sh.exe", &spawned).shellConfig("")
-		if want := (ShellConfig{Shell: gitBash, Args: []string{"-c"}}); err != nil || !reflect.DeepEqual(got, want) {
+		if want := windowsEnvBashConfig(gitBash); err != nil || !reflect.DeepEqual(got, want) {
 			t.Fatalf("shellConfig() = %+v, %v; want %+v", got, err, want)
 		}
 	})
@@ -294,7 +294,7 @@ func TestWindowsGitBashOfGitOnPath(t *testing.T) {
 	t.Run("keeps Git Bash under ProgramFiles first without running git", func(t *testing.T) {
 		var spawned []string
 		got, err := host(existsOnly(programFilesBash, git, gitBash), "G:/Programmi Aggiuntivi/Git/usr/bin/sh.exe", &spawned).shellConfig("")
-		if want := (ShellConfig{Shell: programFilesBash, Args: []string{"-c"}}); err != nil || !reflect.DeepEqual(got, want) {
+		if want := windowsEnvBashConfig(programFilesBash); err != nil || !reflect.DeepEqual(got, want) {
 			t.Fatalf("shellConfig() = %+v, %v; want %+v", got, err, want)
 		}
 		if len(spawned) != 0 {
@@ -392,17 +392,18 @@ func TestLegacyWslBashUnderSystemRoot(t *testing.T) {
 			env["SystemRoot"] = *tt.systemRoot
 			label = strconv.Quote(*tt.systemRoot)
 		}
-		shell, args, stdin, err := unpackShellConfig(fakeShellHost(true, env, nil, nil).shellConfig(tt.shell))
+		got, err := fakeShellHost(true, env, nil, nil).shellConfig(tt.shell)
 		if err != nil {
 			t.Fatalf("SystemRoot=%s %q: %v", label, tt.shell, err)
 		}
-		wantArgs := []string{"-c"}
+		// Every other bash.exe here is a bash build for Windows to pi, so it
+		// takes the env transport (upstream 4b9d057f0).
+		want := windowsEnvBashConfig(tt.shell)
 		if tt.stdin {
-			wantArgs = []string{"-s"}
+			want = ShellConfig{Shell: tt.shell, Args: []string{"-s"}, CommandTransport: CommandTransportStdin}
 		}
-		if shell != tt.shell || stdin != tt.stdin || !reflect.DeepEqual(args, wantArgs) {
-			t.Errorf("SystemRoot=%s %q: got shell=%q args=%v stdin=%v, want args=%v stdin=%v",
-				label, tt.shell, shell, args, stdin, wantArgs, tt.stdin)
+		if !reflect.DeepEqual(got, want) {
+			t.Errorf("SystemRoot=%s %q: got %+v, want %+v", label, tt.shell, got, want)
 		}
 	}
 }
@@ -475,8 +476,20 @@ func TestLocalShellHostUsesShellPathExists(t *testing.T) {
 	}
 }
 
-// TestShellConfigShape pins pi's ShellConfig values: commandTransport is set
-// ("stdin") only for the legacy WSL launcher and absent everywhere else.
+// windowsEnvBashConfig is pi's ShellConfig for a bash build for Windows
+// (shell.ts getBashShellConfig, upstream 4b9d057f0), its runner spelled out
+// byte for byte as pi's WINDOWS_ENV_COMMAND_RUNNER renders.
+func windowsEnvBashConfig(shell string) ShellConfig {
+	return ShellConfig{
+		Shell:            shell,
+		Args:             []string{"-c", `: "${PI_BASH_COMMAND?pi: the command was not passed in PI_BASH_COMMAND}"; eval -- "unset PI_BASH_COMMAND; $PI_BASH_COMMAND"`},
+		CommandTransport: CommandTransportEnv,
+	}
+}
+
+// TestShellConfigShape pins pi's ShellConfig values: commandTransport is
+// "stdin" for the legacy WSL launcher, "env" for a bash build for Windows,
+// and absent everywhere else.
 func TestShellConfigShape(t *testing.T) {
 	h := fakeShellHost(true, nil, nil, map[string]string{"pwsh.exe": `C:\pwsh.exe`})
 	for _, tt := range []struct {
@@ -486,7 +499,9 @@ func TestShellConfigShape(t *testing.T) {
 		{func() (ShellConfig, error) { return h.shellConfig(`C:\Windows\System32\bash.exe`) },
 			ShellConfig{Shell: `C:\Windows\System32\bash.exe`, Args: []string{"-s"}, CommandTransport: CommandTransportStdin}},
 		{func() (ShellConfig, error) { return h.shellConfig(`D:\Git\bin\bash.exe`) },
-			ShellConfig{Shell: `D:\Git\bin\bash.exe`, Args: []string{"-c"}}},
+			windowsEnvBashConfig(`D:\Git\bin\bash.exe`)},
+		{func() (ShellConfig, error) { return h.shellConfig(`D:\Git\usr\bin\dash.exe`) },
+			ShellConfig{Shell: `D:\Git\usr\bin\dash.exe`, Args: []string{"-c"}}},
 		{h.powerShellConfig, ShellConfig{Shell: `C:\pwsh.exe`, Args: powershellArgs}},
 		{func() (ShellConfig, error) { return fakeShellHost(false, nil, existsOnly(), nil).shellConfig("") },
 			ShellConfig{Shell: "sh", Args: []string{"-c"}}},
@@ -499,13 +514,16 @@ func TestShellConfigShape(t *testing.T) {
 			t.Errorf("got %#v, want %#v", got, tt.want)
 		}
 	}
-	if CommandTransportArgv != "argv" || CommandTransportStdin != "stdin" {
-		t.Fatalf("CommandTransport values %q/%q, want pi's argv/stdin", CommandTransportArgv, CommandTransportStdin)
+	if CommandTransportArgv != "argv" || CommandTransportStdin != "stdin" || CommandTransportEnv != "env" {
+		t.Fatalf("CommandTransport values %q/%q/%q, want pi's argv/stdin/env", CommandTransportArgv, CommandTransportStdin, CommandTransportEnv)
+	}
+	if ShellCommandEnvVar != "PI_BASH_COMMAND" {
+		t.Fatalf("ShellCommandEnvVar = %q, want pi's SHELL_COMMAND_ENV_VAR PI_BASH_COMMAND", ShellCommandEnvVar)
 	}
 }
 
 // unpackShellConfig spreads a resolved ShellConfig into the fields the tests
 // compare.
 func unpackShellConfig(c ShellConfig, err error) (shell string, args []string, stdin bool, _ error) {
-	return c.Shell, c.Args, c.commandFromStdin(), err
+	return c.Shell, c.Args, c.CommandTransport == CommandTransportStdin, err
 }

@@ -18,7 +18,7 @@ import (
 // Shell resolution, ported from pi's utils/shell.ts.
 
 // CommandTransport is how a command reaches the shell: pi's
-// ShellConfig.commandTransport, "argv" | "stdin".
+// ShellConfig.commandTransport, "argv" | "stdin" | "env".
 type CommandTransport string
 
 const (
@@ -28,7 +28,28 @@ const (
 	// CommandTransportStdin writes the command to the shell's stdin
 	// (`bash -s`), for the legacy WSL launcher, which mangles `-c` quoting.
 	CommandTransportStdin CommandTransport = "stdin"
+	// CommandTransportEnv sets the command in ShellCommandEnvVar, for bash
+	// builds for Windows, whose Cygwin runtime cuts and splits argv.
+	CommandTransportEnv CommandTransport = "env"
 )
+
+// ShellCommandEnvVar is pi's SHELL_COMMAND_ENV_VAR: the environment variable
+// that carries the command when CommandTransport is CommandTransportEnv.
+const ShellCommandEnvVar = "PI_BASH_COMMAND"
+
+// windowsEnvCommandRunner is pi's WINDOWS_ENV_COMMAND_RUNNER (shell.ts,
+// upstream 4b9d057f0), the `-c` script of the env transport. Bash builds for
+// Windows (Git Bash, MSYS2, Cygwin) parse their command line with the Cygwin
+// runtime, which silently cuts quoted arguments after about 8 KB and splits
+// unquoted ones at newlines (pi #12340), so `bash -c <command>` can run only
+// part of a command; an environment variable arrives whole or not at all. The
+// runner drops the variable before the command runs so child processes do not
+// inherit it, and fails if it is missing, for callers that still append the
+// command to the args. The `unset` shares the command's first line, so
+// $LINENO and error line numbers match `bash -c`; `--` keeps a command that
+// starts with `-` from being read as an option of `eval`.
+const windowsEnvCommandRunner = `: "${` + ShellCommandEnvVar + `?pi: the command was not passed in ` +
+	ShellCommandEnvVar + `}"; eval -- "unset ` + ShellCommandEnvVar + `; $` + ShellCommandEnvVar + `"`
 
 // ShellConfig is pi's ShellConfig: the shell to spawn, its args, and how the
 // command reaches it. An empty CommandTransport is pi's absent
@@ -39,9 +60,30 @@ type ShellConfig struct {
 	CommandTransport CommandTransport
 }
 
-// commandFromStdin is pi's `shellConfig.commandTransport === "stdin"`.
-func (c ShellConfig) commandFromStdin() bool {
-	return c.CommandTransport == CommandTransportStdin
+// command builds the process pi spawns to run command under c (bash.ts
+// createLocalShellOperations, durable NodeExecutionEnv.exec): the command is
+// appended to the args (argv, the default), written to stdin, or set in
+// ShellCommandEnvVar on top of env. env is the child's environment, nil
+// inheriting this process's, as for exec.Cmd.
+func (c ShellConfig) command(ctx context.Context, command string, env []string) *exec.Cmd {
+	args := c.Args
+	switch c.CommandTransport {
+	case CommandTransportStdin, CommandTransportEnv:
+	default:
+		args = append(slices.Clone(args), command)
+	}
+	cmd := exec.CommandContext(ctx, c.Shell, args...)
+	switch c.CommandTransport {
+	case CommandTransportStdin:
+		cmd.Stdin = strings.NewReader(command)
+	case CommandTransportEnv:
+		if env == nil {
+			env = os.Environ()
+		}
+		env = append(slices.Clip(env), ShellCommandEnvVar+"="+command)
+	}
+	cmd.Env = env
+	return cmd
 }
 
 // shellHost is what pi's shell.ts reads from the process it runs in: the
@@ -131,13 +173,29 @@ func isLegacyWslBashPath(path, systemRoot string) bool {
 }
 
 // bashShellConfig ports pi's getBashShellConfig: legacy WSL bash takes the
-// command on stdin (`bash -s`); every other bash takes `bash -c <command>`
-// with no commandTransport set.
+// command on stdin (`bash -s`), a bash build for Windows takes it in
+// ShellCommandEnvVar (`bash -c <runner>`, upstream 4b9d057f0), and every
+// other bash takes `bash -c <command>` with no commandTransport set.
 func (h shellHost) bashShellConfig(shell string) ShellConfig {
 	if isLegacyWslBashPath(shell, h.getenv("SystemRoot")) {
 		return ShellConfig{Shell: shell, Args: []string{"-s"}, CommandTransport: CommandTransportStdin}
 	}
+	if h.windows && isWindowsBashPath(shell) {
+		return ShellConfig{Shell: shell, Args: []string{"-c", windowsEnvCommandRunner}, CommandTransport: CommandTransportEnv}
+	}
 	return ShellConfig{Shell: shell, Args: []string{"-c"}}
+}
+
+// isWindowsBashPath ports pi's isWindowsBashPath: the file is named bash.exe
+// or bash, after path.win32 normalization and JavaScript lowercasing, and no
+// directory on the way is named WindowsApps. Other custom shells keep argv;
+// launchers under WindowsApps (the bash.exe alias and its package
+// directories) start WSL, which does not receive Windows environment
+// variables.
+func isWindowsBashPath(path string) bool {
+	segments := strings.Split(jstext.ToLower(nodepath.Win32.Normalize(path)), `\`)
+	name := segments[len(segments)-1]
+	return (name == "bash.exe" || name == "bash") && !slices.Contains(segments[:len(segments)-1], "windowsapps")
 }
 
 // findExecutableOnPath ports pi's findExecutableOnPath: it runs `where`

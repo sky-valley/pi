@@ -9,7 +9,6 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
-	"slices"
 	"strings"
 	"time"
 )
@@ -383,7 +382,12 @@ func (e *LocalEnv) Exec(ctx context.Context, command string, options *ShellExecO
 	if err != nil {
 		return ShellResult{}, err
 	}
+	return e.execWith(ctx, shellConfig, command, options)
+}
 
+// execWith runs command under a resolved shellConfig; Exec resolves it the
+// way the bash tool does, tests hand in one.
+func (e *LocalEnv) execWith(ctx context.Context, shellConfig ShellConfig, command string, options *ShellExecOptions) (ShellResult, error) {
 	runCtx := ctx
 	if options.TimeoutSeconds > 0 {
 		var cancel context.CancelFunc
@@ -391,15 +395,9 @@ func (e *LocalEnv) Exec(ctx context.Context, command string, options *ShellExecO
 		defer cancel()
 	}
 
-	var cmd *exec.Cmd
-	// Legacy WSL bash takes the command on stdin (`bash -s`); otherwise it is
-	// the final argv entry (`bash -c <command>`). Same split as the bash tool.
-	if shellConfig.commandFromStdin() {
-		cmd = exec.CommandContext(runCtx, shellConfig.Shell, shellConfig.Args...)
-		cmd.Stdin = strings.NewReader(command)
-	} else {
-		cmd = exec.CommandContext(runCtx, shellConfig.Shell, append(slices.Clone(shellConfig.Args), command)...)
-	}
+	// The command reaches the shell the way the bash tool passes it (argv,
+	// stdin or ShellCommandEnvVar), on top of the options' environment.
+	cmd := shellConfig.command(runCtx, command, execEnviron(options))
 
 	dir := options.Cwd
 	if dir == "" {
@@ -408,7 +406,6 @@ func (e *LocalEnv) Exec(ctx context.Context, command string, options *ShellExecO
 		dir = filepath.Join(e.Cwd(), dir)
 	}
 	cmd.Dir = dir
-	cmd.Env = execEnviron(options)
 
 	var stdout, stderr strings.Builder
 	cmd.Stdout = chunkWriter(&stdout, options.OnStdout)
@@ -474,10 +471,12 @@ func exitCode(state *os.ProcessState) int {
 }
 
 // execEnviron builds the child environment from pi's inheritEnv/env pair:
-// inherit by default, with explicit entries overriding inherited ones.
+// inherit by default, with explicit entries overriding inherited ones. Without
+// inheritance the result is never nil, which exec.Cmd would read as inherit:
+// pi's getShellEnv returns `{ ...extraEnv }`, so the child gets only Env.
 func execEnviron(options *ShellExecOptions) []string {
 	inherit := options.InheritEnv == nil || *options.InheritEnv
-	var env []string
+	env := []string{}
 	if inherit {
 		env = os.Environ()
 	}

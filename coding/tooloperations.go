@@ -8,7 +8,6 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
-	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -256,17 +255,9 @@ func localShellOperations(shellName string, resolveShellConfig func() (ShellConf
 				runCtx, cancel = context.WithTimeout(ctx, time.Duration(timeoutSeconds*float64(time.Second)))
 				defer cancel()
 			}
-			// Legacy WSL bash takes the command on stdin (`bash -s`); otherwise it
-			// is the final argv entry (`bash -c <command>`).
-			var cmd *exec.Cmd
-			if shellConfig.commandFromStdin() {
-				cmd = exec.CommandContext(runCtx, shellConfig.Shell, shellConfig.Args...)
-				cmd.Stdin = strings.NewReader(command)
-			} else {
-				cmd = exec.CommandContext(runCtx, shellConfig.Shell, append(slices.Clone(shellConfig.Args), command)...)
-			}
+			// pi: env ?? getShellEnv(); a nil options.Env inherits.
+			cmd := shellConfig.command(runCtx, command, options.Env)
 			cmd.Dir = cwd
-			cmd.Env = options.Env
 			// Own process group, and on cancel/timeout kill the whole tree so
 			// backgrounded grandchildren don't survive (port of pi).
 			setProcessGroup(cmd)
