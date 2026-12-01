@@ -3,29 +3,33 @@
 // in package ai.
 //
 //   node --experimental-strip-types capture.mts <extraction> <out.json> <sha>
-//   e.g. ... capture.mts <dir> classify-db5ee1b18.json db5ee1b18
+//   e.g. ... capture.mts <dir> classify-84975815b.json 84975815b
 //
 // <extraction> holds packages/ai at <sha> (`git archive <sha> packages/ai` from
 // the upstream clone) and a node_modules resolving pi-ai's dependencies (the npm
 // build's). It is a src capture, checked against the build when a release
-// ships the source it read (the BUILD wins): classify-db5ee1b18.json was
-// captured from src at db5ee1b18 with the 1.7.0 build's node_modules. The 1.7.0
-// build (fb0fe8235) ships every alternative through 4f3d2be9a: its
-// dist/utils/retry.js, evaluated with the same export appended, gives the two
-// pattern sources this script captures at 4f3d2be9a, flags "i". It predates
-// e67240c1f's "upstream.?sse.?stream.?failed" and db5ee1b18's "provider
-// stopped with: malformed_response", so re-verify it against the first build
-// that ships them. Control: this script at db5ee1b18^1 (67349d9db), with the
-// same node_modules, differs from classify-db5ee1b18.json only in the
-// retryable source and in the 3 rows db5ee1b18's alternative decides
-// (retryable false), and its sources are classify-e67240c1f.json's. That
-// file's control at e67240c1f^1 (c9c1899f7) differed from it only in the
-// retryable source and the 3 rows e67240c1f's alternative decides; before
+// ships the source it read (the BUILD wins): classify-84975815b.json was
+// captured from src at 84975815b with the 1.7.0 build's node_modules, and the
+// same capture at 7a534dd19 gives it row for row. The 1.7.0 build (fb0fe8235)
+// ships every alternative through 4f3d2be9a: its dist/utils/retry.js,
+// evaluated with the same export appended, gives the two pattern sources this
+// script captures at 4f3d2be9a, flags "i". It predates e67240c1f's
+// "upstream.?sse.?stream.?failed", db5ee1b18's "provider stopped with:
+// malformed_response" and 84975815b's "^throttling error:", so re-verify it
+// against the first build that ships them. Control: this script at
+// 84975815b^1 (19ad9ba80), with the same node_modules, differs from
+// classify-84975815b.json only in the retryable source and in the 3 rows
+// 84975815b's alternative decides (retryable false), and its sources are
+// classify-db5ee1b18.json's. That file's control at db5ee1b18^1 (67349d9db)
+// differed from it only in the retryable source and the 3 rows db5ee1b18's
+// alternative decides, with classify-e67240c1f.json's sources; that file's
+// control at e67240c1f^1 (c9c1899f7) differed from it only in the retryable
+// source and the 3 rows e67240c1f's alternative decides; and before
 // e67240c1f's rows were added, this script reproduced classify-4f3d2be9a.json
-// at 4f3d2be9a byte for byte with the 1.7.0 build's node_modules, and that
-// file's own controls chain back through 0888fd79a, 8433532f9, a00a5048d,
-// 25190b72c, fb62c069b, 30a3e0b1f (whose patterns are bb1a2b354's), 4699b5b26
-// and 9b88b94e2 to 566344046.
+// at 4f3d2be9a byte for byte with the 1.7.0 build's node_modules. That file's
+// own controls chain back through 0888fd79a, 8433532f9, a00a5048d, 25190b72c,
+// fb62c069b, 30a3e0b1f (whose patterns are bb1a2b354's), 4699b5b26 and
+// 9b88b94e2 to 566344046.
 //
 // Every row records three answers: isRetryableAssistantError on the message
 // retry.test.ts would build (fauxAssistantMessage), and RegExp.prototype.test of
@@ -40,6 +44,8 @@
 // character is two UTF-16 code units a single "." cannot span; "i" folds ASCII
 // letters only, so U+212A KELVIN SIGN is not "k" and U+017F LONG S is not "s";
 // \S excludes \v and the Unicode spaces, where RE2's excludes ASCII space only.
+// Rows also pin that "^" without the "m" flag is the start of the text, not of
+// a line after \n, \r or U+2028, the reading the Go translation relies on.
 import fs from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
@@ -240,6 +246,11 @@ const rows: Row[] = [
 	error("pi: temporary provider failure (#12622)", "Provider stopped with: MALFORMED_RESPONSE"),
 	error("pi: does not retry (#12622)", "Provider stopped with: MALFORMED_FUNCTION_CALL"),
 	error("pi: does not retry (#12622)", "Provider stopped with: SAFETY"),
+	// retry.test.ts regression for #12573 (84975815b): Bedrock's token throttle
+	// retries like its request throttle, and the prefix must start the message.
+	error("pi: Bedrock throttling (#12573)", "Throttling error: Too many tokens, please wait before trying again."),
+	error("pi: Bedrock throttling (#12573)", "Throttling error: Too many requests, please wait before trying again."),
+	error("pi: does not retry (#12573)", "Validation error: unexpected Throttling error: prefix"),
 
 	// isRetryableAssistantError's guard: only stopReason "error" with error text.
 	{ covers: "guard: stop", stopReason: "stop", errorMessage: "overloaded" },
@@ -258,6 +269,8 @@ const rows: Row[] = [
 	error("admission ceiling", "Admission Ceiling"),
 	error("rate.?limit", "rate_limit_error"),
 	error("too many requests", "Too Many Requests"),
+	error("^throttling error:", "THROTTLING ERROR: slow down"),
+	error("^throttling error:", "throttling error:"),
 	error("rate increased too quickly", "RATE INCREASED TOO QUICKLY"),
 	error(STATUS, "HTTP 429"),
 	error(STATUS, "status 500"),
@@ -487,6 +500,15 @@ const rows: Row[] = [
 	error("near-miss", "Provider stopped with: MALFORMED RESPONSE"),
 	error("near-miss", "Provider stopped with:MALFORMED_RESPONSE"),
 	error("near-miss", "Provider finish_reason: MALFORMED_RESPONSE"),
+	// "^" without the "m" flag is the start of the text only, not of a line.
+	error("near-miss", " Throttling error: slow down"),
+	error("near-miss", "x\nThrottling error: slow down"),
+	error("near-miss", "\rThrottling error: slow down"),
+	error("near-miss", "\u2028Throttling error: slow down"),
+	error("near-miss", "\uFEFFThrottling error: slow down"),
+	error("near-miss", "Throttling error slow down"),
+	error("near-miss", "Throttling-error: slow down"),
+	error("near-miss", "ThrottlingException: slow down"),
 
 	// The socket-code boundaries: one UTF-16 code unit on each side that is not
 	// [a-z0-9_] under "i" (ASCII letters only), or the start or end of the text.

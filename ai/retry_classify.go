@@ -81,8 +81,10 @@ func buildProviderErrorPattern(patterns []string) providerErrorPattern {
 
 // translateProviderErrorPattern rewrites one alternative into RE2 syntax with
 // the JavaScript semantics providerErrorPattern describes. It knows literals,
-// ".", "?", "+", non-capturing groups (with "|" inside them), \S+, \s*, and a
-// lookbehind or lookahead of one ASCII class, and panics on anything else:
+// ".", "?", "+", non-capturing groups (with "|" inside them), \S+, \s*, a
+// lookbehind or lookahead of one ASCII class, and a leading "^" (the start of
+// the text in both engines without the "m" flag; Bedrock's throttle prefix),
+// and panics on anything else:
 // lowercasing would corrupt other escapes and classes, and RE2 and JavaScript
 // disagree on several of them.
 func translateProviderErrorPattern(pattern string) string {
@@ -148,7 +150,14 @@ func translateProviderErrorPattern(pattern string) string {
 			b.WriteByte(c)
 		case '?', '+':
 			b.WriteByte(c)
-		case '^', '$', '*', '[', ']', '{', '}':
+		case '^':
+			// Without "m", JavaScript's "^" is the start of the input only,
+			// as RE2's is without (?m): never after a line terminator.
+			if i != 0 {
+				unsupported("a '^' other than at the start")
+			}
+			b.WriteByte(c)
+		case '$', '*', '[', ']', '{', '}':
 			unsupported(fmt.Sprintf("%q", c))
 		default:
 			if 'A' <= c && c <= 'Z' {
@@ -257,6 +266,8 @@ var retryableProviderErrorPattern = buildProviderErrorPattern([]string{
 	"admission ceiling",
 	"rate.?limit",
 	"too many requests",
+	// formatBedrockError uses this prefix for ThrottlingException.
+	"^throttling error:",
 	// OpenAI 429 `slow_down` (Codex) and Alibaba Qwen throttle wording (#12240, #2952).
 	"rate increased too quickly",
 	// Status codes must not be part of a longer word or number, e.g. a request id

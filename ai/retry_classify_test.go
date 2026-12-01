@@ -9,7 +9,7 @@ import (
 
 // retryClassifyCaptureFile is written by testdata/retry-classify/capture.mts,
 // which runs upstream's own packages/ai/src/utils/retry.ts under node.
-const retryClassifyCaptureFile = "testdata/retry-classify/classify-db5ee1b18.json"
+const retryClassifyCaptureFile = "testdata/retry-classify/classify-84975815b.json"
 
 type capturedPattern struct {
 	Source string `json:"source"`
@@ -251,6 +251,25 @@ func TestIsRetryableAssistantError(t *testing.T) {
 			want: true,
 		},
 		{
+			// pi 84975815b (#12573): Bedrock's token throttle, as
+			// formatBedrockError words a ThrottlingException
+			// (message byte-identical to pi's vitest literal).
+			name: "bedrock token throttling is retryable",
+			msg:  AssistantMessage{StopReason: StopError, ErrorMessage: "Throttling error: Too many tokens, please wait before trying again."},
+			want: true,
+		},
+		{
+			name: "bedrock request throttling is retryable",
+			msg:  AssistantMessage{StopReason: StopError, ErrorMessage: "Throttling error: Too many requests, please wait before trying again."},
+			want: true,
+		},
+		{
+			// pi 84975815b (#12573): the Bedrock throttle prefix must start the message.
+			name: "a quoted throttle prefix mid-message is not retryable",
+			msg:  AssistantMessage{StopReason: StopError, ErrorMessage: "Validation error: unexpected Throttling error: prefix"},
+			want: false,
+		},
+		{
 			name: "non-matching error message is not retryable",
 			msg:  AssistantMessage{StopReason: StopError, ErrorMessage: "model refused to answer"},
 			want: false,
@@ -283,6 +302,9 @@ func TestTranslateProviderErrorPatternRefusesUnportedSyntax(t *testing.T) {
 		"429)",             // unbalanced
 		"429(?!",           // a lookahead with nothing after it
 		"(?<!",             // a lookbehind with nothing after it
+		"a^b",              // a "^" other than at the start
+		"(?:^|x)429",       // a "^" inside a group
+		"429$",             // an end anchor
 	} {
 		func() {
 			defer func() {
@@ -302,5 +324,13 @@ func TestTranslateProviderErrorPatternRefusesUnportedSyntax(t *testing.T) {
 func TestTranslateProviderErrorPatternFoldsLookaroundClasses(t *testing.T) {
 	if upper, lower := translateProviderErrorPattern("(?<![A-Z0-9])429(?![A-Z])"), translateProviderErrorPattern("(?<![a-z0-9])429(?![a-z])"); upper != lower {
 		t.Fatalf("upper-case class %q, lower-case class %q", upper, lower)
+	}
+}
+
+// A leading "^" is the start of the text in JavaScript without "m" and in RE2
+// without (?m), so it passes through unchanged and the rest is lowercased.
+func TestTranslateProviderErrorPatternKeepsALeadingCaret(t *testing.T) {
+	if got, want := translateProviderErrorPattern("^Throttling error:"), "^throttling error:"; got != want {
+		t.Fatalf("translateProviderErrorPattern(%q) = %q, want %q", "^Throttling error:", got, want)
 	}
 }
