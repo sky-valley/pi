@@ -1432,6 +1432,45 @@ func TestGoogleGemini3PreservesToolCallIDs(t *testing.T) {
 	}
 }
 
+// TestGoogleGemini3ReplaysSameModelToolCallSignatures mirrors pi's
+// google-shared-gemini3-unsigned-tool-call.test.ts: a same provider/model
+// thoughtSignature on a tool call is replayed, in standard base64 and, since
+// 5531da4d6 (#12637), in URL-safe base64; the unsigned call stays unsigned.
+func TestGoogleGemini3ReplaysSameModelToolCallSignatures(t *testing.T) {
+	for _, sig := range []string{"AAAAAAAAAAAAAAAAAAAAAA==", "AY89a18tFAnVDb0ig_7rIyoV"} {
+		model := &ai.Model{ID: "gemini-3-pro-preview", Api: ai.APIGoogleGenerativeAI, Provider: "google"}
+		req := ai.Context{Messages: []ai.Message{
+			ai.NewUserText("Hi", 1),
+			ai.AssistantMessage{
+				Provider: "google", Model: model.ID, Api: ai.APIGoogleGenerativeAI,
+				Content: ai.ContentList{
+					ai.ToolCall{ID: "call_1", Name: "bash", Arguments: map[string]any{"command": "echo hi"}, ThoughtSignature: sig},
+					ai.ToolCall{ID: "call_2", Name: "bash", Arguments: map[string]any{"command": "ls -la"}},
+				},
+				StopReason: ai.StopToolUse,
+			},
+			ai.ToolResultMessage{ToolCallID: "call_1", ToolName: "bash", Content: ai.ContentList{ai.TextContent{Text: "hi"}}},
+			ai.ToolResultMessage{ToolCallID: "call_2", ToolName: "bash", Content: ai.ContentList{ai.TextContent{Text: "files"}}},
+		}}
+		body := roundtripBody(t, mustBuildGoogleParams(t, model, req, &GoogleOptions{}))
+		var sigs []any
+		for _, c := range body["contents"].([]any) {
+			m := c.(map[string]any)
+			if m["role"] != "model" {
+				continue
+			}
+			for _, p := range m["parts"].([]any) {
+				if pm := p.(map[string]any); pm["functionCall"] != nil {
+					sigs = append(sigs, pm["thoughtSignature"])
+				}
+			}
+		}
+		if len(sigs) != 2 || sigs[0] != sig || sigs[1] != nil {
+			t.Errorf("signature %q: functionCall thoughtSignatures = %v, want [%s <nil>]", sig, sigs, sig)
+		}
+	}
+}
+
 // googlePartIDs collects the "id" of every part carrying the given key, in
 // request order.
 func googlePartIDs(contents []any, key string) []string {

@@ -289,8 +289,10 @@ func requiresToolCallID(modelID string) bool {
 }
 
 // base64SignaturePattern matches the base64 alphabet pi requires for thought
-// signatures (TYPE_BYTES). Signatures must also be a multiple of 4 in length.
-var base64SignaturePattern = regexp.MustCompile(`^[A-Za-z0-9+/]+={0,2}$`)
+// signatures (TYPE_BYTES). The proto3 JSON mapping accepts both standard and
+// URL-safe base64, and some Gemini-compatible hosts return URL-safe
+// signatures. Signatures must also be a multiple of 4 in length.
+var base64SignaturePattern = regexp.MustCompile(`^[A-Za-z0-9+/_-]+={0,2}$`)
 
 func isValidThoughtSignature(sig string) bool {
 	if sig == "" {
