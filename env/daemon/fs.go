@@ -192,6 +192,24 @@ func fsyncOp(path string) (object, *failure) {
 	return object{}, nil
 }
 
+// fsyncDirOp flushes a directory's list of names to disk: what was created,
+// renamed or removed in it survives a power loss. A path that is no
+// directory fails with ENOTDIR.
+func fsyncDirOp(path string) (object, *failure) {
+	if hasNul(path) {
+		return nil, ioFailure(nulError, "open", path)
+	}
+	f, err := openDirectory(path)
+	if err != nil {
+		return nil, ioFailure(err, "open", path)
+	}
+	defer f.Close()
+	if err := syncFile(f); err != nil {
+		return nil, ioFailure(err, "fsync", path)
+	}
+	return object{}, nil
+}
+
 func renameOp(from, to string) (object, *failure) {
 	var err error
 	if hasNul(from) || hasNul(to) {

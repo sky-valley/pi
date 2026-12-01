@@ -354,6 +354,34 @@ func openFile(path string, mode openMode) (*os.File, error) {
 	return f, err
 }
 
+// openDirectory opens a directory to flush its names: Windows flushes a
+// handle only with write access, and opens a file that way too, so the kind
+// is checked first (a read-only file answers ENOTDIR, as on POSIX, not
+// EPERM) and again on the opened handle (the path may have changed in
+// between).
+func openDirectory(path string) (*os.File, error) {
+	st, err := statPath(path)
+	if err != nil {
+		return nil, err
+	}
+	if !st.isDir() {
+		return nil, synthetic("ENOTDIR")
+	}
+	f, err := openFile(path, modeReadWrite)
+	if err != nil {
+		return nil, err
+	}
+	st, err = fstatFile(f)
+	if err == nil && !st.isDir() {
+		err = synthetic("ENOTDIR")
+	}
+	if err != nil {
+		f.Close()
+		return nil, err
+	}
+	return f, nil
+}
+
 // realpath is libuv's uv_fs_realpath: the final path without the \\?\ prefix.
 func realpath(path string) (string, error) {
 	f, err := openHandle(path, 0, windows.OPEN_EXISTING, windows.FILE_FLAG_BACKUP_SEMANTICS)

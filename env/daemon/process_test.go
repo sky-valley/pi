@@ -74,10 +74,10 @@ func expectFrames(t *testing.T, what string, frames []frame.Frame, want string) 
 	}
 }
 
-func TestHelloReportsTheProcessFeature(t *testing.T) {
+func TestHelloReportsTheFeatures(t *testing.T) {
 	d := startDaemon(t, testedDaemon())
 	reply := d.request(`{"op":"hello","protocol":1}`, nil)
-	if !strings.Contains(string(reply[0].JSON), `"features":["listFiles","process"]`) {
+	if !strings.Contains(string(reply[0].JSON), `"features":["listFiles","process","fsyncdir"]`) {
 		t.Fatalf("hello: %s", reply[0].JSON)
 	}
 }

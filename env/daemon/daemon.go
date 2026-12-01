@@ -41,7 +41,7 @@ const (
 
 // features are operations added after protocol 1's first release; clients
 // check hello.features before using them.
-var features = []string{"listFiles", "process"}
+var features = []string{"listFiles", "process", "fsyncdir"}
 
 // handle is an open file or directory of the connection, valid until close.
 type handle interface{ close() }
@@ -233,6 +233,8 @@ func (s *server) run(id uint32, op string, json any, payload []byte, ctl *contro
 		})
 	case "fsync":
 		return onPath(fsyncOp)
+	case "fsyncdir":
+		return onPath(fsyncDirOp)
 	case "rename":
 		return onPath(func(path string) (object, *failure) {
 			to, fail := field(json, "to")

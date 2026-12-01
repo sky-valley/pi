@@ -289,6 +289,13 @@ func openFile(path string, mode openMode) (*os.File, error) {
 	return openFD(path, flags, 0o666)
 }
 
+// openDirectory opens a directory to flush its names: read-only, as POSIX
+// opens one. O_DIRECTORY refuses anything else at the open itself (ENOTDIR):
+// without it a FIFO would block the open until a writer came.
+func openDirectory(path string) (*os.File, error) {
+	return openFD(path, unix.O_RDONLY|unix.O_DIRECTORY, 0)
+}
+
 func rename(from, to string) error {
 	return retry(func() error { return unix.Rename(from, to) })
 }

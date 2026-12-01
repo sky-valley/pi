@@ -6,6 +6,7 @@ import (
 	"errors"
 	"io"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"reflect"
 	"runtime"
@@ -116,6 +117,60 @@ func TestReportsListFilesAsNotSupportedByOlderDaemons(t *testing.T) {
 	_, err = oldEnv.ListFiles(background(), ".", nil)
 	if code := errorCode(err); code != "not_supported" {
 		t.Fatalf("ListFiles on an old daemon: %q", code)
+	}
+}
+
+func TestReportsFlushDirAsNotSupportedByOlderDaemonsAndFlushesWithNewerOnes(t *testing.T) {
+	env, connection := environment(t)
+	info, err := connection.Info(background())
+	mustDo(t, err)
+	if !info.hasFeature("fsyncdir") {
+		t.Fatal("the daemon does not report fsyncdir")
+	}
+	if err := env.FlushDir(background(), "."); err != nil {
+		t.Fatalf("FlushDir: %v", err)
+	}
+	old := NewConnection(ConnectionOptions{Command: []string{os.Args[0], oldDaemonArg}})
+	t.Cleanup(old.Close)
+	oldEnv := NewRemoteExecutionEnv(RemoteExecutionEnvOptions{Connection: old, ID: "pi-env:old", Cwd: env.Cwd()})
+	err = oldEnv.FlushDir(background(), ".")
+	if code := errorCode(err); code != "not_supported" {
+		t.Fatalf("FlushDir on an old daemon: %q", code)
+	}
+	var fileErr *FileError
+	if !errors.As(err, &fileErr) || fileErr.Message != "The pi-env daemon does not flush directories; update it" {
+		t.Fatalf("FlushDir on an old daemon: %v", err)
+	}
+}
+
+func TestAnswersFlushDirWithAFileErrorWhenAbortedOrWhenTheDaemonCannotStart(t *testing.T) {
+	env, _ := environment(t)
+	// The feature check runs inside the error handling, so a failure while
+	// asking is a FileError too.
+	ctx, cancel := context.WithCancel(background())
+	cancel()
+	if code := errorCode(env.FlushDir(ctx, ".")); code != "aborted" {
+		t.Fatalf("aborted FlushDir: %q", code)
+	}
+	missing := NewConnection(ConnectionOptions{Command: []string{filepath.Join(os.TempDir(), "no-such-pi-env-daemon")}})
+	t.Cleanup(missing.Close)
+	missingEnv := NewRemoteExecutionEnv(RemoteExecutionEnvOptions{Connection: missing, ID: "pi-env:missing", Cwd: env.Cwd()})
+	err := missingEnv.FlushDir(background(), ".")
+	var fileErr *FileError
+	if !errors.As(err, &fileErr) {
+		t.Fatalf("FlushDir with no daemon: %v", err)
+	}
+}
+
+func TestRefusesAFIFOInFlushDirAtOnce(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("no FIFOs on Windows")
+	}
+	env, _ := environment(t)
+	mustDo(t, exec.Command("mkfifo", filepath.Join(env.Cwd(), "pipe")).Run())
+	// Opening the path before checking its kind would block on a FIFO.
+	if code := errorCode(env.FlushDir(background(), "pipe")); code != "not_directory" {
+		t.Fatalf("FlushDir on a FIFO: %q", code)
 	}
 }
 

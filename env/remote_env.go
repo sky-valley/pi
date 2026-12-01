@@ -69,8 +69,8 @@ type RemoteExecutionEnvOptions struct {
 // It implements coding.ExecutionEnv. The rest of Durable's ExecutionEnv,
 // which has no Go interface yet, is here as methods of the same names:
 // OpenBinaryReader, OpenDirReader, ListFiles, Watch, TruncateFile, FlushFile,
-// CreateDir, Remove, CreateTempDir, CreateTempFile, and Durable's exec as
-// RunShell and RunProgram.
+// FlushDir, CreateDir, Remove, CreateTempDir, CreateTempFile, and Durable's
+// exec as RunShell and RunProgram.
 type RemoteExecutionEnv struct {
 	connection   *Connection
 	id           string
@@ -960,6 +960,25 @@ func (e *RemoteExecutionEnv) TruncateFile(ctx context.Context, path string, size
 func (e *RemoteExecutionEnv) FlushFile(ctx context.Context, path string) error {
 	_, err := fileOp(e, ctx, path, true, func(resolved string) (struct{}, error) {
 		_, err := e.connection.Request(context.Background(), "fsync", object{}.with("path", resolved), nil)
+		return struct{}{}, err
+	})
+	return err
+}
+
+// FlushDir flushes a directory's list of names through the daemon; it fails
+// with not_supported with a daemon released before flushDir.
+func (e *RemoteExecutionEnv) FlushDir(ctx context.Context, path string) error {
+	_, err := fileOp(e, ctx, path, true, func(resolved string) (struct{}, error) {
+		// Inside fileOp: an abort or a failed connection while asking is a
+		// FileError too.
+		info, err := e.connection.Info(ctx)
+		if err != nil {
+			return struct{}{}, err
+		}
+		if !info.hasFeature("fsyncdir") {
+			return struct{}{}, &FileError{Code: FileNotSupported, Message: "The pi-env daemon does not flush directories; update it", Path: resolved}
+		}
+		_, err = e.connection.Request(context.Background(), "fsyncdir", object{}.with("path", resolved), nil)
 		return struct{}{}, err
 	})
 	return err

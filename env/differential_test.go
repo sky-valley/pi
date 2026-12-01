@@ -29,6 +29,10 @@ import (
 //
 // Not ported: "gives the same read and bash tool results" runs Durable's
 // read and bash tools, which have no Go port yet (Scope queue row 8).
+// Not yet among the random operations: flushDir (upstream 1e0cc0cc0). A new
+// operation changes every sequence, so it waits for linux.json and
+// darwin.json to be re-captured together from a NodeExecutionEnv that has it;
+// FlushDir's cases are in remote_test.go meanwhile.
 
 type differentialGolden struct {
 	Node      string          `json:"node"`
