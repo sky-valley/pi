@@ -27,8 +27,9 @@ func asOpenRouterModel(model *ai.Model) {
 // openai-completions-raw-stop-reason.test.ts "OpenRouter native_finish_reason"
 // (ddf5868d2, #11931): an OpenRouter model's rawStopReason records the native
 // reason next to finish_reason and an error message gains it; and (9b911b409,
-// #12407) a stop without text or tool calls whose native reason is not a clean
-// stop is a retryable empty-response error.
+// #12407, narrowed by 4bd98dd63) a stop without text or tool calls whose
+// native reason is MALFORMED_RESPONSE, in any case, is a retryable
+// empty-response error, while any other empty stop stays a stop.
 func TestOpenRouterNativeFinishReason(t *testing.T) {
 	tests := []struct {
 		name       string
@@ -51,7 +52,7 @@ func TestOpenRouterNativeFinishReason(t *testing.T) {
 			wantRaw:    "stop.MALFORMED_RESPONSE",
 		},
 		{
-			name: "retries a stop after reasoning only when the native reason is not a clean stop",
+			name: "retries a stop after reasoning only when the native reason is MALFORMED_RESPONSE",
 			chunks: []string{
 				`{"id":"gen-8","choices":[{"index":0,"delta":{"reasoning":"Let me think."},"finish_reason":null}]}`,
 				`{"id":"gen-8","choices":[{"index":0,"delta":{},"finish_reason":"stop","native_finish_reason":"MALFORMED_RESPONSE"}]}`,
@@ -63,19 +64,19 @@ func TestOpenRouterNativeFinishReason(t *testing.T) {
 			wantRetryable: new(true),
 		},
 		{
-			name: "retries an empty stop whose native reason OpenRouter counts as clean but its provider documents as a failure",
+			name: "matches MALFORMED_RESPONSE case-insensitively on whitespace-only stops",
 			chunks: []string{
 				`{"id":"gen-9","choices":[{"index":0,"delta":{"content":"  "},"finish_reason":null}]}`,
-				`{"id":"gen-9","choices":[{"index":0,"delta":{},"finish_reason":"stop","native_finish_reason":"OTHER"}]}`,
+				`{"id":"gen-9","choices":[{"index":0,"delta":{},"finish_reason":"stop","native_finish_reason":"malformed_response"}]}`,
 			},
 			openRouter:    true,
 			wantStop:      ai.StopError,
-			wantRaw:       "stop.OTHER",
-			wantErrMsg:    "OpenRouter returned an empty response (native_finish_reason: OTHER)",
+			wantRaw:       "stop.malformed_response",
+			wantErrMsg:    "OpenRouter returned an empty response (native_finish_reason: malformed_response)",
 			wantRetryable: new(true),
 		},
 		{
-			name: "keeps an empty stop whose native reason is a clean stop",
+			name: "keeps an empty stop with native_finish_reason end_turn as stop",
 			chunks: []string{
 				`{"id":"gen-10","choices":[{"index":0,"delta":{},"finish_reason":"stop","native_finish_reason":"end_turn"}]}`,
 			},
@@ -84,27 +85,36 @@ func TestOpenRouterNativeFinishReason(t *testing.T) {
 			wantRaw:    "stop.end_turn",
 		},
 		{
-			name: "matches clean stop reasons case-insensitively",
+			name: "keeps an empty stop with native_finish_reason OTHER as stop",
 			chunks: []string{
-				`{"id":"gen-11","choices":[{"index":0,"delta":{},"finish_reason":"stop","native_finish_reason":"End_Turn"}]}`,
+				`{"id":"gen-10","choices":[{"index":0,"delta":{},"finish_reason":"stop","native_finish_reason":"OTHER"}]}`,
 			},
 			openRouter: true,
 			wantStop:   ai.StopStop,
-			wantRaw:    "stop.End_Turn",
+			wantRaw:    "stop.OTHER",
 		},
-		// JavaScript semantics of the empty-stop check: toLowerCase lowers
-		// U+0130 to "i" + U+0307, so "COMPACT\u0130ON" is not "compaction"
-		// (strings.ToLower would make it one), and trim takes U+FEFF, so text
-		// of only that is not visible output (unicode.IsSpace keeps it).
 		{
-			name: "lowers the native reason as toLowerCase does",
+			name: "keeps an empty stop with native_finish_reason SAFETY as stop",
 			chunks: []string{
-				`{"id":"gen-12","choices":[{"index":0,"delta":{},"finish_reason":"stop","native_finish_reason":"COMPACT\u0130ON"}]}`,
+				`{"id":"gen-10","choices":[{"index":0,"delta":{},"finish_reason":"stop","native_finish_reason":"SAFETY"}]}`,
 			},
 			openRouter: true,
-			wantStop:   ai.StopError,
-			wantRaw:    "stop.COMPACT\u0130ON",
-			wantErrMsg: "OpenRouter returned an empty response (native_finish_reason: COMPACT\u0130ON)",
+			wantStop:   ai.StopStop,
+			wantRaw:    "stop.SAFETY",
+		},
+		// JavaScript semantics of the empty-stop check: the native reason is
+		// compared after toLowerCase, not case-folded, so U+017F LONG S (which
+		// strings.EqualFold folds to "s") does not make "malformed_response";
+		// and trim takes U+FEFF, so text of only that is not visible output
+		// (unicode.IsSpace keeps it).
+		{
+			name: "lowers the native reason as toLowerCase does, not as a case fold",
+			chunks: []string{
+				`{"id":"gen-12","choices":[{"index":0,"delta":{},"finish_reason":"stop","native_finish_reason":"MALFORMED_RE\u017fPONSE"}]}`,
+			},
+			openRouter: true,
+			wantStop:   ai.StopStop,
+			wantRaw:    "stop.MALFORMED_RE\u017fPONSE",
 		},
 		{
 			name: "trims text as String.prototype.trim does",
