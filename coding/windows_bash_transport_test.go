@@ -1,7 +1,6 @@
 package coding
 
 import (
-	"context"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -71,7 +70,7 @@ func runWindowsBashCommand(t *testing.T, command string, config *ShellConfig) (i
 	}
 	var out strings.Builder
 	ops := localShellOperations("bash", func() (ShellConfig, error) { return shellConfig, nil })
-	code, err := ops.Exec(context.Background(), command, os.TempDir(), BashExecOptions{OnData: func(p []byte) { out.Write(p) }})
+	code, err := ops.Exec(t.Context(), command, os.TempDir(), BashExecOptions{OnData: func(p []byte) { out.Write(p) }})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -152,7 +151,7 @@ func TestLocalEnvWindowsBashEnvTransport(t *testing.T) {
 	command := "printf 'START\\n'; # " + strings.Repeat("a ", 10_000) +
 		"\ntrue\nprintf '%s\\n' \"${PI_BASH_COMMAND-unset}\" \"${PI_TEST_INHERITED-unset}\" DONE"
 	inherit := false
-	result, err := NewLocalEnv(root).execWith(context.Background(), shellConfig, command, &ShellExecOptions{InheritEnv: &inherit})
+	result, err := NewLocalEnv(root).execWith(t.Context(), shellConfig, command, &ShellExecOptions{InheritEnv: &inherit})
 	if err != nil {
 		t.Fatal(err)
 	}
