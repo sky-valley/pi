@@ -402,3 +402,114 @@ func TestSSHBootstrap(t *testing.T) {
 		}
 	})
 }
+
+// fakeSSH answers ssh calls n = 0, 1, ... with testdata/ssh/fakessh.sh:
+// answers[n] is {exit code, stdout, stderr}.
+func fakeSSH(t *testing.T, answers ...[3]string) (target SSHTarget, dir string) {
+	t.Helper()
+	if runtime.GOOS == "windows" {
+		t.Skip("fakessh.sh needs a POSIX shell")
+	}
+	fake, err := filepath.Abs("testdata/ssh/fakessh.sh")
+	mustDo(t, err)
+	dir = tempDir(t, "pi-env-fakessh-")
+	for n, answer := range answers {
+		prefix := filepath.Join(dir, itoa(n))
+		mustDo(t, os.WriteFile(prefix+".code", []byte(answer[0]), 0o644))
+		mustDo(t, os.WriteFile(prefix+".out", []byte(answer[1]), 0o644))
+		mustDo(t, os.WriteFile(prefix+".err", []byte(answer[2]), 0o644))
+	}
+	t.Setenv("FAKE_SSH_DIR", dir)
+	return SSHTarget{Host: "gpu-box", SSH: fake, HostKeyAlias: "pi-env-gpu", KnownHostsFile: filepath.Join(dir, "known_hosts")}, dir
+}
+
+// sshCall is call n's arguments and stdin.
+func sshCall(t *testing.T, dir string, n int) (argv []string, stdin string) {
+	t.Helper()
+	raw, err := os.ReadFile(filepath.Join(dir, itoa(n)+".argv"))
+	if err != nil {
+		t.Fatalf("ssh call %d was not made", n)
+	}
+	argv = strings.Split(string(raw), "\x00")
+	data, _ := os.ReadFile(filepath.Join(dir, itoa(n)+".stdin"))
+	return argv[:len(argv)-1], string(data)
+}
+
+// Ported from upstream's ssh.test.ts "runs the deployed daemon once with
+// arguments quoted for the remote shell" (492bd42e5), over the fake ssh: the
+// Go daemon has no one-shot subcommand of its own to run.
+func TestRunDaemonRunsTheDaemonOnceWithArgumentsQuotedForTheRemoteShell(t *testing.T) {
+	target, dir := fakeSSH(t, [3]string{"0", "ran\n", ""}, [3]string{"3", "", "pi-env: unknown command no-such-command\n"})
+	linux := RemotePlatform{Platform: "linux", Arch: "x64", Home: "/home/u"}
+	file := "/home/u/.pi/mobile/tools/pi-env-0123"
+	state := "/tmp/state with 'quotes' and $HOME"
+	output, err := RunDaemon(background(), SSHConnectOptions{SSHTarget: target}, linux, file, []string{"status", "--state", state}, &RunDaemonOptions{Stdin: []byte("unused\n")})
+	mustDo(t, err)
+	if output != "ran\n" {
+		t.Fatalf("output %q", output)
+	}
+	base, err := SSHArguments(target)
+	mustDo(t, err)
+	argv, stdin := sshCall(t, dir, 0)
+	want := append(append([]string(nil), base...), `'/home/u/.pi/mobile/tools/pi-env-0123' 'status' '--state' '/tmp/state with '\''quotes'\'' and $HOME'`)
+	if !reflect.DeepEqual(argv, want) || stdin != "unused\n" {
+		t.Fatalf("ssh %q with stdin %q,\nwant %q with unused", argv, stdin, want)
+	}
+
+	_, err = RunDaemon(background(), SSHConnectOptions{SSHTarget: target, LoginShell: true}, linux, file, []string{"no-such-command"}, nil)
+	var sshErr *SSHError
+	if !errors.As(err, &sshErr) || sshErr.Message != "ssh gpu-box failed with exit code 3: pi-env: unknown command no-such-command" {
+		t.Fatalf("%#v", err)
+	}
+	argv, stdin = sshCall(t, dir, 1)
+	if last := argv[len(argv)-1]; last != `exec "$SHELL" -lc 'exec "$0" "$@"' '/home/u/.pi/mobile/tools/pi-env-0123' 'no-such-command'` || stdin != "" {
+		t.Fatalf("login shell command %q with stdin %q", last, stdin)
+	}
+}
+
+func TestRunDaemonPassesPlainWordsToWindowsShellsAndRefusesOthers(t *testing.T) {
+	target, dir := fakeSSH(t, [3]string{"0", "ok\r\n", ""}, [3]string{"0", "ok\r\n", ""})
+	powershell := RemotePlatform{Platform: "windows", Arch: "x64", Shell: "powershell"}
+	args := []string{"install", "--code=AB-12", "--relay=wss://r.example/a+b@c:1", "x_y.z"}
+	_, err := RunDaemon(background(), SSHConnectOptions{SSHTarget: target}, powershell, `C:\Users\u\.pi\mobile\tools\pi-env-0123.exe`, args, nil)
+	mustDo(t, err)
+	argv, _ := sshCall(t, dir, 0)
+	if last := argv[len(argv)-1]; last != `& 'C:\Users\u\.pi\mobile\tools\pi-env-0123.exe' install --code=AB-12 --relay=wss://r.example/a+b@c:1 x_y.z` {
+		t.Fatalf("powershell command %q", last)
+	}
+	cmd := RemotePlatform{Platform: "windows", Arch: "x64", Shell: "cmd"}
+	_, err = RunDaemon(background(), SSHConnectOptions{SSHTarget: target}, cmd, `C:\Program Files\pi-env.exe`, []string{"status"}, nil)
+	mustDo(t, err)
+	argv, _ = sshCall(t, dir, 1)
+	if last := argv[len(argv)-1]; last != `"C:\Program Files\pi-env.exe" status` {
+		t.Fatalf("cmd command %q", last)
+	}
+
+	for _, bad := range []string{`C:\state dir`, "a'b", "", "$HOME", "a;b"} {
+		_, err = RunDaemon(background(), SSHConnectOptions{SSHTarget: target}, powershell, `C:\pi-env.exe`, []string{"status", bad}, nil)
+		var sshErr *SSHError
+		if !errors.As(err, &sshErr) || sshErr.Message != "Arguments must be plain words on Windows" || sshErr.ExitCode != nil || sshErr.Stderr != "" {
+			t.Fatalf("argument %q: %#v", bad, err)
+		}
+	}
+	if _, err := os.Stat(filepath.Join(dir, "2.argv")); err == nil {
+		t.Fatal("a refused run called ssh")
+	}
+}
+
+func TestRunDaemonTimesOut(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("needs a POSIX shell")
+	}
+	script := filepath.Join(tempDir(t, "pi-env-slowssh-"), "ssh")
+	mustDo(t, os.WriteFile(script, []byte("#!/bin/sh\nexec sleep 5\n"), 0o755))
+	started := time.Now()
+	_, err := RunDaemon(background(), SSHConnectOptions{SSHTarget: SSHTarget{Host: "gpu-box", SSH: script, HostKeyAlias: "pi-env-gpu", KnownHostsFile: filepath.Join(filepath.Dir(script), "known_hosts")}}, RemotePlatform{Platform: "linux"}, "/pi-env", nil, &RunDaemonOptions{Timeout: 200 * time.Millisecond})
+	var sshErr *SSHError
+	if !errors.As(err, &sshErr) || sshErr.Message != "ssh gpu-box did not finish within 0.2 s: " {
+		t.Fatalf("%#v", err)
+	}
+	if elapsed := time.Since(started); elapsed > 3*time.Second {
+		t.Fatalf("took %v", elapsed)
+	}
+}

@@ -5,6 +5,7 @@ import (
 	"bytes"
 	"context"
 	"crypto/rand"
+	"encoding/binary"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
@@ -152,7 +153,8 @@ func NodePlatform(info RemoteInfo) (platform, arch string) {
 	return platform, arch
 }
 
-// ConnectionOptions configure a Connection.
+// ConnectionOptions configure a Connection. Set one of Command, CommandFunc
+// and Transport.
 type ConnectionOptions struct {
 	// Command starts the daemon, before its `serve --token <hex>`
 	// arguments, e.g. ["ssh", "-T", "--", "host", "~/.pi/mobile/tools/pi-env"].
@@ -162,10 +164,80 @@ type ConnectionOptions struct {
 	// start, and the next request tries again. Its context ends when the
 	// connection is closed.
 	CommandFunc func(ctx context.Context) ([]string, error)
+	// Transport, when set, opens the byte stream to a daemon serving token
+	// (a relayed channel, say) instead of starting a command; events may
+	// begin before it returns. Its error fails that start, and the next
+	// request tries again: a *RemoteError stands, any other error is a lost
+	// spawn_error with its message. Its context ends when the connection is
+	// closed.
+	Transport func(ctx context.Context, token string, events *TransportEvents) (Transport, error)
 	// OnLog receives the daemon's and the transport's diagnostic output, in
 	// order and one call at a time, on a goroutine of the connection's own;
 	// it may use the connection.
 	OnLog func(text string)
+}
+
+// Transport is a byte stream to one daemon, as its stdin and stdout are for
+// `pi-env serve --token <token>`.
+type Transport interface {
+	// Write sends bytes to the daemon: frames, as on its stdin. Writes come
+	// one at a time, in order; a write that blocks holds only those after it.
+	Write(p []byte) (int, error)
+	// Close ends the stream; the daemon then kills everything it started
+	// for it, as on stdin EOF. It must end a Write in progress, and it may be
+	// called from within a TransportEvents method.
+	Close() error
+}
+
+// TransportEvents is what a transport tells its connection; what comes after
+// End is ignored. Its methods may be called from any goroutine; Data calls
+// must come one at a time, in the stream's order.
+type TransportEvents struct {
+	connection *Connection
+	session    *session
+}
+
+// Data passes on bytes from the daemon as `pi-env serve` writes them to
+// stdout: its sync line `PI-ENV <token>\n` (anything before it is logged as
+// noise), then frames. Chunk boundaries carry no meaning; chunk is not kept
+// after Data returns, by which time the frames it completed are dispatched.
+func (e *TransportEvents) Data(chunk []byte) { e.connection.onData(e.session, chunk) }
+
+// Log passes on diagnostic text (the daemon's stderr); the end of what
+// arrives before the daemon's hello is part of a failed start's error.
+func (e *TransportEvents) Log(text string) {
+	s := e.session
+	s.startMu.Lock()
+	if !s.ready {
+		s.stderr.add(text)
+	}
+	s.startMu.Unlock()
+	e.connection.log(text)
+}
+
+// End reports that the stream ended. A *RemoteError is the error to fail
+// with; any other reason's message is why the connection counts as lost (nil
+// is "pi-env connection lost").
+func (e *TransportEvents) End(reason error) {
+	var err *RemoteError
+	if !errors.As(reason, &err) {
+		message := "pi-env connection lost"
+		if reason != nil {
+			message = reason.Error()
+		}
+		err = lost(message)
+	}
+	s := e.session
+	s.startMu.Lock()
+	ready := s.ready
+	if !ready && s.failure == nil {
+		s.failure = err
+		close(s.failed)
+	}
+	s.startMu.Unlock()
+	if ready {
+		e.connection.teardown(s, err)
+	}
 }
 
 // Reply is the daemon's result of a request.
@@ -234,38 +306,40 @@ type starting struct {
 
 // session is one running daemon.
 type session struct {
-	id      int
-	process *os.Process
-	stdin   io.WriteCloser
-	token   string
-	// writes writes frames to stdin in order, on a goroutine of its own:
-	// like upstream's writes to the child's stdin, they queue and never block
-	// the writer, so a daemon that stopped reading cannot hold a request, its
-	// cancel or a ping.
+	id    int
+	token string
+	// transport is set once it is open, before anything is written; guarded
+	// by Connection.mu.
+	transport Transport
+	// writes writes frames to the transport in order, on a goroutine of its
+	// own: like upstream's writes to the child's stdin, they queue and never
+	// block the writer, so a daemon that stopped reading cannot hold a
+	// request, its cancel or a ping.
 	writes serial[frame.Frame]
 	// pending and live are guarded by Connection.mu.
 	pending  map[uint32]*call
 	live     bool
 	lastSeen atomic.Int64
 	stop     chan struct{}
-	// exited is closed once the process has exited, after exitCode is set:
-	// node's exit event.
-	exited   chan struct{}
-	exitCode string
-	// closed is closed once the process has exited and its stdout and stderr
-	// are closed, as node's close event waits for all of them; a process the
-	// daemon started may hold the pipes open longer.
-	closed chan struct{}
-	// streams counts the readers of stdout and stderr until their pipe is
-	// closed.
-	streams sync.WaitGroup
 
-	// startMu guards ready and stderr.
+	// inputMu guards input and synced, and makes Data calls one at a time.
+	inputMu sync.Mutex
+	// input is what was received and not yet parsed.
+	input  []byte
+	synced bool
+
+	// startMu guards ready, stderr and failure.
 	startMu sync.Mutex
 	ready   bool
-	// stderr is the end of what the daemon wrote to stderr until it was
+	// readied is closed once ready is set.
+	readied chan struct{}
+	// stderr is the end of what the transport logged until the session was
 	// ready, for an error if it does not get there.
 	stderr stderrTail
+	// failure is what the transport ended with before the session was ready
+	// (upstream's failed); failed is closed once it is set.
+	failure error
+	failed  chan struct{}
 }
 
 // Info connects if needed and returns what the daemon reported about its
@@ -437,118 +511,53 @@ func (c *Connection) start(st *starting) {
 }
 
 func (c *Connection) startSession() (RemoteInfo, *session, error) {
-	command := c.options.Command
-	if c.options.CommandFunc != nil {
-		computed, err := c.options.CommandFunc(c.life)
-		if err != nil {
-			if c.isClosed() {
-				return RemoteInfo{}, nil, closedError()
-			}
-			return RemoteInfo{}, nil, newRemoteError(map[string]any{"code": "spawn_error", "message": err.Error(), "lost": true})
-		}
-		command = computed
-	}
-	if c.isClosed() {
-		return RemoteInfo{}, nil, closedError()
-	}
-	if len(command) == 0 {
-		return RemoteInfo{}, nil, newRemoteError(map[string]any{"code": "spawn_error", "message": "No daemon command"})
-	}
-	if err := verifyLocalDaemon(command[0]); err != nil {
-		return RemoteInfo{}, nil, newRemoteError(map[string]any{"code": "spawn_error", "message": err.Error(), "lost": true})
-	}
 	tokenBytes := make([]byte, 16)
 	_, _ = rand.Read(tokenBytes)
 	token := hex.EncodeToString(tokenBytes)
-	cmd := exec.Command(command[0], append(append([]string(nil), command[1:]...), "serve", "--token", token)...)
-	stdin, err := cmd.StdinPipe()
-	if err != nil {
-		return RemoteInfo{}, nil, spawnError(err, command[0])
-	}
-	// The parent's ends of stdout and stderr are its own: Wait returns when
-	// the process exits, even if a child of it still holds them, as Node's
-	// exit event does; their readers end when the last holder closes them.
-	stdoutRead, stdoutWrite, err := os.Pipe()
-	if err != nil {
-		return RemoteInfo{}, nil, spawnError(err, command[0])
-	}
-	stderrRead, stderrWrite, err := os.Pipe()
-	if err != nil {
-		stdoutRead.Close()
-		stdoutWrite.Close()
-		return RemoteInfo{}, nil, spawnError(err, command[0])
-	}
-	cmd.Stdout, cmd.Stderr = stdoutWrite, stderrWrite
-	err = cmd.Start()
-	stdoutWrite.Close()
-	stderrWrite.Close()
-	if err != nil {
-		stdoutRead.Close()
-		stderrRead.Close()
-		return RemoteInfo{}, nil, spawnError(err, command[0])
-	}
-
 	c.mu.Lock()
 	c.sessions++
 	s := &session{
 		id:      c.sessions,
-		process: cmd.Process,
-		stdin:   stdin,
 		token:   token,
 		pending: map[uint32]*call{},
 		live:    true,
 		stop:    make(chan struct{}),
-		exited:  make(chan struct{}),
-		closed:  make(chan struct{}),
+		readied: make(chan struct{}),
+		failed:  make(chan struct{}),
 	}
+	c.mu.Unlock()
 	s.writes.fn = func(f frame.Frame) { c.writeNow(s, f) }
 	s.lastSeen.Store(time.Now().UnixNano())
-	closed := c.closed
+
+	transport, err := c.open(token, &TransportEvents{connection: c, session: s}, s.readied)
+	if err != nil {
+		if c.isClosed() {
+			return RemoteInfo{}, nil, closedError()
+		}
+		// A transport's own errors stand; anything else failing the start is
+		// a spawn error the next request retries.
+		var remote *RemoteError
+		if errors.As(err, &remote) && (c.options.Transport != nil || remote.Code == "spawn_error") {
+			return RemoteInfo{}, nil, remote
+		}
+		return RemoteInfo{}, nil, newRemoteError(map[string]any{"code": "spawn_error", "message": err.Error(), "lost": true})
+	}
+	c.mu.Lock()
+	s.transport = transport
+	closed, live := c.closed, s.live
 	if !closed {
 		c.session = s
 	}
 	c.mu.Unlock()
-
-	// Node's exit and close events: the process has exited (Wait returns),
-	// and it has exited and both its stdout and stderr reached their end
-	// (the readers return). A daemon that exits before it is ready fails the
-	// start at close, so the start's error has all the stderr it wrote; a
-	// ready session fails as soon as the daemon exits, even while a process
-	// it started keeps a pipe open.
-	s.streams.Add(2)
-	go func() {
-		defer s.streams.Done()
-		c.readFrames(s, stdoutRead)
-	}()
-	go func() {
-		defer s.streams.Done()
-		c.readLog(s, stderrRead)
-	}()
-	go func() {
-		state, _ := cmd.Process.Wait()
-		s.exitCode = "null"
-		if state != nil && state.ExitCode() >= 0 {
-			s.exitCode = strconv.Itoa(state.ExitCode())
-		}
-		close(s.exited)
-		s.startMu.Lock()
-		ready := s.ready
-		s.startMu.Unlock()
-		if ready {
-			c.teardown(s, lost("pi-env connection lost"))
-		}
-	}()
-	go func() {
-		<-s.exited
-		s.streams.Wait()
-		close(s.closed)
-		c.teardown(s, lost("pi-env connection lost"))
-	}()
-	go c.ping(s)
 	if closed {
-		c.teardown(s, closedError())
+		_ = transport.Close()
 		return RemoteInfo{}, nil, closedError()
 	}
+	if !live {
+		// Torn down by what it sent while it opened (a corrupt frame).
+		_ = transport.Close()
+	}
+	go c.ping(s)
 
 	hello, err := c.send(s, []byte(`{"protocol":1,"op":"hello"}`), &RequestOptions{})
 	var reply Reply
@@ -571,19 +580,17 @@ func (c *Connection) startSession() (RemoteInfo, *session, error) {
 			}
 			s.startMu.Lock()
 			s.ready, s.stderr = true, nil
+			close(s.readied)
+			ended := s.failure != nil
 			s.startMu.Unlock()
-			// The daemon may have exited between its hello reply and the line
-			// above, when the exit goroutine still read ready false and left
-			// the teardown to close (pi has no such window: the continuation
-			// that sets ready runs before Node's exit event). Either that
-			// goroutine sees ready, or its close(exited) precedes the lock
-			// above and this sees it. A hello written after the daemon's exit
-			// (only a process it started could) also fails the session here,
-			// where pi would keep it until the silence limit.
-			select {
-			case <-s.exited:
+			// The stream may have ended between the hello's answer and the
+			// lines above, when End still read ready false and only failed
+			// the start, which had its answer already (pi has no such
+			// window: the continuation that sets ready runs before the next
+			// event). The ready session fails here instead of waiting for
+			// the silence limit.
+			if ended {
 				c.teardown(s, lost("pi-env connection lost"))
-			default:
 			}
 			return info, s, nil
 		}
@@ -591,6 +598,25 @@ func (c *Connection) startSession() (RemoteInfo, *session, error) {
 	err = s.startFailure(err)
 	c.teardown(s, err)
 	return RemoteInfo{}, nil, err
+}
+
+// open opens the start's transport: Transport's, or the command's.
+func (c *Connection) open(token string, events *TransportEvents, ready <-chan struct{}) (Transport, error) {
+	if c.options.Transport != nil {
+		return c.options.Transport(c.life, token, events)
+	}
+	command := c.options.Command
+	if c.options.CommandFunc != nil {
+		computed, err := c.options.CommandFunc(c.life)
+		if err != nil {
+			return nil, err
+		}
+		command = computed
+	}
+	if c.isClosed() {
+		return nil, closedError()
+	}
+	return startCommand(command, token, events, ready)
 }
 
 // beforeReady is a test hook run just before a started session is marked
@@ -615,35 +641,28 @@ func (s *session) startFailure(err error) error {
 	return newRemoteError(fields)
 }
 
-// awaitHello waits for the hello's answer or the start timeout. A daemon
-// that exits first fails the hello through the teardown that follows its
-// close (exit, then the end of stdout and stderr); the exit is then the
-// reason given.
+// awaitHello waits for the hello's answer, the transport's end before it,
+// or the start timeout. An answer that came before the end wins, as
+// upstream's race settles with what came first.
 func (c *Connection) awaitHello(s *session, hello *call) (Reply, error) {
-	type answer struct {
-		reply Reply
-		err   error
-	}
-	answered := make(chan answer, 1)
-	go func() {
-		reply, err := hello.wait(context.Background())
-		answered <- answer{reply, err}
-	}()
 	timer := time.NewTimer(startTimeout)
 	defer timer.Stop()
-	select {
-	case a := <-answered:
-		if a.err != nil {
-			select {
-			case <-s.closed:
-				// closed is closed before the teardown that failed the hello.
-				return Reply{}, lost("pi-env exited with code " + s.exitCode + " before it was ready")
-			default:
-			}
+	for {
+		if reply, err, ok := hello.deliver(); ok {
+			return reply, err
 		}
-		return a.reply, a.err
-	case <-timer.C:
-		return Reply{}, lost(fmt.Sprintf("pi-env did not answer within %d s", startTimeout/time.Second))
+		select {
+		case <-hello.signal:
+		case <-s.failed:
+			if reply, err, ok := hello.deliver(); ok {
+				return reply, err
+			}
+			s.startMu.Lock()
+			defer s.startMu.Unlock()
+			return Reply{}, s.failure
+		case <-timer.C:
+			return Reply{}, lost(fmt.Sprintf("pi-env did not answer within %d s", startTimeout/time.Second))
+		}
 	}
 }
 
@@ -657,6 +676,148 @@ func spawnError(err error, program string) *RemoteError {
 		message = "spawn " + program + " EACCES"
 	}
 	return newRemoteError(map[string]any{"code": "spawn_error", "message": message, "lost": true})
+}
+
+// commandTransport is the default transport: a command with
+// `serve --token <token>`, over its stdin and stdout.
+type commandTransport struct {
+	process *os.Process
+	stdin   io.WriteCloser
+	// exited is closed once the process has exited, after exitCode is set:
+	// node's exit event.
+	exited   chan struct{}
+	exitCode string
+	// stopped is closed by Close.
+	stopped chan struct{}
+	stop    sync.Once
+}
+
+// startCommand starts command with `serve --token <token>`. Before the
+// daemon is ready (ready is closed), its end waits for the pipes to close,
+// so the error carries all of its stderr; after, the daemon's exit ends it at
+// once, even while a process it started keeps a pipe open.
+func startCommand(command []string, token string, events *TransportEvents, ready <-chan struct{}) (*commandTransport, error) {
+	if len(command) == 0 {
+		return nil, newRemoteError(map[string]any{"code": "spawn_error", "message": "No daemon command"})
+	}
+	if err := verifyLocalDaemon(command[0]); err != nil {
+		return nil, newRemoteError(map[string]any{"code": "spawn_error", "message": err.Error(), "lost": true})
+	}
+	cmd := exec.Command(command[0], append(append([]string(nil), command[1:]...), "serve", "--token", token)...)
+	stdin, err := cmd.StdinPipe()
+	if err != nil {
+		return nil, spawnError(err, command[0])
+	}
+	// The parent's ends of stdout and stderr are its own: Wait returns when
+	// the process exits, even if a child of it still holds them, as Node's
+	// exit event does; their readers end when the last holder closes them.
+	stdoutRead, stdoutWrite, err := os.Pipe()
+	if err != nil {
+		return nil, spawnError(err, command[0])
+	}
+	stderrRead, stderrWrite, err := os.Pipe()
+	if err != nil {
+		stdoutRead.Close()
+		stdoutWrite.Close()
+		return nil, spawnError(err, command[0])
+	}
+	cmd.Stdout, cmd.Stderr = stdoutWrite, stderrWrite
+	err = cmd.Start()
+	stdoutWrite.Close()
+	stderrWrite.Close()
+	if err != nil {
+		stdoutRead.Close()
+		stderrRead.Close()
+		return nil, spawnError(err, command[0])
+	}
+	t := &commandTransport{process: cmd.Process, stdin: stdin, exited: make(chan struct{}), stopped: make(chan struct{})}
+	isReady := func() bool {
+		select {
+		case <-ready:
+			return true
+		default:
+			return false
+		}
+	}
+
+	// Node's exit and close events: the process has exited (Wait returns),
+	// and it has exited and both its stdout and stderr reached their end
+	// (the readers return).
+	var streams sync.WaitGroup
+	streams.Add(2)
+	go func() {
+		defer streams.Done()
+		defer stdoutRead.Close()
+		buf := make([]byte, 64*1024)
+		for {
+			n, err := stdoutRead.Read(buf)
+			if n > 0 {
+				events.Data(buf[:n])
+			}
+			if err != nil {
+				return
+			}
+		}
+	}()
+	go func() {
+		defer streams.Done()
+		defer stderrRead.Close()
+		// Decoded as a stream: a character split between reads comes whole.
+		var decoder stderrDecoder
+		buf := make([]byte, 64*1024)
+		for {
+			n, err := stderrRead.Read(buf)
+			if text := decoder.decode(buf[:n]); text != "" {
+				events.Log(text)
+			}
+			if err != nil {
+				if text := decoder.end(); text != "" {
+					events.Log(text)
+				}
+				return
+			}
+		}
+	}()
+	go func() {
+		state, _ := cmd.Process.Wait()
+		t.exitCode = "null"
+		if state != nil && state.ExitCode() >= 0 {
+			t.exitCode = strconv.Itoa(state.ExitCode())
+		}
+		close(t.exited)
+		// Upstream ends here only if the daemon is ready already. The start
+		// may set ready just after this exit (pi has no such window: the
+		// continuation that sets ready runs before Node's exit event), so a
+		// daemon that exited unready ends the stream once it is ready too,
+		// rather than leaving a ready session with a dead daemon until close.
+		select {
+		case <-ready:
+			events.End(errors.New("pi-env connection lost"))
+		case <-t.stopped:
+		}
+	}()
+	go func() {
+		<-t.exited
+		streams.Wait()
+		if isReady() {
+			events.End(errors.New("pi-env connection lost"))
+		} else {
+			events.End(errors.New("pi-env exited with code " + t.exitCode + " before it was ready"))
+		}
+	}()
+	return t, nil
+}
+
+func (t *commandTransport) Write(p []byte) (int, error) { return t.stdin.Write(p) }
+
+// Close closes stdin and kills the process, as Node's child.kill().
+func (t *commandTransport) Close() error {
+	t.stop.Do(func() {
+		close(t.stopped)
+		_ = t.stdin.Close()
+		killProcess(t.process)
+	})
+	return nil
 }
 
 func (c *Connection) isClosed() bool {
@@ -697,8 +858,8 @@ func (c *Connection) write(s *session, f frame.Frame) {
 	}
 }
 
-// writeNow writes f to the daemon. A write to a daemon that exited fails;
-// its requests fail with the exit. A frame above the protocol's limit loses
+// writeNow writes f to the transport. A write to a daemon that exited
+// fails; its requests fail with the exit. A frame above the protocol's limit loses
 // the connection, as upstream's daemon refuses it and exits.
 func (c *Connection) writeNow(s *session, f frame.Frame) {
 	c.mu.Lock()
@@ -707,7 +868,7 @@ func (c *Connection) writeNow(s *session, f frame.Frame) {
 	if !live {
 		return
 	}
-	w := bufio.NewWriterSize(s.stdin, 13+len(f.JSON)+min(len(f.Payload), 64*1024))
+	w := bufio.NewWriterSize(s.transport, 13+len(f.JSON)+min(len(f.Payload), 64*1024))
 	err := frame.Write(w, f)
 	if err == nil {
 		_ = w.Flush()
@@ -721,7 +882,7 @@ func (c *Connection) writeNow(s *session, f frame.Frame) {
 // without input from it. A ping queues behind a write in progress, as in
 // upstream's stdin buffer, and the silence check does not wait for it, so a
 // daemon that stopped reading cannot hold a blocked write forever: the
-// teardown closes stdin, which ends that write.
+// teardown closes the transport, which ends that write.
 func (c *Connection) ping(s *session) {
 	ticker := time.NewTicker(c.timing.ping)
 	defer ticker.Stop()
@@ -753,12 +914,14 @@ func (c *Connection) teardown(s *session, err error) {
 	}
 	pending := s.pending
 	s.pending = map[uint32]*call{}
+	transport := s.transport
 	c.mu.Unlock()
-	// Closing stdin ends a write in progress; the frames still queued are
-	// not written.
+	// Closing the transport ends a write in progress; the frames still
+	// queued are not written.
 	s.writes.clear()
-	_ = s.stdin.Close()
-	killProcess(s.process)
+	if transport != nil {
+		_ = transport.Close()
+	}
 	for _, call := range pending {
 		call.finish(Reply{}, err)
 	}
@@ -780,85 +943,54 @@ func (c *Connection) log(text string) {
 	}
 }
 
-// readLog passes the daemon's stderr to OnLog, decoded as a stream (a
-// character split between reads comes whole), and keeps its end until the
-// session is ready.
-func (c *Connection) readLog(s *session, stderr io.ReadCloser) {
-	defer stderr.Close()
-	var decoder stderrDecoder
-	buf := make([]byte, 64*1024)
-	for {
-		n, err := stderr.Read(buf)
-		if n > 0 {
-			c.logStderr(s, decoder.decode(buf[:n]))
-		}
-		if err != nil {
-			c.logStderr(s, decoder.end())
-			return
-		}
+// onData takes bytes from the transport: everything before the sync line is
+// noise, then frames, each dispatched before onData returns.
+func (c *Connection) onData(s *session, chunk []byte) {
+	s.inputMu.Lock()
+	err := c.parse(s, chunk)
+	s.inputMu.Unlock()
+	if err != nil {
+		c.teardown(s, err)
 	}
 }
 
-func (c *Connection) logStderr(s *session, text string) {
-	if text == "" {
-		return
+// parse adds chunk to the input and dispatches the frames it completes; an
+// error loses the session.
+func (c *Connection) parse(s *session, chunk []byte) error {
+	if !c.isLive(s) {
+		return nil
 	}
-	s.startMu.Lock()
-	if !s.ready {
-		s.stderr.add(text)
-	}
-	s.startMu.Unlock()
-	c.log(text)
-}
-
-// seenReader notes when data last arrived.
-type seenReader struct {
-	r io.Reader
-	s *session
-}
-
-func (r seenReader) Read(p []byte) (int, error) {
-	n, err := r.r.Read(p)
-	if n > 0 {
-		r.s.lastSeen.Store(time.Now().UnixNano())
-	}
-	return n, err
-}
-
-func (c *Connection) readFrames(s *session, stdout io.ReadCloser) {
-	defer stdout.Close()
-	input := seenReader{stdout, s}
-	// Shell startup files may print before the daemon runs; skip everything
-	// before its sync line.
-	marker := []byte("PI-ENV " + s.token + "\n")
-	var buffered []byte
-	chunk := make([]byte, 64*1024)
-	for {
-		n, err := input.Read(chunk)
-		buffered = append(buffered, chunk[:n]...)
-		if index := bytes.Index(buffered, marker); index != -1 {
-			if noise := jstext.Trim(jstext.DecodeUTF8(buffered[:index])); noise != "" {
-				c.log(noise)
+	s.lastSeen.Store(time.Now().UnixNano())
+	s.input = append(s.input, chunk...)
+	if !s.synced {
+		// Shell startup files may print before the daemon runs; skip
+		// everything before its sync line.
+		marker := []byte("PI-ENV " + s.token + "\n")
+		index := bytes.Index(s.input, marker)
+		if index == -1 {
+			if len(s.input) > 1024*1024 {
+				s.input = append([]byte(nil), s.input[len(s.input)-len(marker):]...)
 			}
-			buffered = buffered[index+len(marker):]
+			return nil
+		}
+		if noise := jstext.Trim(jstext.DecodeUTF8(s.input[:index])); noise != "" {
+			c.log(noise)
+		}
+		s.input = s.input[index+len(marker):]
+		s.synced = true
+	}
+	for len(s.input) >= 4 && c.isLive(s) {
+		length := binary.BigEndian.Uint32(s.input)
+		if length < 9 || length > frame.MaxFrame {
+			return lost("Corrupt frame from pi-env")
+		}
+		if uint64(len(s.input)) < 4+uint64(length) {
 			break
 		}
-		if len(buffered) > 1024*1024 {
-			buffered = append([]byte(nil), buffered[len(buffered)-len(marker):]...)
-		}
+		f, err := frame.Read(bytes.NewReader(s.input[:4+length]))
+		s.input = s.input[4+length:]
 		if err != nil {
-			return
-		}
-	}
-	frames := bufio.NewReaderSize(io.MultiReader(bytes.NewReader(buffered), input), 64*1024)
-	for {
-		f, err := frame.Read(frames)
-		if errors.Is(err, frame.ErrCorrupt) {
-			c.teardown(s, lost("Corrupt frame from pi-env"))
-			return
-		}
-		if err != nil {
-			return
+			return lost("Corrupt frame from pi-env")
 		}
 		object := f.JSON
 		if object == nil {
@@ -866,11 +998,21 @@ func (c *Connection) readFrames(s *session, stdout io.ReadCloser) {
 		}
 		var fields map[string]json.RawMessage
 		if json.Unmarshal(object, &fields) != nil || fields == nil {
-			c.teardown(s, lost("Corrupt frame from pi-env"))
-			return
+			return lost("Corrupt frame from pi-env")
 		}
-		c.dispatch(s, f.Kind, f.ID, object, f.Payload)
+		// Copies, not views of the input buffer.
+		c.dispatch(s, f.Kind, f.ID, bytes.Clone(object), bytes.Clone(f.Payload))
 	}
+	if len(s.input) == 0 {
+		s.input = nil
+	}
+	return nil
+}
+
+func (c *Connection) isLive(s *session) bool {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return s.live
 }
 
 func (c *Connection) dispatch(s *session, kind byte, id uint32, object json.RawMessage, payload []byte) {

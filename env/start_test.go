@@ -360,7 +360,7 @@ func TestReadyDaemonFailsRequestsAsSoonAsItExits(t *testing.T) {
 // would wait for the silence limit (a process it started holds the pipes, so
 // close comes 3 s later).
 func TestDaemonExitingRightAfterItsHelloFailsRequestsAtOnce(t *testing.T) {
-	beforeReady = func(s *session) { <-s.exited }
+	beforeReady = func(s *session) { <-s.transport.(*commandTransport).exited }
 	t.Cleanup(func() { beforeReady = nil })
 	connection := scripted(t, nil, "fake", "exit")
 	_, err := connection.Info(background())

@@ -15,6 +15,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -869,4 +870,42 @@ func ConnectSSH(ctx context.Context, options SSHConnectOptions) (*Connection, Re
 		}
 	}
 	return sshConnectionFor(options, &sshState{remote: &remote, verified: verified}), remote, nil
+}
+
+// windowsArgument is an argument a Windows shell takes unquoted: cmd.exe and
+// PowerShell quote differently, so others are refused.
+var windowsArgument = regexp.MustCompile(`^[A-Za-z0-9._:/=@+-]+$`)
+
+// RunDaemonOptions are the optional parts of RunDaemon.
+type RunDaemonOptions struct {
+	// Stdin is the daemon's standard input.
+	Stdin []byte
+	// Timeout is how long the run may take; zero is the ssh calls' default
+	// of 60 s.
+	Timeout time.Duration
+}
+
+// RunDaemon runs the daemon at file (as DeployDaemon answered) once with
+// args over ssh, Stdin on its standard input, as the daemon starts for a
+// connection (through the login shell with LoginShell). It returns its
+// stdout, and fails like the deployment, with its stderr in an SSHError. It
+// is for one-shot commands; on Windows the arguments must be plain words
+// (letters, digits and ._:/=@+-). Ending ctx kills ssh.
+func RunDaemon(ctx context.Context, target SSHConnectOptions, remote RemotePlatform, file string, args []string, options *RunDaemonOptions) (string, error) {
+	if options == nil {
+		options = &RunDaemonOptions{}
+	}
+	windows := remote.Platform == "windows"
+	if windows && slices.ContainsFunc(args, func(arg string) bool { return !windowsArgument.MatchString(arg) }) {
+		return "", &SSHError{Message: "Arguments must be plain words on Windows"}
+	}
+	command := []string{launchCommand(remote, file, target.LoginShell)}
+	for _, arg := range args {
+		if windows {
+			command = append(command, arg)
+		} else {
+			command = append(command, quotePosix(arg))
+		}
+	}
+	return runSSH(ctx, target.SSHTarget, strings.Join(command, " "), sshOptions{stdin: options.Stdin, timeout: options.Timeout})
 }
