@@ -189,8 +189,8 @@ type Transport interface {
 	Close() error
 }
 
-// TransportEvents is what a transport tells its connection; what comes after
-// End is ignored. Its methods may be called from any goroutine; Data calls
+// TransportEvents is what a transport tells its connection; nothing after
+// End. Its methods may be called from any goroutine; Data calls
 // must come one at a time, in the stream's order.
 type TransportEvents struct {
 	connection *Connection
@@ -308,8 +308,9 @@ type starting struct {
 type session struct {
 	id    int
 	token string
-	// transport is set once it is open, before anything is written; guarded
-	// by Connection.mu.
+	// transport is set once, under Connection.mu, when it is open and
+	// before any write is queued; teardown reads it under the lock, the
+	// writes after it without.
 	transport Transport
 	// writes writes frames to the transport in order, on a goroutine of its
 	// own: like upstream's writes to the child's stdin, they queue and never
@@ -562,6 +563,9 @@ func (c *Connection) startSession() (RemoteInfo, *session, error) {
 	hello, err := c.send(s, []byte(`{"protocol":1,"op":"hello"}`), &RequestOptions{})
 	var reply Reply
 	if err == nil {
+		if beforeHello != nil {
+			beforeHello(s)
+		}
 		reply, err = c.awaitHello(s, hello)
 	}
 	if err == nil {
@@ -623,6 +627,10 @@ func (c *Connection) open(token string, events *TransportEvents, ready <-chan st
 // ready; nil outside tests.
 var beforeReady func(*session)
 
+// beforeHello is a test hook run just before the start waits for the hello's
+// answer; nil outside tests.
+var beforeHello func(*session)
+
 // startFailure is the error a failed start ends with: a RemoteError gets the
 // end of the daemon's stderr (withStderr), keeping its other fields.
 func (s *session) startFailure(err error) error {
@@ -648,11 +656,11 @@ func (c *Connection) awaitHello(s *session, hello *call) (Reply, error) {
 	timer := time.NewTimer(startTimeout)
 	defer timer.Stop()
 	for {
-		if reply, err, ok := hello.deliver(); ok {
-			return reply, err
-		}
 		select {
 		case <-hello.signal:
+			if reply, err, ok := hello.deliver(); ok {
+				return reply, err
+			}
 		case <-s.failed:
 			if reply, err, ok := hello.deliver(); ok {
 				return reply, err
@@ -1000,8 +1008,8 @@ func (c *Connection) parse(s *session, chunk []byte) error {
 		if json.Unmarshal(object, &fields) != nil || fields == nil {
 			return lost("Corrupt frame from pi-env")
 		}
-		// Copies, not views of the input buffer.
-		c.dispatch(s, f.Kind, f.ID, bytes.Clone(object), bytes.Clone(f.Payload))
+		// frame.Read reads into a body of its own, not a view of the input.
+		c.dispatch(s, f.Kind, f.ID, object, f.Payload)
 	}
 	if len(s.input) == 0 {
 		s.input = nil

@@ -1,6 +1,7 @@
 package env
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
@@ -11,6 +12,8 @@ import (
 	"sync/atomic"
 	"testing"
 	"time"
+
+	"github.com/sky-valley/pi/env/internal/frame"
 )
 
 // Ported from upstream's packages/env/test/connection.test.ts "Connection
@@ -34,16 +37,26 @@ func (p *pipeEnd) Close() error {
 // pipeTransport is a transport to the real daemon over its pipes, as a
 // relay would carry them: noise before the sync line, every chunk split into
 // single bytes, so chunk boundaries carry no meaning.
-func pipeTransport(t *testing.T, mu *sync.Mutex, opened *[]*pipeEnd) func(context.Context, string, *TransportEvents) (Transport, error) {
+func pipeTransport(mu *sync.Mutex, opened *[]*pipeEnd) func(context.Context, string, *TransportEvents) (Transport, error) {
 	return func(_ context.Context, token string, events *TransportEvents) (Transport, error) {
+		// It runs on the connection's goroutine: errors are returned, never
+		// t.Fatal.
 		cmd := exec.Command(testDaemon, "serve", "--token", token)
 		stdin, err := cmd.StdinPipe()
-		mustDo(t, err)
+		if err != nil {
+			return nil, err
+		}
 		stdout, err := cmd.StdoutPipe()
-		mustDo(t, err)
+		if err != nil {
+			return nil, err
+		}
 		stderr, err := cmd.StderrPipe()
-		mustDo(t, err)
-		mustDo(t, cmd.Start())
+		if err != nil {
+			return nil, err
+		}
+		if err := cmd.Start(); err != nil {
+			return nil, err
+		}
 		end := &pipeEnd{events: events, stdin: stdin, cmd: cmd}
 		mu.Lock()
 		*opened = append(*opened, end)
@@ -90,7 +103,7 @@ func TestConnectionSpeaksTheProtocolOverATransport(t *testing.T) {
 	var mu sync.Mutex
 	var opened []*pipeEnd
 	var logged logs
-	connection := NewConnection(ConnectionOptions{Transport: pipeTransport(t, &mu, &opened), OnLog: logged.add})
+	connection := NewConnection(ConnectionOptions{Transport: pipeTransport(&mu, &opened), OnLog: logged.add})
 	t.Cleanup(connection.Close)
 	info, err := connection.Info(background())
 	mustDo(t, err)
@@ -120,16 +133,17 @@ func TestConnectionSpeaksTheProtocolOverATransport(t *testing.T) {
 func TestConnectionFailsRequestsWithTheTransportsReasonAndOpensANewOne(t *testing.T) {
 	var mu sync.Mutex
 	var opened []*pipeEnd
-	connection := NewConnection(ConnectionOptions{Transport: pipeTransport(t, &mu, &opened)})
+	connection := NewConnection(ConnectionOptions{Transport: pipeTransport(&mu, &opened)})
 	t.Cleanup(connection.Close)
 	first, err := connection.Session(background())
 	mustDo(t, err)
 	pending := make(chan error, 1)
+	sent := make(chan struct{})
 	go func() {
-		_, err := connection.Request(background(), "exec", map[string]any{"command": "sleep 5", "cwd": "/"}, nil)
+		_, err := connection.Request(background(), "exec", map[string]any{"command": "sleep 5", "cwd": "/"}, &RequestOptions{OnStart: func(uint32, int) { close(sent) }})
 		pending <- err
 	}()
-	time.Sleep(100 * time.Millisecond)
+	<-sent
 	mu.Lock()
 	opened[0].events.End(errors.New("the relay went away"))
 	mu.Unlock()
@@ -265,5 +279,140 @@ func TestFailedStartUsesASessionNumber(t *testing.T) {
 	mustDo(t, err)
 	if id != 2 {
 		t.Fatalf("session %d after a failed start, want 2", id)
+	}
+}
+
+// helloTransport answers the hello itself, as a daemon would, then calls
+// after (if set) with its events.
+type helloTransport struct {
+	token  string
+	events *TransportEvents
+	after  func(*TransportEvents)
+	closed atomic.Bool
+	mu     sync.Mutex
+	input  []byte
+}
+
+func (h *helloTransport) Write(p []byte) (int, error) {
+	h.mu.Lock()
+	h.input = append(h.input, p...)
+	var answers []frame.Frame
+	for {
+		f, err := frame.Read(bytes.NewReader(h.input))
+		if err != nil {
+			break
+		}
+		h.input = h.input[4+9+len(f.JSON)+len(f.Payload):]
+		if f.Kind == frame.Request && bytes.Contains(f.JSON, []byte(`"op":"hello"`)) {
+			answers = append(answers, frame.Frame{Kind: frame.Result, ID: f.ID, JSON: []byte(`{"protocol":1,"version":"test","os":"linux","arch":"x86_64","home":"/","tmpdir":"/tmp","separator":"/","cwd":"/","pid":1}`)})
+		}
+	}
+	h.mu.Unlock()
+	for _, answer := range answers {
+		var out bytes.Buffer
+		out.WriteString("PI-ENV " + h.token + "\n")
+		_ = frame.Write(&out, answer)
+		h.events.Data(out.Bytes())
+		if h.after != nil {
+			h.after(h.events)
+		}
+	}
+	return len(p), nil
+}
+
+func (h *helloTransport) Close() error { h.closed.Store(true); return nil }
+
+func helloConnection(t *testing.T, after func(*TransportEvents)) (*Connection, *helloTransport) {
+	t.Helper()
+	opened := make(chan *helloTransport, 1)
+	connection := NewConnection(ConnectionOptions{Transport: func(_ context.Context, token string, events *TransportEvents) (Transport, error) {
+		h := &helloTransport{token: token, events: events, after: after}
+		opened <- h
+		return h, nil
+	}})
+	t.Cleanup(connection.Close)
+	_, err := connection.Info(background())
+	mustDo(t, err)
+	return connection, <-opened
+}
+
+// TestStreamEndingBetweenTheHellosAnswerAndReadyFailsTheSessionAtOnce locks
+// a window pi does not have: the stream ends after the hello was answered
+// but before the start marks the session ready. The start succeeds (its
+// answer came first) and the session is torn down at once, not kept until
+// the silence limit.
+func TestStreamEndingBetweenTheHellosAnswerAndReadyFailsTheSessionAtOnce(t *testing.T) {
+	var events atomic.Pointer[TransportEvents]
+	beforeReady = func(*session) { events.Load().End(errors.New("the relay went away")) }
+	t.Cleanup(func() { beforeReady = nil })
+	connection, h := helloConnection(t, func(e *TransportEvents) { events.Store(e) })
+	connection.mu.Lock()
+	s := connection.session
+	connection.mu.Unlock()
+	if s != nil {
+		t.Fatalf("session %d is still live after its stream ended", s.id)
+	}
+	if !h.closed.Load() {
+		t.Fatal("the transport was not closed")
+	}
+}
+
+// TestHelloAnsweredBeforeTheStreamEndedWins: a hello answered before the
+// stream ends (before ready) starts the session, as upstream's race settles
+// with what came first; the wait sees both at once.
+func TestHelloAnsweredBeforeTheStreamEndedWins(t *testing.T) {
+	beforeHello = func(s *session) { <-s.failed }
+	t.Cleanup(func() { beforeHello = nil })
+	for range 50 {
+		connection := NewConnection(ConnectionOptions{Transport: func(_ context.Context, token string, events *TransportEvents) (Transport, error) {
+			return &helloTransport{token: token, events: events, after: func(e *TransportEvents) { e.End(errors.New("the relay went away")) }}, nil
+		}})
+		_, err := connection.Info(background())
+		connection.Close()
+		if err != nil {
+			t.Fatalf("the start failed although its hello was answered first: %v", err)
+		}
+	}
+}
+
+func TestTransportEndWithoutAReasonLosesTheConnection(t *testing.T) {
+	var mu sync.Mutex
+	var opened []*pipeEnd
+	connection := NewConnection(ConnectionOptions{Transport: pipeTransport(&mu, &opened)})
+	t.Cleanup(connection.Close)
+	_, err := connection.Session(background())
+	mustDo(t, err)
+	pending := make(chan error, 1)
+	sent := make(chan struct{})
+	go func() {
+		_, err := connection.Request(background(), "exec", map[string]any{"command": "sleep 5", "cwd": "/"}, &RequestOptions{OnStart: func(uint32, int) { close(sent) }})
+		pending <- err
+	}()
+	<-sent
+	mu.Lock()
+	opened[0].events.End(nil)
+	mu.Unlock()
+	err = <-pending
+	if !IsConnectionLost(err) || err.Error() != "pi-env connection lost" {
+		t.Fatalf("%v (lost %v), want pi-env connection lost", err, IsConnectionLost(err))
+	}
+}
+
+// TestCorruptFrameWhileTheTransportOpensClosesIt: what a transport sends
+// before it returned can lose the session; the start fails and the
+// transport it then returns is closed.
+func TestCorruptFrameWhileTheTransportOpensClosesIt(t *testing.T) {
+	transport := &silentTransport{}
+	connection := NewConnection(ConnectionOptions{Transport: func(_ context.Context, token string, events *TransportEvents) (Transport, error) {
+		events.Data([]byte("PI-ENV " + token + "\n\x00\x00\x00\x03"))
+		return transport, nil
+	}})
+	t.Cleanup(connection.Close)
+	err := startError(t, connection)
+	if !IsConnectionLost(err) || err.Message != "pi-env connection lost" {
+		t.Fatalf("%q (lost %v)", err.Message, IsConnectionLost(err))
+	}
+	if !transport.closed.Load() {
+		t.Fatal("the transport was not closed")
 	}
 }
