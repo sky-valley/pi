@@ -1,5 +1,5 @@
 {
-	"sha": "a2195fa3a",
+	"sha": "a67fa4f20",
 	"defaultModelPerProvider": {
 		"amazon-bedrock": "us.anthropic.claude-opus-5-5",
 		"ant-ling": "Ling-3.1-flash",
