@@ -572,9 +572,13 @@ func loadSkillFromFile(filePath string) (*Skill, []SkillDiagnostic) {
 	if !hasDescription {
 		return nil, diags
 	}
+	// pi fad055892 (#12649): a scalar parsed from the file is a substring of
+	// it, and a Go substring shares its parent's memory as a V8 slice does, so
+	// keeping it would keep the whole SKILL.md, body included, alive for as
+	// long as the skill lives. Store independent copies.
 	return &Skill{
-		Name:        name,
-		Description: desc,
+		Name:        strings.Clone(name),
+		Description: strings.Clone(desc),
 		FilePath:    filePath,
 		BaseDir:     skillDir,
 		// pi: frontmatter["disable-model-invocation"] === true after a real YAML
