@@ -302,6 +302,9 @@ Both sides read the same file, so neither can quietly diverge on inputs.
 | `copilot-opaque-legacy-ws` | dist | a legacy tool-call encrypted detail with leading whitespace is no longer read |
 | `ant-ling-thinking-high` | dist | Ant Ling (catalog `ant-ling/Ling-3.1-flash`) takes DeepSeek's thinking toggle: reasoning high sends `thinking: {type: "enabled"}`, no `reasoning` object and no `reasoning_effort` (upstream `9627ebab8`, in 1.7.0) |
 | `ant-ling-thinking-off` | dist | the same model without reasoning sends `thinking: {type: "disabled"}` |
+| `groq-tools-non-strict` | dist | Groq (catalog `groq/openai/gpt-oss-120b`) gets non-strict tools: no `strict` field, an optional property stays out of `required` (upstream `4240517b5`, in 1.8.0) |
+| `deepseek-flash-midconvo-system` | dist | DeepSeek Flash (catalog `deepseek/deepseek-flash`) keeps a mid-conversation system message in place (upstream `f9570df6c`, in 1.8.0) |
+| `deepseek-v4-pro-midconvo-system` | dist | DeepSeek V4 Pro (catalog `deepseek/deepseek-v4-pro`) no longer does: the update folds into the leading system message |
 
 The `backend` column above is a snapshot. Scenarios flip `src` -> `dist` as releases
 ship the surface they cover, so re-read `scenarios/*.json` rather than this table when

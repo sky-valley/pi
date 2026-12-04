@@ -1,0 +1,85 @@
+{
+  "name": "deepseek-v4-pro-midconvo-system",
+  "note": "DeepSeek V4 Pro no longer takes a mid-conversation system message in place (upstream f9570df6c, in 1.8.0): its compat drops supportsMidConvoSystemMessages, so the update is rendered the way a model without the flag gets it. VERBATIM copy of deepseek/deepseek-v4-pro from the pi-ai 1.8.0 catalog (catalogModel).",
+  "backend": "dist",
+  "catalogModel": "deepseek/deepseek-v4-pro",
+  "api": "openai-completions",
+  "entry": "streamSimple",
+  "model": {
+    "id": "deepseek-v4-pro",
+    "name": "DeepSeek V4 Pro",
+    "api": "openai-completions",
+    "baseUrl": "https://api.deepseek.com",
+    "provider": "deepseek",
+    "reasoning": true,
+    "input": [
+      "text"
+    ],
+    "cost": {
+      "input": 1.32,
+      "output": 3.96,
+      "cacheRead": 0.044,
+      "cacheWrite": 0
+    },
+    "contextWindow": 1000000,
+    "maxTokens": 384000,
+    "compat": {
+      "supportsStore": false,
+      "maxTokensField": "max_tokens",
+      "requiresReasoningContentOnAssistantMessages": true,
+      "thinkingFormat": "deepseek",
+      "supportsStrictMode": true
+    },
+    "thinkingLevelMap": {
+      "minimal": null,
+      "low": null,
+      "medium": null,
+      "high": "high",
+      "max": "max"
+    },
+    "type": "chat"
+  },
+  "context": {
+    "systemPrompt": "sys",
+    "messages": [
+      {
+        "role": "user",
+        "content": "hi",
+        "timestamp": 1
+      },
+      {
+        "role": "assistant",
+        "content": [
+          {
+            "type": "text",
+            "text": "hello"
+          }
+        ],
+        "api": "openai-completions",
+        "provider": "deepseek",
+        "model": "deepseek-v4-pro",
+        "usage": {
+          "input": 10,
+          "output": 5,
+          "cacheRead": 0,
+          "cacheWrite": 0
+        },
+        "stopReason": "stop",
+        "timestamp": 2
+      },
+      {
+        "role": "system",
+        "content": "Answer in French from now on.",
+        "timestamp": 3
+      },
+      {
+        "role": "user",
+        "content": "next",
+        "timestamp": 4
+      }
+    ]
+  },
+  "options": {
+    "apiKey": "test-key"
+  }
+}

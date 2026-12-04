@@ -1,0 +1,73 @@
+{
+  "name": "groq-tools-non-strict",
+  "note": "Groq's tools are sent non-strict (upstream 4240517b5, in 1.8.0: the catalog sets compat.supportsStrictMode false for every Groq model): no strict field, and an optional property stays out of required. VERBATIM copy of groq/openai/gpt-oss-120b from the pi-ai 1.8.0 catalog (catalogModel).",
+  "backend": "dist",
+  "catalogModel": "groq/openai/gpt-oss-120b",
+  "api": "openai-completions",
+  "entry": "streamSimple",
+  "model": {
+    "id": "openai/gpt-oss-120b",
+    "name": "GPT OSS 120B",
+    "api": "openai-completions",
+    "provider": "groq",
+    "baseUrl": "https://api.groq.com/openai/v1",
+    "reasoning": true,
+    "input": [
+      "text"
+    ],
+    "cost": {
+      "input": 0.33,
+      "output": 0.71,
+      "cacheRead": 0.17,
+      "cacheWrite": 0
+    },
+    "contextWindow": 131072,
+    "maxTokens": 65536,
+    "compat": {
+      "supportsStrictMode": false
+    },
+    "thinkingLevelMap": {
+      "off": null,
+      "minimal": null,
+      "low": "low",
+      "medium": "medium",
+      "high": "high",
+      "xhigh": null,
+      "max": null
+    },
+    "type": "chat"
+  },
+  "context": {
+    "systemPrompt": "sys",
+    "messages": [
+      {
+        "role": "user",
+        "content": "run it",
+        "timestamp": 1
+      }
+    ],
+    "tools": [
+      {
+        "name": "bash",
+        "description": "Run a command.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "command": {
+              "type": "string"
+            },
+            "timeout": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "command"
+          ]
+        }
+      }
+    ]
+  },
+  "options": {
+    "apiKey": "test-key"
+  }
+}
