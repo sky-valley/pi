@@ -86,7 +86,7 @@ to OpenCode carry `x-opencode-session` from the session id.
 ```go
 import "github.com/sky-valley/pi/coding"
 
-model, _ := coding.ResolveModel("anthropic/claude-sonnet-4-5")
+model, _ := coding.ResolveModel("anthropic/claude-sonnet-4-6")
 sess, err := coding.NewSession(coding.SessionOptions{Model: model}) // ANTHROPIC_API_KEY
 if err != nil {
     return err
