@@ -36,16 +36,16 @@ func TestRegisterModelBeforeTheCatalogLoads(t *testing.T) {
 	if !runRegistryChild(t) {
 		return
 	}
-	RegisterModel(&Model{Provider: "anthropic", ID: "claude-sonnet-4-5", Api: APIAnthropicMessages, BaseURL: "https://proxy.example"})
-	if got := GetModel("anthropic", "claude-sonnet-4-5"); got == nil || got.BaseURL != "https://proxy.example" {
+	RegisterModel(&Model{Provider: "anthropic", ID: "claude-sonnet-4-6", Api: APIAnthropicMessages, BaseURL: "https://proxy.example"})
+	if got := GetModel("anthropic", "claude-sonnet-4-6"); got == nil || got.BaseURL != "https://proxy.example" {
 		t.Errorf("registered model read back as %+v, want BaseURL https://proxy.example", got)
 	}
 	var ids []string
 	for _, m := range GetModels("anthropic") {
 		ids = append(ids, m.ID)
 	}
-	if got, want := slices.Index(ids, "claude-sonnet-4-5"), catalogIndex(t, "anthropic", "claude-sonnet-4-5"); got != want {
-		t.Errorf("claude-sonnet-4-5 is model %d of anthropic, the catalog's slot is %d", got, want)
+	if got, want := slices.Index(ids, "claude-sonnet-4-6"), catalogIndex(t, "anthropic", "claude-sonnet-4-6"); got != want {
+		t.Errorf("claude-sonnet-4-6 is model %d of anthropic, the catalog's slot is %d", got, want)
 	}
 }
 

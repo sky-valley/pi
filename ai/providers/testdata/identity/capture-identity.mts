@@ -2,7 +2,7 @@
 // TestIdentityHeadersMatchPi in package providers.
 //
 //   node --experimental-strip-types capture-identity.mts <extraction> <out.json> <sha>
-//   e.g. ... capture-identity.mts <dir> identity-fb0fe8235.json fb0fe8235
+//   e.g. ... capture-identity.mts <dir> identity-867444aa6.json 867444aa6
 //
 // <extraction> holds packages/ai at <sha> (`git archive <sha> packages/ai` from
 // the upstream clone) and a node_modules resolving pi-ai's dependencies (the

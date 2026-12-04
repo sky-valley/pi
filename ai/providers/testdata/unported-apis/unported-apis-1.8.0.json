@@ -1,5 +1,5 @@
 {
-	"version": "1.7.0",
+	"version": "1.8.0",
 	"rows": [
 		{
 			"api": "anthropic-messages",
@@ -46,7 +46,7 @@
 		{
 			"api": "google-vertex",
 			"provider": "google-vertex",
-			"model": "gemini-2.5-flash",
+			"model": "gemini-3-flash-preview",
 			"dispatch": "Provider google-vertex has no API implementation for \"google-vertex\"",
 			"unregistered": "No API provider registered for api: google-vertex"
 		},

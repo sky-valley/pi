@@ -68,11 +68,11 @@ func TestResolveModelProviderPrefixFallsBackToFullID(t *testing.T) {
 }
 
 func TestResolveModelCaseInsensitive(t *testing.T) {
-	r, err := ResolveModelPattern("ANTHROPIC/CLAUDE-SONNET-4-5")
+	r, err := ResolveModelPattern("ANTHROPIC/CLAUDE-SONNET-4-6")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if string(r.Model.Provider) != "anthropic" || r.Model.ID != "claude-sonnet-4-5" {
+	if string(r.Model.Provider) != "anthropic" || r.Model.ID != "claude-sonnet-4-6" {
 		t.Fatalf("case-insensitive resolution failed: %s/%s", r.Model.Provider, r.Model.ID)
 	}
 }
@@ -80,11 +80,11 @@ func TestResolveModelCaseInsensitive(t *testing.T) {
 // A ":<level>" suffix parses off and surfaces alongside the model
 // (parseModelPattern). Levels: off|minimal|low|medium|high|xhigh.
 func TestResolveModelThinkingLevelSuffix(t *testing.T) {
-	r, err := ResolveModelPattern("anthropic/claude-sonnet-4-5:high")
+	r, err := ResolveModelPattern("anthropic/claude-sonnet-4-6:high")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if r.Model.ID != "claude-sonnet-4-5" || r.ThinkingLevel != "high" {
+	if r.Model.ID != "claude-sonnet-4-6" || r.ThinkingLevel != "high" {
 		t.Fatalf("suffix parse wrong: id=%s level=%q", r.Model.ID, r.ThinkingLevel)
 	}
 	// Bare-id pattern with suffix, on an id only one provider offers.
@@ -96,7 +96,7 @@ func TestResolveModelThinkingLevelSuffix(t *testing.T) {
 		t.Fatalf("bare-id suffix parse wrong: model=%v level=%q", r.Model, r.ThinkingLevel)
 	}
 	// No suffix → empty level.
-	r, err = ResolveModelPattern("anthropic/claude-sonnet-4-5")
+	r, err = ResolveModelPattern("anthropic/claude-sonnet-4-6")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -264,7 +264,7 @@ func TestResolveModelCustomIDFallbackInvalidSuffix(t *testing.T) {
 // still has passes TestDefaultModelsExistInCatalog. Re-capture at every
 // re-pin, and point file at the capture for the new pin.
 func TestDefaultModelPerProviderMatchesPi(t *testing.T) {
-	const file = "testdata/defaultmodels/default-models-a67fa4f20.json"
+	const file = "testdata/defaultmodels/default-models-1.8.0.json"
 	data, err := os.ReadFile(file)
 	if err != nil {
 		t.Fatalf("read %s: %v (regenerate it with testdata/defaultmodels/capture.mjs)", file, err)

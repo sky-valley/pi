@@ -47,7 +47,7 @@ func TestCalculateCostAppliesInputTiers(t *testing.T) {
 
 // calculateCostCaptureFile is written by testdata/cost/capture.mjs from the
 // published pi-ai build's calculateCost and catalog.
-const calculateCostCaptureFile = "testdata/cost/calculate-cost-1.7.0.json"
+const calculateCostCaptureFile = "testdata/cost/calculate-cost-1.8.0.json"
 
 // TestCalculateCostMatchesPi prices every captured usage at the captured rates
 // and requires pi's exact doubles, not a tolerance: usage.cost is persisted in
