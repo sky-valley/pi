@@ -19,8 +19,9 @@ import (
 // DefaultModelSpec is the model used when none is specified. Deliberate
 // divergence from pi: pi's default model comes from settings.json /
 // findInitialModel (first available provider default); the Go port has no
-// settings manager, so an empty spec resolves to this fixed default.
-const DefaultModelSpec = "anthropic/claude-sonnet-4-5"
+// settings manager, so an empty spec resolves to this fixed default: pi's
+// defaultModelPerProvider entry for anthropic, so it stays a catalog model.
+const DefaultModelSpec = "anthropic/claude-opus-5-5"
 
 // defaultModelPerProvider ports pi's defaultModelPerProvider
 // (model-resolver.ts): the per-provider default model id used by

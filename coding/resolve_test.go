@@ -420,3 +420,20 @@ func TestResolveModelPatternFallbackKeepsRegistrationOrder(t *testing.T) {
 		t.Fatalf("fallback %s with context window %d, want custom-id templated from the first registered model (%d)", r.Model.ID, r.Model.ContextWindow, first.ContextWindow)
 	}
 }
+
+// The default model must be a catalog model: a retired one resolves through
+// the custom-id fallback, with a warning and the template's cost and limits.
+// It follows pi's defaultModelPerProvider entry for its provider.
+func TestDefaultModelSpecResolvesFromTheCatalog(t *testing.T) {
+	r, err := ResolveModelPattern("")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if r.Warning != "" {
+		t.Fatalf("default model %q resolved with a warning: %s", DefaultModelSpec, r.Warning)
+	}
+	provider, id, _ := strings.Cut(DefaultModelSpec, "/")
+	if want := defaultModelPerProvider[provider]; id != want {
+		t.Fatalf("DefaultModelSpec = %q, want %s/%s (pi's defaultModelPerProvider)", DefaultModelSpec, provider, want)
+	}
+}

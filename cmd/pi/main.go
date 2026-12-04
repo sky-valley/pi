@@ -8,7 +8,7 @@
 //
 // Flags:
 //
-//	-m, --model   model spec ("provider/id" or bare id); default anthropic/claude-sonnet-4-5
+//	-m, --model   model spec ("provider/id" or bare id); default anthropic/claude-opus-5-5
 //	-p, --print   print mode (non-interactive); also implied when a prompt arg is given
 //	    --system  override the system prompt
 //	-C, --cwd     working directory (default: current directory)
@@ -377,7 +377,7 @@ Usage:
   pi sessions                list saved sessions for this directory
 
 Flags:
-  -m, --model SPEC   model ("provider/id" or bare id); default anthropic/claude-sonnet-4-5
+  -m, --model SPEC   model ("provider/id" or bare id); default anthropic/claude-opus-5-5
   -p, --print        print mode (non-interactive)
   -c, --continue     resume the most recent session for this directory
       --resume PATH  resume a specific session file
