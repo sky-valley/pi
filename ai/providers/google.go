@@ -857,7 +857,7 @@ func buildGoogleParams(model *ai.Model, req ai.TranscriptContext, opts *GoogleOp
 	// thinkingConfig). SDK: generateContentConfigToMldev writes these to toObject,
 	// which becomes generationConfig.
 	gen := map[string]any{}
-	if opts.Temperature != nil {
+	if opts.Temperature != nil && supportsGoogleTemperature(model) {
 		gen["temperature"] = *opts.Temperature
 	}
 	if opts.MaxTokens != nil {
@@ -927,6 +927,15 @@ func supportsGoogleStrictToolSampling(model *ai.Model) bool {
 	major, ok := getGeminiMajorVersion(model.ID)
 	supports := ok && major >= 3
 	applyCompat(newCompatOverrides(model.Compat), "supportsStrictMode", &supports)
+	return supports
+}
+
+// supportsGoogleTemperature is pi's `model.compat?.supportsTemperature !==
+// false` (upstream 1174d0a04): only an explicit false omits temperature, so a
+// value of any other type keeps it, as the default does.
+func supportsGoogleTemperature(model *ai.Model) bool {
+	supports := true
+	applyCompat(newCompatOverrides(model.Compat), "supportsTemperature", &supports)
 	return supports
 }
 
