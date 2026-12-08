@@ -1,6 +1,7 @@
 package providers
 
 import (
+	"bytes"
 	"encoding/json"
 	"fmt"
 )
@@ -19,8 +20,12 @@ const (
 )
 
 // UnmarshalJSON accepts a boolean or the string "effort-none". Anything else
-// is an error, so applyCompat leaves the default standing (D3).
+// is an error, so applyCompat leaves the default standing (D3). A null leaves
+// the value unchanged: pi reads it as absent (`null ?? true`).
 func (s *temperatureSupport) UnmarshalJSON(raw []byte) error {
+	if bytes.Equal(bytes.TrimSpace(raw), []byte("null")) {
+		return nil
+	}
 	var b bool
 	if err := json.Unmarshal(raw, &b); err == nil {
 		*s = temperatureSupported

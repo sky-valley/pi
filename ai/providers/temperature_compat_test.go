@@ -220,3 +220,17 @@ func TestSendsTemperature(t *testing.T) {
 		}
 	}
 }
+
+// A JSON null leaves the value as it was, as encoding/json's Unmarshaler
+// contract asks: pi reads null as absent (`null ?? true`), never as false.
+func TestTemperatureSupportNullIsANoOp(t *testing.T) {
+	for _, start := range []temperatureSupport{temperatureSupported, temperatureEffortNone} {
+		s := start
+		if err := json.Unmarshal([]byte(" null "), &s); err != nil {
+			t.Fatalf("unmarshal null: %v", err)
+		}
+		if s != start {
+			t.Errorf("null changed %d to %d, want it left alone", start, s)
+		}
+	}
+}
