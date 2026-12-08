@@ -1,0 +1,48 @@
+{
+  "name": "temperature-effort-none-midconvo-none",
+  "note": "Responses, a mid-conversation configuration_update whose effort maps to none under \"effort-none\": temperature sent (upstream 1174d0a04, after npm 1.8.0)",
+  "backend": "src",
+  "api": "openai-responses",
+  "entry": "stream",
+  "model": {
+    "id": "custom-model",
+    "name": "Custom",
+    "api": "openai-responses",
+    "provider": "custom-provider",
+    "baseUrl": "http://127.0.0.1:9/v1",
+    "reasoning": true,
+    "input": [
+      "text"
+    ],
+    "cost": {
+      "input": 0,
+      "output": 0,
+      "cacheRead": 0,
+      "cacheWrite": 0
+    },
+    "contextWindow": 32768,
+    "maxTokens": 4096,
+    "thinkingLevelMap": {
+      "minimal": "none"
+    },
+    "compat": {
+      "supportsTemperature": "effort-none",
+      "supportsMidConvoEffort": true
+    }
+  },
+  "context": {
+    "systemPrompt": "sys",
+    "messages": [
+      {
+        "role": "user",
+        "content": "hi",
+        "timestamp": 1
+      }
+    ]
+  },
+  "options": {
+    "apiKey": "test-key",
+    "temperature": 0.5,
+    "reasoningEffort": "minimal"
+  }
+}

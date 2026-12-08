@@ -1,0 +1,45 @@
+{
+  "name": "temperature-effort-none-openrouter-off",
+  "note": "OpenRouter completions with thinking off under \"effort-none\": reasoning.effort none is sent, so temperature is too (upstream 1174d0a04, after npm 1.8.0)",
+  "backend": "src",
+  "api": "openai-completions",
+  "entry": "stream",
+  "model": {
+    "id": "custom-model",
+    "name": "Custom",
+    "api": "openai-completions",
+    "provider": "custom-provider",
+    "baseUrl": "http://127.0.0.1:9/v1",
+    "reasoning": true,
+    "input": [
+      "text"
+    ],
+    "cost": {
+      "input": 0,
+      "output": 0,
+      "cacheRead": 0,
+      "cacheWrite": 0
+    },
+    "contextWindow": 32768,
+    "maxTokens": 4096,
+    "compat": {
+      "supportsReasoningEffort": true,
+      "supportsTemperature": "effort-none",
+      "thinkingFormat": "openrouter"
+    }
+  },
+  "context": {
+    "systemPrompt": "sys",
+    "messages": [
+      {
+        "role": "user",
+        "content": "hi",
+        "timestamp": 1
+      }
+    ]
+  },
+  "options": {
+    "apiKey": "test-key",
+    "temperature": 0.5
+  }
+}
