@@ -12,6 +12,7 @@ import (
 	"path/filepath"
 	"reflect"
 	"runtime"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -370,6 +371,102 @@ func TestSSHBootstrap(t *testing.T) {
 		}
 	})
 
+	t.Run("deploys the daemon a function picks for the detected system", func(t *testing.T) {
+		var picked []RemotePlatform
+		options := f.options()
+		options.Binary = ""
+		options.BinaryFor = func(remote RemotePlatform) string {
+			picked = append(picked, remote)
+			return f.daemon
+		}
+		connection, remote := SSHConnection(options)
+		defer connection.Close()
+		env := NewRemoteExecutionEnv(RemoteExecutionEnvOptions{Connection: connection, ID: "pi-env:test", Cwd: f.home})
+		if result, err := env.RunProgram(ctx, []string{"sh", "-c", "exit 0"}, nil); err != nil || result.ExitCode != 0 {
+			t.Fatalf("exec: %+v %v", result, err)
+		}
+		detected := remote()
+		if detected == nil || len(picked) != 1 || picked[0].Platform != detected.Platform || picked[0].Arch != detected.Arch {
+			t.Fatalf("picked %+v for %+v", picked, detected)
+		}
+	})
+
+	t.Run("runs over the application's master connection (ControlPath), needing no credentials of its own", func(t *testing.T) {
+		controlPath := filepath.Join(f.root, "m.sock")
+		masterTarget := f.target
+		masterTarget.ControlPath = controlPath
+		args, err := SSHArguments(masterTarget)
+		mustDo(t, err)
+		master := exec.Command(masterTarget.program(), append([]string{"-M", "-N"}, args...)...)
+		mustDo(t, master.Start())
+		exited := make(chan struct{})
+		go func() {
+			_ = master.Wait()
+			close(exited)
+		}()
+		defer func() {
+			_ = master.Process.Kill()
+			<-exited
+		}()
+		waitFor(t, 4*time.Second, "the master connection", func() bool {
+			_, err := os.Stat(controlPath)
+			return err == nil
+		})
+		// No key of its own: only the master's session can sign this
+		// connection in.
+		muxed := f.options()
+		muxed.IdentityFile = filepath.Join(f.root, "no-such-key")
+		muxed.ControlPath = controlPath
+		connection, _, err := ConnectSSH(ctx, muxed)
+		mustDo(t, err)
+		connection.Close()
+		_ = master.Process.Kill()
+		<-exited
+		if _, _, err := ConnectSSH(ctx, muxed); err == nil {
+			t.Fatal("connected without the master and without a key")
+		}
+	})
+
+	t.Run("authenticates with the agent key the public identity file names (IdentityAgent)", func(t *testing.T) {
+		for _, program := range []string{"ssh-agent", "ssh-add"} {
+			if _, err := exec.LookPath(program); err != nil {
+				t.Skipf("no %s", program)
+			}
+		}
+		socket := filepath.Join(f.root, "agent.sock")
+		agent := exec.Command("ssh-agent", "-D", "-a", socket)
+		mustDo(t, agent.Start())
+		defer func() {
+			_ = agent.Process.Kill()
+			_ = agent.Wait()
+		}()
+		waitFor(t, 2*time.Second, "ssh-agent", func() bool {
+			_, err := os.Stat(socket)
+			return err == nil
+		})
+		// The private key reaches the agent on stdin only.
+		key, err := os.ReadFile(filepath.Join(f.root, "client_key"))
+		mustDo(t, err)
+		add := exec.Command("ssh-add", "-q", "-")
+		add.Stdin = bytes.NewReader(key)
+		add.Env = append(os.Environ(), "SSH_AUTH_SOCK="+socket)
+		if out, err := add.CombinedOutput(); err != nil {
+			t.Fatalf("ssh-add: %v %s", err, out)
+		}
+		withAgent := f.options()
+		withAgent.IdentityFile = filepath.Join(f.root, "client_key.pub")
+		withAgent.IdentityAgent = socket
+		connection, _, err := ConnectSSH(ctx, withAgent)
+		mustDo(t, err)
+		connection.Close()
+		// Without the agent the public file alone authenticates nothing.
+		noAgent := withAgent
+		noAgent.IdentityAgent = filepath.Join(f.root, "no-agent.sock")
+		if _, _, err := ConnectSSH(ctx, noAgent); err == nil {
+			t.Fatal("authenticated without the agent")
+		}
+	})
+
 	t.Run("deploys and runs the embedded daemon for this machine", func(t *testing.T) {
 		// Not in upstream's test, which deploys the daemon it built: the
 		// daemon a Go program ships is the embedded one.
@@ -511,5 +608,85 @@ func TestRunDaemonTimesOut(t *testing.T) {
 	}
 	if elapsed := time.Since(started); elapsed > 3*time.Second {
 		t.Fatalf("took %v", elapsed)
+	}
+}
+
+func TestSSHArgumentsWinOverAConfigurationThatWeakensTrustOrAuthentication(t *testing.T) {
+	if _, err := exec.LookPath("ssh"); err != nil {
+		t.Skip("no ssh")
+	}
+	dir := tempDir(t, "pi-env-ssh-g-")
+	config := filepath.Join(dir, "config")
+	mustDo(t, os.WriteFile(config, []byte(strings.Join([]string{
+		"Host box",
+		"  KnownHostsCommand /bin/echo pin",
+		"  VerifyHostKeyDNS yes",
+		"  UpdateHostKeys yes",
+		"  GlobalKnownHostsFile /etc/ssh/other",
+		"  UserKnownHostsFile /tmp/other",
+		"  StrictHostKeyChecking no",
+		"  IdentityAgent /tmp/user-agent.sock",
+		"  PreferredAuthentications password",
+		"  GSSAPIAuthentication yes",
+		"  HostbasedAuthentication yes",
+		"  PKCS11Provider /lib/p11.so",
+		"  AddKeysToAgent yes",
+		"",
+	}, "\n")), 0o644))
+	target := SSHTarget{
+		Host:           "box",
+		ConfigFile:     config,
+		KnownHostsFile: filepath.Join(dir, "known_hosts"),
+		HostKeyAlias:   "pi-env-box",
+		IdentityFile:   filepath.Join(dir, "key.pub"),
+		IdentityAgent:  filepath.Join(dir, "agent.sock"),
+	}
+	args, err := SSHArguments(target)
+	mustDo(t, err)
+	// -G prints the options ssh would use and connects nowhere.
+	printed, err := exec.Command("ssh", append([]string{"-G"}, args...)...).Output()
+	mustDo(t, err)
+	effective := map[string][]string{}
+	for _, line := range strings.Split(string(printed), "\n") {
+		key, value, _ := strings.Cut(line, " ")
+		if key != "" {
+			effective[key] = append(effective[key], value)
+		}
+	}
+	got := map[string][]string{}
+	for _, key := range []string{"stricthostkeychecking", "userknownhostsfile", "globalknownhostsfile", "knownhostscommand",
+		"verifyhostkeydns", "updatehostkeys", "identityagent", "preferredauthentications", "gssapiauthentication",
+		"hostbasedauthentication", "pkcs11provider", "addkeystoagent"} {
+		if values, ok := effective[key]; ok {
+			got[key] = values
+		}
+	}
+	want := map[string][]string{
+		"stricthostkeychecking":    {"true"},
+		"userknownhostsfile":       {target.KnownHostsFile},
+		"globalknownhostsfile":     {"none"},
+		"verifyhostkeydns":         {"false"},
+		"updatehostkeys":           {"false"},
+		"identityagent":            {target.IdentityAgent},
+		"preferredauthentications": {"publickey"},
+		"gssapiauthentication":     {"no"},
+		"hostbasedauthentication":  {"no"},
+		"addkeystoagent":           {"false"},
+	}
+	if !reflect.DeepEqual(got, want) {
+		t.Fatalf("effective options\n got %q\nwant %q", got, want)
+	}
+}
+
+func TestSSHArgumentsPassTheIdentityAgentQuotedAfterTheIdentityFile(t *testing.T) {
+	args, err := SSHArguments(SSHTarget{Host: "box", KnownHostsFile: "/k", HostKeyAlias: "pi-env-box",
+		IdentityFile: "/keys/box.pub", IdentityAgent: "/run/agent 100%.sock"})
+	mustDo(t, err)
+	agent := slices.Index(args, `IdentityAgent="/run/agent 100%%.sock"`)
+	if agent == -1 || agent < slices.Index(args, "IdentitiesOnly=yes") {
+		t.Fatalf("arguments %q", args)
+	}
+	if _, err := SSHArguments(SSHTarget{Host: "box", KnownHostsFile: "/k", HostKeyAlias: "a", IdentityAgent: `/a"b`}); err == nil || err.Error() != `Invalid identity agent: "/a\"b"` {
+		t.Fatalf("a quote in the identity agent: %v", err)
 	}
 }

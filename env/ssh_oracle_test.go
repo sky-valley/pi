@@ -25,11 +25,14 @@ import (
 // and end the same way.
 
 type sshScenario struct {
-	Name       string          `json:"name"`
-	API        string          `json:"api"`
-	LoginShell bool            `json:"loginShell"`
-	Target     json.RawMessage `json:"target"`
-	Responses  []struct {
+	Name       string `json:"name"`
+	API        string `json:"api"`
+	LoginShell bool   `json:"loginShell"`
+	// BinaryFunction deploys through BinaryFor, which logs the system it
+	// is asked for.
+	BinaryFunction bool            `json:"binaryFunction"`
+	Target         json.RawMessage `json:"target"`
+	Responses      []struct {
 		Code    int     `json:"code"`
 		Out     *string `json:"out"`
 		Err     *string `json:"err"`
@@ -68,12 +71,15 @@ func targetJSON(t *testing.T, raw json.RawMessage) SSHTarget {
 		KnownHostsFile string `json:"knownHostsFile"`
 		HostKeyAlias   string `json:"hostKeyAlias"`
 		ConfigFile     string `json:"configFile"`
+		IdentityAgent  string `json:"identityAgent"`
+		ControlPath    string `json:"controlPath"`
 	}
 	if err := json.Unmarshal(raw, &fields); err != nil {
 		t.Fatal(err)
 	}
 	return SSHTarget{Host: fields.Host, User: fields.User, Port: fields.Port, IdentityFile: fields.IdentityFile,
-		KnownHostsFile: fields.KnownHostsFile, HostKeyAlias: fields.HostKeyAlias, ConfigFile: fields.ConfigFile}
+		KnownHostsFile: fields.KnownHostsFile, HostKeyAlias: fields.HostKeyAlias, ConfigFile: fields.ConfigFile,
+		IdentityAgent: fields.IdentityAgent, ControlPath: fields.ControlPath}
 }
 
 func loadSSHOracle(t *testing.T) (sshSpec, sshOracle) {
@@ -178,11 +184,19 @@ func TestSSHBootstrapMakesUpstreamsCalls(t *testing.T) {
 			target.SSH = fake
 			var logsMu sync.Mutex
 			logs := []string{}
-			options := SSHConnectOptions{SSHTarget: target, Binary: binaryFile, LoginShell: scenario.LoginShell, OnLog: func(text string) {
+			log := func(text string) {
 				logsMu.Lock()
 				logs = append(logs, text)
 				logsMu.Unlock()
-			}}
+			}
+			options := SSHConnectOptions{SSHTarget: target, Binary: binaryFile, LoginShell: scenario.LoginShell, OnLog: log}
+			if scenario.BinaryFunction {
+				options.Binary = ""
+				options.BinaryFor = func(remote RemotePlatform) string {
+					log("binary for " + remote.Platform + "/" + remote.Arch + "\n")
+					return binaryFile
+				}
+			}
 
 			var outcome any
 			switch scenario.API {

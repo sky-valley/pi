@@ -49,6 +49,15 @@ type SSHTarget struct {
 	User         string
 	Port         int
 	IdentityFile string
+	// IdentityAgent is the agent socket keys come from (IdentityAgent), e.g.
+	// an application's own ssh-agent; with IdentityFile naming the public
+	// key, only that agent key is offered. Authentication is then public keys
+	// only: no GSSAPI, host based, PKCS#11 or keyboard methods a
+	// configuration turns on, and no key added to the agent. IdentityFile
+	// and CertificateFile lines of the configuration still add to it (ssh
+	// has no way to take them back): an application isolating a key gives
+	// ConfigFile without them. Empty is the configuration's agent.
+	IdentityAgent string
 	// KnownHostsFile holds the host keys this application trusts;
 	// AcceptHostKey adds to it.
 	KnownHostsFile string
@@ -60,6 +69,12 @@ type SSHTarget struct {
 	// ConfigFile is an ssh configuration file to use instead of
 	// ~/.ssh/config (-F).
 	ConfigFile string
+	// ControlPath is the socket of a master connection the application
+	// keeps (ControlPath): this connection runs over it and opens none of its
+	// own (ControlMaster=no), so it needs no credentials; without a master
+	// there, ssh connects itself as the other options say. Empty is no
+	// shared connection.
+	ControlPath string
 }
 
 func (t SSHTarget) program() string {
@@ -122,10 +137,13 @@ func configPath(name, path string) (string, error) {
 }
 
 // SSHArguments are the arguments for ssh up to the host: no prompts, no
-// forwarding of any kind, no shared connections, no commands from the
-// configuration, no locale forwarding (the remote uses its own), and host
-// keys checked strictly against the application's own file under a fixed
-// alias.
+// forwarding of any kind, no shared connections (but over the application's
+// own master, ControlPath), no commands from the configuration, no locale
+// forwarding (the remote uses its own), and host keys checked strictly
+// against the application's own file under a fixed alias, with every other
+// source of trust off (no global file, no known-hosts command, no DNS
+// fingerprints) and no automatic changes to the pins (UpdateHostKeys). ssh
+// takes the first value of an option, so these win over the configuration's.
 func SSHArguments(target SSHTarget) ([]string, error) {
 	return sshArguments(target, true, target.KnownHostsFile)
 }
@@ -145,6 +163,14 @@ func sshArguments(target SSHTarget, strictHostKeys bool, knownHostsFile string) 
 	if target.Port != 0 && (target.Port < 1 || target.Port > 65535) {
 		return nil, fmt.Errorf("Invalid port: %d", target.Port)
 	}
+	controlPath := "none"
+	if target.ControlPath != "" {
+		quoted, err := configPath("control path", target.ControlPath)
+		if err != nil {
+			return nil, err
+		}
+		controlPath = quoted
+	}
 	knownHosts, err := configPath("known hosts file", knownHostsFile)
 	if err != nil {
 		return nil, err
@@ -160,7 +186,7 @@ func sshArguments(target SSHTarget, strictHostKeys bool, knownHostsFile string) 
 	option("ForwardAgent=no")
 	option("ForwardX11=no")
 	option("ControlMaster=no")
-	option("ControlPath=none")
+	option("ControlPath=" + controlPath)
 	option("RemoteCommand=none")
 	option("PermitLocalCommand=no")
 	option("SendEnv=-*")
@@ -176,6 +202,12 @@ func sshArguments(target SSHTarget, strictHostKeys bool, knownHostsFile string) 
 	}
 	option("UserKnownHostsFile=" + knownHosts)
 	option("GlobalKnownHostsFile=none")
+	// An ssh older than the option (8.5) has no known-hosts command to turn
+	// off.
+	option("IgnoreUnknown=KnownHostsCommand")
+	option("KnownHostsCommand=none")
+	option("VerifyHostKeyDNS=no")
+	option("UpdateHostKeys=no")
 	option("HashKnownHosts=no")
 	option("HostKeyAlias=" + target.HostKeyAlias)
 	if target.User != "" {
@@ -191,6 +223,18 @@ func sshArguments(target SSHTarget, strictHostKeys bool, knownHostsFile string) 
 		}
 		option("IdentityFile=" + identity)
 		option("IdentitiesOnly=yes")
+	}
+	if target.IdentityAgent != "" {
+		agent, err := configPath("identity agent", target.IdentityAgent)
+		if err != nil {
+			return nil, err
+		}
+		option("IdentityAgent=" + agent)
+		option("PreferredAuthentications=publickey")
+		option("GSSAPIAuthentication=no")
+		option("HostbasedAuthentication=no")
+		option("PKCS11Provider=none")
+		option("AddKeysToAgent=no")
 	}
 	return append(args, "--", target.Host), nil
 }
@@ -747,11 +791,25 @@ type SSHConnectOptions struct {
 	// Binary is a daemon file to deploy; empty is the embedded daemon for
 	// the remote system.
 	Binary string
+	// BinaryFor, when set, answers the daemon file to deploy to the detected
+	// remote system instead of Binary, so an application carrying daemons of
+	// its own picks the remote's after detection; empty is the embedded
+	// daemon.
+	BinaryFor func(remote RemotePlatform) string
 	// LoginShell starts the daemon (POSIX) through the user's login shell
 	// ($SHELL -l), so commands see the environment of ~/.profile and similar
 	// files. Off by default: ssh runs commands without a login shell.
 	LoginShell bool
 	OnLog      func(text string)
+}
+
+// binaryFor is the daemon to deploy to remote: BinaryFor's answer for it,
+// Binary, or (empty) the embedded one.
+func (options SSHConnectOptions) binaryFor(remote RemotePlatform) string {
+	if options.BinaryFor != nil {
+		return options.BinaryFor(remote)
+	}
+	return options.Binary
 }
 
 // launchCommand is the remote command that starts the daemon at file, before
@@ -810,7 +868,7 @@ func sshConnectionFor(options SSHConnectOptions, state *sshState) *Connection {
 			// start.
 			file := verified
 			if file == "" {
-				deployed, err := DeployDaemon(ctx, options.SSHTarget, *remote, options.Binary)
+				deployed, err := DeployDaemon(ctx, options.SSHTarget, *remote, options.binaryFor(*remote))
 				if err != nil {
 					return nil, err
 				}
@@ -860,7 +918,7 @@ func ConnectSSH(ctx context.Context, options SSHConnectOptions) (*Connection, Re
 	if err != nil {
 		return nil, RemotePlatform{}, err
 	}
-	verified, err := DeployDaemon(ctx, options.SSHTarget, remote, options.Binary)
+	verified, err := DeployDaemon(ctx, options.SSHTarget, remote, options.binaryFor(remote))
 	if err != nil {
 		return nil, RemotePlatform{}, err
 	}

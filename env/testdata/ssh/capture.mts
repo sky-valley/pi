@@ -3,7 +3,7 @@
 // makes (arguments and stdin, recorded by fakessh.sh) and where it ends; and
 // sshArguments for the targets of scenarios.json.
 //
-// Copy this file into upstream's packages/env at c96e368e2 and run, from
+// Copy this file into upstream's packages/env at b9134c40f and run, from
 // there,
 //
 //	node --conditions=source capture.mts <path of testdata/ssh> > <path of testdata/ssh>/oracle.json
@@ -12,7 +12,10 @@
 // 479d6e5e2^1's connection.ts it gives the capture of d2e7d8b7c byte for
 // byte; 479d6e5e2 adds the daemon's stderr to the start that fails, and
 // c96e368e2 (its parent gives the capture of 479d6e5e2) adds
-// ConnectTimeout=15 to every ssh call.
+// ConnectTimeout=15 to every ssh call. 0b35a3ca6 adds the fixed trust
+// options to every ssh call, identityAgent and a binary that is a function
+// of the remote system (binaryFunction), and b9134c40f controlPath; the
+// scenarios using them need b9134c40f.
 import { createHash } from "node:crypto";
 import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -64,7 +67,14 @@ for (const scenario of spec.scenarios) {
 	process.env.FAKE_SSH_DIR = dir;
 	const logs: string[] = [];
 	const target = { ...scenario.target, ssh: fake };
-	const options = { ...target, binary: binaryFile, loginShell: scenario.loginShell === true, onLog: (text: string) => logs.push(text) };
+	const binaryOption =
+		scenario.binaryFunction === true
+			? (remote: { platform: string; arch: string }) => {
+					logs.push(`binary for ${remote.platform}/${remote.arch}\n`);
+					return binaryFile;
+				}
+			: binaryFile;
+	const options = { ...target, binary: binaryOption, loginShell: scenario.loginShell === true, onLog: (text: string) => logs.push(text) };
 	let outcome: unknown;
 	try {
 		if (scenario.api === "connectSsh") {

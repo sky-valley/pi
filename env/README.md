@@ -30,8 +30,8 @@ lazyEnv := env.NewRemoteExecutionEnv(env.RemoteExecutionEnvOptions{Connection: l
 
 The package embeds the daemon for every supported remote system (`bin/`, gzipped, built by `go generate`), and deploys
 the uncompressed binary. `ssh` runs with `BatchMode`, strict host-key checking against the application's own
-known-hosts file under a fixed alias, no forwarding of any kind, no shared connections or configured commands, and
-without forwarding the local locale. On Windows, detection and deployment go through PowerShell, and the daemon starts
+known-hosts file under a fixed alias, no forwarding of any kind, no shared connections (but an application's own master,
+`ControlPath`) or configured commands, and without forwarding the local locale. On Windows, detection and deployment go through PowerShell, and the daemon starts
 through the server's default shell (cmd.exe or PowerShell).
 
 `ListFiles(ctx, path, options)` lists the tree below a directory in the daemon, as `fd --hidden --exclude .git` does

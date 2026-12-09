@@ -1,5 +1,5 @@
 {
-	"comment": "SSH bootstrap scenarios for ssh_oracle_test.go and capture.mts: each runs one call of the client against fakessh.sh, which answers call n with responses[n]. Both clients must make the same ssh calls (arguments and stdin) and reach the same outcome.",
+	"comment": "SSH bootstrap scenarios for ssh_oracle_test.go and capture.mts: each runs one call of the client against fakessh.sh, which answers call n with responses[n]. With binaryFunction the daemon to deploy is a function of the detected system that logs binary for <platform>/<arch>. Both clients must make the same ssh calls (arguments and stdin) and reach the same outcome.",
 	"binaryLength": 1000,
 	"scenarios": [
 		{
@@ -168,6 +168,33 @@
 				{ "code": 0, "out": "present\n" },
 				{ "code": 1, "nostdin": true }
 			]
+		},
+		{
+			"name": "Termux over a master connection with an identity agent, the daemon a function of the system",
+			"api": "connectSsh",
+			"binaryFunction": true,
+			"target": { "host": "phone", "identityFile": "/keys/phone.pub", "identityAgent": "/run/agent 100%.sock", "controlPath": "/run/master %C.sock", "knownHostsFile": "/kh", "hostKeyAlias": "pi-env-phone" },
+			"responses": [
+				{ "code": 0, "out": "PI-ENV-PROBE\nLinux\naarch64\nAndroid\n/data/data/com.termux/files/home\n-\n-\n" },
+				{ "code": 0, "out": "missing\n" },
+				{ "code": 0, "out": "deployed\n" },
+				{ "code": 1, "nostdin": true }
+			]
+		},
+		{
+			"name": "lazy connection, the daemon a function of the system",
+			"api": "sshConnection",
+			"binaryFunction": true,
+			"target": { "host": "box", "controlPath": "/run/m", "knownHostsFile": "/kh", "hostKeyAlias": "pi-env-box" },
+			"responses": [
+				{ "code": 255, "err": "Host key verification failed.\n" },
+				{ "code": 0, "out": "PI-ENV-PROBE\nDarwin\narm64\nDarwin\n/Users/me\n-\n-\n" },
+				{ "code": 0, "out": "missing\n" },
+				{ "code": 0, "out": "deployed\n" },
+				{ "code": 1, "nostdin": true },
+				{ "code": 0, "out": "present\n" },
+				{ "code": 1, "nostdin": true }
+			]
 		}
 	],
 	"arguments": [
@@ -185,6 +212,15 @@
 		{ "host": "box", "knownHostsFile": "/k\"h", "hostKeyAlias": "pi-env-box" },
 		{ "host": "box", "knownHostsFile": "/kh", "identityFile": "/id\u0007", "hostKeyAlias": "pi-env-box" },
 		{ "host": "box\u007f", "knownHostsFile": "/kh", "hostKeyAlias": "pi-env-box" },
-		{ "host": "bøx", "knownHostsFile": "/kh", "hostKeyAlias": "pi-env-bøx" }
+		{ "host": "bøx", "knownHostsFile": "/kh", "hostKeyAlias": "pi-env-bøx" },
+		{ "host": "box", "knownHostsFile": "/k", "hostKeyAlias": "pi-env-box", "identityFile": "/keys/box.pub", "identityAgent": "/run/agent 100%.sock" },
+		{ "host": "box", "port": 22, "knownHostsFile": "/k", "hostKeyAlias": "pi-env-box", "identityAgent": "/run/agent.sock" },
+		{ "host": "box", "knownHostsFile": "/k", "hostKeyAlias": "a", "identityAgent": "/a\"b" },
+		{ "host": "box", "knownHostsFile": "/k", "hostKeyAlias": "a", "identityFile": "/id\u0007", "identityAgent": "/a\"b" },
+		{ "host": "box", "knownHostsFile": "/k", "hostKeyAlias": "a", "identityAgent": "/a\u0001" },
+		{ "host": "box", "user": "me", "knownHostsFile": "/k", "hostKeyAlias": "pi-env-box", "controlPath": "/run/m %C 100%.sock" },
+		{ "host": "box", "knownHostsFile": "/k\"h", "hostKeyAlias": "pi-env-box", "controlPath": "/c\u0001" },
+		{ "host": "box", "knownHostsFile": "/k", "hostKeyAlias": "pi-env-box", "controlPath": "/c\"p" },
+		{ "host": "box", "knownHostsFile": "/k", "hostKeyAlias": "pi-env-box", "identityFile": "/id", "identityAgent": "/agent", "controlPath": "/m", "configFile": "/c" }
 	]
 }
