@@ -266,8 +266,8 @@ func TestResolveModelReferencePrefersLowestRank(t *testing.T) {
 				if got.status != referenceResolved {
 					t.Fatalf("status = %s, pi resolved (%+v)", got.status, got)
 				}
-				if ref := string(got.model.Provider) + "/" + got.model.ID; ref != tc.model {
-					t.Fatalf("model %s, pi %s", ref, tc.model)
+				if ref := string(got.model.Provider) + "/" + got.model.ID; ref != tc.model || got.thinkingLevel != "" || got.warning != "" {
+					t.Fatalf("model %s thinking level %q warning %q, pi %s none none", ref, got.thinkingLevel, got.warning, tc.model)
 				}
 			}
 		})
