@@ -123,6 +123,29 @@ func TestFauxProviderPendingStopReasonFailsStream(t *testing.T) {
 	}
 }
 
+// A definition's rank and label reach the built model, and a model without
+// them keeps the zero values pi reads as unset (upstream 93b64ba7f).
+func TestFauxProviderCopiesRankAndLabel(t *testing.T) {
+	reg := RegisterFauxProvider(RegisterFauxProviderOptions{Models: []FauxModelDefinition{
+		{ID: "preset"},
+		{ID: "draft", Rank: 3, Label: "hf cache · draft for preset"},
+	}})
+	defer reg.Unregister()
+	if m := reg.GetModel("preset"); m.Rank != 0 || m.Label != "" {
+		t.Fatalf("preset rank/label = %d/%q, want 0/\"\"", m.Rank, m.Label)
+	}
+	if m := reg.GetModel("draft"); m.Rank != 3 || m.Label != "hf cache · draft for preset" {
+		t.Fatalf("draft rank/label = %d/%q, want 3/%q", m.Rank, m.Label, "hf cache · draft for preset")
+	}
+	data, err := json.Marshal(reg.GetModel("preset"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(string(data), `"rank"`) || strings.Contains(string(data), `"label"`) {
+		t.Fatalf("unset rank/label serialized: %s", data)
+	}
+}
+
 func TestFauxProviderUnknownApiRegisteredAndRemoved(t *testing.T) {
 	reg := RegisterFauxProvider(RegisterFauxProviderOptions{Api: "faux-test-x"})
 	if _, ok := ai.GetApiProvider("faux-test-x"); !ok {

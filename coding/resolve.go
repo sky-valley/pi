@@ -1,6 +1,7 @@
 package coding
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -538,16 +539,21 @@ func selectFuzzy(matches []*ai.Model, usable func(string) bool) (modelReferenceR
 	return modelReferenceResult{status: referenceAmbiguous, candidates: tied, usableCount: usableCount}, true
 }
 
-// bestFuzzyMatch prefers aliases (claude-sonnet-4-5) over dated versions
-// (claude-sonnet-4-5-20250929), then the latest: pi sorts by
-// b.id.localeCompare(a.id), which a root-locale collator approximates.
+// bestFuzzyMatch keeps the lowest-ranked matches, then prefers aliases
+// (claude-sonnet-4-5) over dated versions (claude-sonnet-4-5-20250929), then
+// the latest: pi sorts by b.id.localeCompare(a.id), which a root-locale
+// collator approximates.
 func bestFuzzyMatch(matches []*ai.Model) *ai.Model {
-	pool := filterModels(matches, func(m *ai.Model) bool { return isModelAlias(m.ID) })
-	if len(pool) == 0 {
-		pool = slices.Clone(matches)
-	}
-	if len(pool) == 0 {
+	if len(matches) == 0 {
 		return nil
+	}
+	// A provider's rank goes first: "qwen3.8" must not pick llama.cpp's draft
+	// model over the preset using it.
+	lowestRank := slices.MinFunc(matches, func(a, b *ai.Model) int { return cmp.Compare(a.Rank, b.Rank) }).Rank
+	ranked := filterModels(matches, func(m *ai.Model) bool { return m.Rank == lowestRank })
+	pool := filterModels(ranked, func(m *ai.Model) bool { return isModelAlias(m.ID) })
+	if len(pool) == 0 {
+		pool = ranked
 	}
 	collator := collate.New(language.Und)
 	sort.SliceStable(pool, func(i, j int) bool { return collator.CompareString(pool[j].ID, pool[i].ID) < 0 })

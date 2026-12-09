@@ -1433,6 +1433,14 @@ type Model struct {
 	// effective thinking level (ResolveSamplingParams).
 	SamplingParamsByThinkingLevel map[ModelThinkingLevel]map[string]any `json:"samplingParamsByThinkingLevel,omitempty"`
 	Headers                       ProviderHeaders                       `json:"headers,omitempty"`
+	// Rank places the model among similar matches in model lists and fuzzy
+	// model lookups. Lower sorts first; unset is 0 (pi `rank ?? 0`).
+	// Providers set it to demote secondary entries, such as llama.cpp's
+	// cached copy of a preset's model file.
+	Rank int `json:"rank,omitempty"`
+	// Label is a short note that model lists show next to the model and
+	// search, such as "preset" or "hf cache".
+	Label string `json:"label,omitempty"`
 	// Compat carries API-specific compatibility overrides (decoded per-api).
 	Compat json.RawMessage `json:"compat,omitempty"`
 }

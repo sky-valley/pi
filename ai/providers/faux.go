@@ -41,6 +41,10 @@ type FauxModelDefinition struct {
 	Cost          *ai.ModelCost
 	ContextWindow int
 	MaxTokens     int
+	// Rank and Label are copied into the built model (pi
+	// FauxModelDefinition.rank/label, upstream 93b64ba7f).
+	Rank  int
+	Label string
 }
 
 // FauxText builds a text content block.
@@ -278,7 +282,7 @@ func RegisterFauxProvider(options RegisterFauxProviderOptions) *FauxProviderRegi
 		models[i] = &ai.Model{
 			ID: d.ID, Name: name, Api: api, Provider: provider, BaseURL: fauxDefaultBaseURL,
 			Reasoning: d.Reasoning, Input: input, InputLimits: d.InputLimits,
-			Cost: cost, ContextWindow: cw, MaxTokens: mt,
+			Cost: cost, ContextWindow: cw, MaxTokens: mt, Rank: d.Rank, Label: d.Label,
 		}
 	}
 
