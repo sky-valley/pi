@@ -9,7 +9,7 @@ import (
 
 // retryClassifyCaptureFile is written by testdata/retry-classify/capture.mts,
 // which runs upstream's own packages/ai/src/utils/retry.ts under node.
-const retryClassifyCaptureFile = "testdata/retry-classify/classify-84975815b.json"
+const retryClassifyCaptureFile = "testdata/retry-classify/classify-1a6ac0bd5.json"
 
 type capturedPattern struct {
 	Source string `json:"source"`

@@ -280,6 +280,12 @@ type OAuthAuth struct {
 	// when unset). Latent: the interactive login UI is unported.
 	LoginLabel string
 
+	// SignedInLabel is the text shown after a successful sign-in, e.g.
+	// "Google AI Ultra plan connected" (pi e456b5e5d; optional, "" when unset,
+	// which reads as "Logged in to <provider>"). Latent: the interactive login
+	// UI is unported.
+	SignedInLabel string
+
 	// Login runs the interactive OAuth flow. Out of scope for the port
 	// (OAuth-acquisition exclusion); present for structural parity. ctx cancels
 	// the flow (pi ProviderAuthInteraction.signal, fed6009c). options is the

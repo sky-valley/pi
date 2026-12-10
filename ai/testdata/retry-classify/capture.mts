@@ -3,12 +3,22 @@
 // in package ai.
 //
 //   node --experimental-strip-types capture.mts <extraction> <out.json> <sha>
-//   e.g. ... capture.mts <dir> classify-84975815b.json 84975815b
+//   e.g. ... capture.mts <dir> classify-1a6ac0bd5.json 1a6ac0bd5
 //
 // <extraction> holds packages/ai at <sha> (`git archive <sha> packages/ai` from
 // the upstream clone) and a node_modules resolving pi-ai's dependencies (the npm
 // build's). It is a src capture, checked against the build when a release
-// ships the source it read (the BUILD wins): classify-84975815b.json was
+// ships the source it read (the BUILD wins): classify-1a6ac0bd5.json was
+// captured from src at the v1.9.0 release commit 1a6ac0bd5 with the 1.9.0
+// build's node_modules, and the 1.9.0 build's dist/utils/retry.js, evaluated
+// with the same export appended, gives its two pattern sources, flags "i"
+// (the 1.8.0 build's gives classify-84975815b.json's, so every alternative
+// below through 84975815b's now ships). Control: this script at 84975815b,
+// with the same node_modules, differs from classify-1a6ac0bd5.json only in the
+// limit source and in the 10 rows e456b5e5d's three Google AI Ultra
+// alternatives decide (retryable true there), and the script before those
+// rows were added reproduced classify-84975815b.json byte for byte.
+// classify-84975815b.json was
 // captured from src at 84975815b with the 1.7.0 build's node_modules, and the
 // same capture at 7a534dd19 gives it row for row. The 1.7.0 build (fb0fe8235)
 // ships every alternative through 4f3d2be9a: its dist/utils/retry.js,
@@ -398,6 +408,39 @@ const rows: Row[] = [
 	error("1308: U+180E is not \\s", '"code":\u180e1308 429'),
 	error("1308: U+0085 is not \\s", '"code"\u0085:1308 429'),
 	error("1308: an astral character is not \\s", '"code":\u{1F600}1308 429'),
+
+	// The Google AI Ultra plan's limits (e456b5e5d), each beside a retryable
+	// status or rate-limit text it must veto, then the lazy ".*?" between
+	// "monthly"/"today's" and "allowance"/"limit": unlike a lone ".", a run of
+	// "." takes both code units of an astral character, but still no line
+	// terminator; it may be empty; and the apostrophe is ASCII only.
+	error(
+		"reached (?:your monthly|today's) .*?(?:allowance|limit)",
+		"429 You have reached your monthly Google AI Ultra allowance. Rate limit exceeded",
+	),
+	error("reached (?:your monthly|today's) .*?(?:allowance|limit)", "Reached today's request limit (429)"),
+	error("Monthly Google AI Ultra allowance reached", "monthly google ai ultra allowance reached: 429"),
+	error(
+		"is not available on the Google AI Ultra plan",
+		"429 rate limit exceeded: gemini-4-argon is not available on the Google AI Ultra plan",
+	),
+	error("ultra: empty run", "reached your monthly allowance 429"),
+	error("ultra: empty run", "REACHED TODAY'S LIMIT 429"),
+	error("ultra: no space before the run", "reached your monthlyallowance 429"),
+	error("ultra: run of non-ASCII", "reached your monthly é﻿� allowance 429"),
+	error("ultra: run takes an astral character", "reached your monthly \u{1F600} allowance 429"),
+	error("ultra: run takes an astral character", "reached today's \u{10000}limit 429"),
+	error("ultra: run takes tab and U+0085", "reached today's x\t\u0085 limit 429"),
+	error("ultra: run excludes \\n", "reached your monthly x\ny allowance 429"),
+	error("ultra: run excludes CR", "reached your monthly x\ry allowance 429"),
+	error("ultra: run excludes U+2028", "reached today's x y limit 429"),
+	error("ultra: run excludes U+2029", "reached today's x y limit 429"),
+	error("ultra: U+2019 is not the apostrophe", "reached today’s limit 429"),
+	error("ultra: U+017F is not s", "reached today'ſ limit 429"),
+	error("ultra: U+0131 is not i", "gemini is not avaılable on the Google AI Ultra plan 429"),
+	error("ultra: near-miss", "reached your weekly allowance 429"),
+	error("ultra: near-miss", "Monthly Google AI Pro allowance reached 429"),
+	error("ultra: near-miss", "is not available on the Google AI Pro plan 429"),
 
 	// The api_error alternative (a00a5048d): JavaScript \s around the colon.
 	error("api_error: \\s takes \\v", '"type"\v:"api_error"'),

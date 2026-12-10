@@ -58,6 +58,10 @@ type LazyOAuthOptions struct {
 	// (OAuthAuth.LoginLabel; optional, "" when unset).
 	LoginLabel string
 
+	// SignedInLabel is the text shown after a successful sign-in
+	// (OAuthAuth.SignedInLabel; optional, "" when unset).
+	SignedInLabel string
+
 	// Load constructs the implementation; called once on first use.
 	Load func() (*OAuthAuth, error)
 }
@@ -81,6 +85,7 @@ func LazyOAuth(opts LazyOAuthOptions) *OAuthAuth {
 		Name:           opts.Name,
 		IsSubscription: opts.IsSubscription,
 		LoginLabel:     opts.LoginLabel,
+		SignedInLabel:  opts.SignedInLabel,
 		Login: func(ctx context.Context, interaction AuthInteraction, options *LoginOptions) (*Credential, error) {
 			o, err := get()
 			if err != nil {

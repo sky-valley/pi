@@ -26,6 +26,7 @@ const (
 	APIBedrockConverseStream Api = "bedrock-converse-stream"
 	APIGoogleGenerativeAI    Api = "google-generative-ai"
 	APIGoogleVertex          Api = "google-vertex"
+	APIGoogleInteractions    Api = "google-interactions"
 	APIPiMessages            Api = "pi-messages"
 )
 

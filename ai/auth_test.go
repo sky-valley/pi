@@ -525,7 +525,7 @@ func TestLazyOAuthForwardsLoginOptions(t *testing.T) {
 }
 
 // TestLazyOAuthCarriesDescriptorFields locks upstream b0bd0ff9d
-// (IsSubscription) and a01baaae (LoginLabel): LazyOAuth carries the descriptor
+// (IsSubscription), a01baaae (LoginLabel) and e456b5e5d (SignedInLabel): LazyOAuth carries the descriptor
 // fields onto the wrapper itself, readable without loading the implementation,
 // so hosts can label subscription-backed OAuth (the footer's "(sub)") before
 // any auth flow runs — while Login/Refresh/ToAuth still route to the lazily
@@ -547,6 +547,7 @@ func TestLazyOAuthCarriesDescriptorFields(t *testing.T) {
 		Name:           "Test (subscription)",
 		IsSubscription: true,
 		LoginLabel:     "Sign in with Test",
+		SignedInLabel:  "Test plan connected",
 		Load: func() (*OAuthAuth, error) {
 			loads++
 			return impl, nil
@@ -562,6 +563,9 @@ func TestLazyOAuthCarriesDescriptorFields(t *testing.T) {
 	}
 	if wrapper.LoginLabel != "Sign in with Test" {
 		t.Error("LoginLabel was dropped by the wrapper")
+	}
+	if wrapper.SignedInLabel != "Test plan connected" {
+		t.Errorf("SignedInLabel = %q, want the input's label", wrapper.SignedInLabel)
 	}
 	if loads != 0 {
 		t.Fatalf("reading descriptor fields must not load the implementation (loaded %d times)", loads)

@@ -24,7 +24,9 @@ import (
 //     and the code units such a "." can match are exactly the BMP code points:
 //     an astral character is excluded, not counted as two. Go strings cannot
 //     hold a lone surrogate; an invalid UTF-8 byte decodes as one U+FFFD,
-//     which "." matches in both.
+//     which "." matches in both. A run of "." (".*?", the Google AI Ultra
+//     allowance) takes both code units of an astral character, so it is the
+//     run of code points other than a line terminator.
 //   - \S matches one UTF-16 code unit that is not JavaScript whitespace (which
 //     takes in \v and the Unicode space separators), where RE2's matches any
 //     code point but the ASCII \t\n\f\r and space. The only \S here is \S+
@@ -59,6 +61,13 @@ const jsDot = `[^\n\r\x{2028}\x{2029}\x{10000}-\x{10FFFF}]`
 // LineTerminator code points.
 const jsNonSpace = "[^" + jsSpaceMembers + "]"
 
+// jsDotRun is the class a run of "." of a JavaScript RegExp without the "u"
+// flag repeats (".*", and ".*?", which a match test cannot tell from it),
+// where the run sits between ASCII literals. Unlike a lone ".", the run takes
+// both code units of an astral character, so the code points it can match are
+// everything but the line terminators.
+const jsDotRun = `[^\n\r\x{2028}\x{2029}]`
+
 // jsSpace is \s of a JavaScript RegExp: the WhiteSpace and LineTerminator
 // code points, all in the BMP, where RE2's \s is the ASCII \t\n\f\r and space.
 const jsSpace = "[" + jsSpaceMembers + "]"
@@ -81,7 +90,7 @@ func buildProviderErrorPattern(patterns []string) providerErrorPattern {
 
 // translateProviderErrorPattern rewrites one alternative into RE2 syntax with
 // the JavaScript semantics providerErrorPattern describes. It knows literals,
-// ".", "?", "+", non-capturing groups (with "|" inside them), \S+, \s*, a
+// ".", ".*" (lazy or not), "?", "+", non-capturing groups (with "|" inside them), \S+, \s*, a
 // lookbehind or lookahead of one ASCII class, and a leading "^" (the start of
 // the text in both engines without the "m" flag; Bedrock's throttle prefix),
 // and panics on anything else:
@@ -97,6 +106,11 @@ func translateProviderErrorPattern(pattern string) string {
 	for i := 0; i < len(pattern); i++ {
 		switch c := pattern[i]; c {
 		case '.':
+			if strings.HasPrefix(pattern[i+1:], "*") {
+				b.WriteString(jsDotRun + "*")
+				i++ // the "*"; a lazy "?" after it follows as written
+				break
+			}
 			b.WriteString(jsDot)
 		case '\\':
 			switch rest := pattern[i:]; {
@@ -248,6 +262,13 @@ var nonRetryableProviderLimitErrorPattern = buildProviderErrorPattern([]string{
 	// Zhipu/Z.ai (open.bigmodel.cn) error code 1308: the plan's usage limit is
 	// reached, sent as HTTP 429. It resets after hours, not seconds (#11537).
 	`"code"\s*:\s*"?1308(?![0-9])`,
+
+	// Google AI Ultra plan: the monthly allowance shared by all plan models, and a model the plan does not
+	// include (a 429 with a limit of zero). The first is Google's own allowance text; the others are hints
+	// api/google-interactions-errors.ts adds to Google's text, which may read "429 ... rate limit exceeded".
+	"reached (?:your monthly|today's) .*?(?:allowance|limit)",
+	"Monthly Google AI Ultra allowance reached",
+	"is not available on the Google AI Ultra plan",
 })
 
 // retryableProviderErrorPattern matches provider/transport error text that
