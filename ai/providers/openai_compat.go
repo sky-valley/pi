@@ -138,11 +138,6 @@ type openAICompletionsCompat struct {
 	// `!== undefined`. An explicit JSON null therefore rides as `"priority":null`
 	// where a `??` key would have fallen through to its default.
 	HasVLLMPriority bool
-	// SupportsTemperature gates the temperature request field (pi
-	// compat.supportsTemperature, upstream 1174d0a04): sent always, never, or
-	// only when the request's reasoning effort is none. Default: always;
-	// detectCompat never changes it.
-	SupportsTemperature temperatureSupport
 }
 
 // The values of compat.promptCacheKeyMode (pi 0f4d5e960).
@@ -257,7 +252,6 @@ func detectOpenAICompat(model *ai.Model) openAICompletionsCompat {
 		// pi defaults these routing objects to {} (no routing emitted).
 		OpenRouterRouting:    nil,
 		VercelGatewayRouting: vercelGatewayRouting{},
-		SupportsTemperature:  temperatureSupported,
 	}
 }
 
@@ -298,7 +292,6 @@ func getOpenAICompat(model *ai.Model) openAICompletionsCompat {
 	applyCompat(o, "cacheControlFormat", &c.CacheControlFormat)
 	applyCompat(o, "promptCacheKeyMode", &c.PromptCacheKeyMode)
 	applyCompat(o, "vercelGatewayRouting", &c.VercelGatewayRouting)
-	applyCompat(o, "supportsTemperature", &c.SupportsTemperature)
 	// pi: openRouterRouting falls back to {} (an override always replaces). An
 	// explicit {} in model.compat is truthy in JS, so record its presence.
 	c.HasOpenRouterRouting = applyCompat(o, "openRouterRouting", &c.OpenRouterRouting)

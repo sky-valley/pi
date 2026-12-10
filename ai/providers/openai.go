@@ -1098,6 +1098,9 @@ func buildOpenAIParams(model *ai.Model, req ai.TranscriptContext, opts *OpenAIOp
 	if opts.MaxTokens != nil && *opts.MaxTokens > 0 {
 		params[compat.MaxTokensField] = *opts.MaxTokens
 	}
+	if opts.Temperature != nil {
+		params["temperature"] = *opts.Temperature
+	}
 
 	if len(transcriptTools.RequestTools) > 0 {
 		converted, cerr := convertOpenAITools(transcriptTools.RequestTools, compat)
@@ -1145,13 +1148,6 @@ func buildOpenAIParams(model *ai.Model, req ai.TranscriptContext, opts *OpenAIOp
 	thinkingBudget := resolveClampedThinkingBudget(model, opts, params)
 
 	applyReasoningFormat(params, model, compat, opts.ReasoningEffort, thinkingBudget)
-
-	// After reasoning: the effort decides whether GPT-5.1+ and GPT-6 accept
-	// temperature. OpenRouter sends it as reasoning.effort, the other formats as
-	// reasoning_effort (upstream 1174d0a04).
-	if opts.Temperature != nil && compat.SupportsTemperature.sends(sentReasoningEffort(params)) {
-		params["temperature"] = *opts.Temperature
-	}
 
 	// Cap reasoning with a top-level budget field. Independent of thinkingFormat:
 	// the same server can serve zai, qwen or chat-template models. Reasoning and

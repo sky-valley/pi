@@ -119,10 +119,6 @@ type responsesCompat struct {
 	// reasoning.effort, so a change keeps the prompt cache (upstream
 	// 60ac3bcc3). Default: false.
 	SupportsMidConvoEffort bool
-	// SupportsTemperature gates the temperature request field (pi
-	// compat.supportsTemperature, upstream 1174d0a04): sent always, never, or
-	// only when the request's reasoning effort is none. Default: always.
-	SupportsTemperature temperatureSupport
 }
 
 // detectResponsesSessionAffinityFormat is pi's detectSessionAffinityFormat:
@@ -139,7 +135,6 @@ func getResponsesCompat(model *ai.Model) responsesCompat {
 		SupportsLongCacheRetention: true,
 		SupportsToolSearch:         false,
 		SupportsMaxOutputTokens:    true,
-		SupportsTemperature:        temperatureSupported,
 	}
 	// Each key is resolved on its own, as pi's `model.compat?.<key> ?? default`
 	// does — see compatOverrides.
@@ -156,7 +151,6 @@ func getResponsesCompat(model *ai.Model) responsesCompat {
 	applyCompat(o, "supportsExplicitPromptCacheMode", &c.SupportsExplicitPromptCacheMode)
 	applyCompat(o, "supportsMaxOutputTokens", &c.SupportsMaxOutputTokens)
 	applyCompat(o, "supportsMidConvoEffort", &c.SupportsMidConvoEffort)
-	applyCompat(o, "supportsTemperature", &c.SupportsTemperature)
 	return c
 }
 
@@ -1113,6 +1107,9 @@ func buildResponsesParams(model *ai.Model, req ai.TranscriptContext, opts *OpenA
 		}
 		params["max_output_tokens"] = mo
 	}
+	if opts.Temperature != nil && !omitUnsupported {
+		params["temperature"] = *opts.Temperature
+	}
 	if opts.ServiceTier != "" {
 		params["service_tier"] = opts.ServiceTier
 	}
@@ -1164,19 +1161,6 @@ func buildResponsesParams(model *ai.Model, req ai.TranscriptContext, opts *OpenA
 		// store:false multi-turn replay keeps the reasoning items (pi 5220aba6).
 		if model.Provider == "xai" {
 			params["include"] = []any{"reasoning.encrypted_content"}
-		}
-	}
-
-	// After reasoning: the effort decides whether GPT-5.1+ and GPT-6 accept
-	// temperature. A configuration_update item, when sent, sets the effort of
-	// this reply (upstream 1174d0a04).
-	if opts.Temperature != nil && !omitUnsupported {
-		effort := updateEffort
-		if effort == "" {
-			effort = sentReasoningEffort(params)
-		}
-		if compat.SupportsTemperature.sends(effort) {
-			params["temperature"] = *opts.Temperature
 		}
 	}
 

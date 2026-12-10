@@ -305,12 +305,6 @@ Both sides read the same file, so neither can quietly diverge on inputs.
 | `groq-tools-non-strict` | dist | Groq (catalog `groq/openai/gpt-oss-120b`) gets non-strict tools: no `strict` field, an optional property stays out of `required` (upstream `4240517b5`, in 1.8.0) |
 | `deepseek-flash-midconvo-system` | dist | DeepSeek Flash (catalog `deepseek/deepseek-flash`) keeps a mid-conversation system message in place (upstream `f9570df6c`, in 1.8.0) |
 | `deepseek-v4-pro-midconvo-system` | dist | DeepSeek V4 Pro (catalog `deepseek/deepseek-v4-pro`) no longer does: the update folds into the leading system message |
-| `temperature-effort-none-copilot-off` | src | Responses, GitHub Copilot with thinking off and supportsTemperature "effort-none": no effort is sent, so temperature is omitted (upstream 1174d0a04, after npm 1.8.0) |
-| `temperature-effort-none-midconvo-high` | src | Responses, a mid-conversation configuration_update to high under "effort-none": that reply's effort decides, temperature omitted (upstream 1174d0a04, after npm 1.8.0) |
-| `temperature-effort-none-midconvo-none` | src | Responses, a mid-conversation configuration_update whose effort maps to none under "effort-none": temperature sent (upstream 1174d0a04, after npm 1.8.0) |
-| `temperature-effort-none-completions-off` | src | Completions, thinkingLevelMap off -> "none" under "effort-none": reasoning_effort none is sent, so temperature is too (upstream 1174d0a04, after npm 1.8.0) |
-| `temperature-false-sampling-params` | src | Completions, supportsTemperature false omits options.temperature, but samplingParams.temperature still overrides last (upstream 1174d0a04, after npm 1.8.0) |
-| `temperature-effort-none-openrouter-off` | src | OpenRouter completions with thinking off under "effort-none": reasoning.effort none is sent, so temperature is too (upstream 1174d0a04, after npm 1.8.0) |
 
 The `backend` column above is a snapshot. Scenarios flip `src` -> `dist` as releases
 ship the surface they cover, so re-read `scenarios/*.json` rather than this table when
