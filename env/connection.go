@@ -468,20 +468,32 @@ func (c *Connection) Close() {
 // closeTransport closes transport without waiting for it, keeping its end
 // for Close until it is gone.
 func (c *Connection) closeTransport(transport Transport) {
-	gone := make(chan struct{})
 	c.mu.Lock()
+	gone := c.closingLocked()
+	c.mu.Unlock()
+	go c.closeAs(transport, gone)
+}
+
+// closingLocked counts one more transport as closing for Close and returns
+// the channel closeAs closes once it is gone. c.mu is held: a caller that
+// lets go of the session under the same lock leaves no window in which Close
+// sees neither the session nor its closing transport.
+func (c *Connection) closingLocked() chan struct{} {
+	gone := make(chan struct{})
 	if c.closing == nil {
 		c.closing = map[chan struct{}]struct{}{}
 	}
 	c.closing[gone] = struct{}{}
+	return gone
+}
+
+// closeAs closes transport, then marks gone, which closingLocked returned.
+func (c *Connection) closeAs(transport Transport, gone chan struct{}) {
+	_ = transport.Close()
+	c.mu.Lock()
+	delete(c.closing, gone)
 	c.mu.Unlock()
-	go func() {
-		_ = transport.Close()
-		c.mu.Lock()
-		delete(c.closing, gone)
-		c.mu.Unlock()
-		close(gone)
-	}()
+	close(gone)
 }
 
 // Kill kills one exec without aborting it.
@@ -666,6 +678,10 @@ func (c *Connection) open(token string, events *TransportEvents, ready <-chan st
 // beforeReady is a test hook run just before a started session is marked
 // ready; nil outside tests.
 var beforeReady func(*session)
+
+// beforeTransportClose is a test hook run in teardown between letting go of
+// the connection and closing the session's transport; nil outside tests.
+var beforeTransportClose func(*session)
 
 // beforeHello is a test hook run just before the start waits for the hello's
 // answer; nil outside tests.
@@ -965,12 +981,22 @@ func (c *Connection) teardown(s *session, err error) {
 	pending := s.pending
 	s.pending = map[uint32]*call{}
 	transport := s.transport
+	// The transport counts as closing before the lock is let go, as pi's
+	// #teardown adds to #closing synchronously: a Close on another goroutine
+	// that no longer finds the session waits for it.
+	var gone chan struct{}
+	if transport != nil {
+		gone = c.closingLocked()
+	}
 	c.mu.Unlock()
 	// Closing the transport ends a write in progress; the frames still
 	// queued are not written.
 	s.writes.clear()
+	if beforeTransportClose != nil {
+		beforeTransportClose(s)
+	}
 	if transport != nil {
-		c.closeTransport(transport)
+		go c.closeAs(transport, gone)
 	}
 	for _, call := range pending {
 		call.finish(Reply{}, err)

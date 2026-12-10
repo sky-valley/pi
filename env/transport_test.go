@@ -427,3 +427,32 @@ func TestCorruptFrameWhileTheTransportOpensClosesIt(t *testing.T) {
 	}
 	waitFor(t, 5*time.Second, "the transport to be closed", transport.closed.Load)
 }
+
+// TestCloseWaitsForATransportAnotherTeardownIsClosing: a session torn down on
+// another goroutine (here its stream ended) has its transport counted as
+// closing before teardown lets go of the connection, so a Close that comes in
+// between waits for it as pi's close() awaits #closing, which #teardown fills
+// synchronously.
+func TestCloseWaitsForATransportAnotherTeardownIsClosing(t *testing.T) {
+	connection, transport := helloConnection(t, nil)
+	tornDown := make(chan struct{})
+	closed := make(chan struct{})
+	beforeTransportClose = func(*session) {
+		close(tornDown)
+		// Hold the transport's close until Close returned; a Close that
+		// waits for it returns only after, so the hold ends on its own.
+		select {
+		case <-closed:
+		case <-time.After(100 * time.Millisecond):
+		}
+	}
+	t.Cleanup(func() { beforeTransportClose = nil })
+	go transport.events.End(errors.New("the relay went away"))
+	<-tornDown
+	connection.Close()
+	gone := transport.closed.Load()
+	close(closed)
+	if !gone {
+		t.Fatal("Close returned before the transport another teardown was closing was gone")
+	}
+}
