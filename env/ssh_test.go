@@ -393,7 +393,14 @@ func TestSSHBootstrap(t *testing.T) {
 	})
 
 	t.Run("runs over the application's master connection (ControlPath), needing no credentials of its own", func(t *testing.T) {
-		controlPath := filepath.Join(f.root, "m.sock")
+		// ssh binds `<path>.<16 random characters>` first; under a deep
+		// TMPDIR (macOS's) that passes the 104-byte socket path limit and the
+		// master never listens, so the socket gets a short directory of its
+		// own.
+		socketDir, err := os.MkdirTemp("/tmp", "pi-env-")
+		mustDo(t, err)
+		defer os.RemoveAll(socketDir)
+		controlPath := filepath.Join(socketDir, "m.sock")
 		masterTarget := f.target
 		masterTarget.ControlPath = controlPath
 		args, err := SSHArguments(masterTarget)
@@ -409,7 +416,8 @@ func TestSSHBootstrap(t *testing.T) {
 			_ = master.Process.Kill()
 			<-exited
 		}()
-		waitFor(t, 4*time.Second, "the master connection", func() bool {
+		// The socket must exist: a master that never listens fails here.
+		waitFor(t, 4*time.Second, "the master connection's socket", func() bool {
 			_, err := os.Stat(controlPath)
 			return err == nil
 		})
