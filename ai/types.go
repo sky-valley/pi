@@ -1435,6 +1435,8 @@ type Model struct {
 	Headers                       ProviderHeaders                       `json:"headers,omitempty"`
 	// Rank places the model among similar matches in model lists and fuzzy
 	// model lookups. Lower sorts first; unset is 0 (pi `rank ?? 0`).
+	// One scale across all providers: lookups compare it between models of
+	// different providers.
 	// Providers set it to demote secondary entries, such as llama.cpp's
 	// cached copy of a preset's model file.
 	Rank int `json:"rank,omitempty"`
