@@ -1,5 +1,5 @@
 {
-	"version": "1.8.0",
+	"version": "1.9.0",
 	"rows": [
 		{
 			"api": "anthropic-messages",
@@ -49,6 +49,13 @@
 			"model": "gemini-3-flash-preview",
 			"dispatch": "Provider google-vertex has no API implementation for \"google-vertex\"",
 			"unregistered": "No API provider registered for api: google-vertex"
+		},
+		{
+			"api": "google-interactions",
+			"provider": "google-ai-ultra",
+			"model": "gemini-3.5-flash-lite",
+			"dispatch": "No API provider registered for api: google-interactions",
+			"unregistered": "No API provider registered for api: google-interactions"
 		},
 		{
 			"api": "mistral-conversations",

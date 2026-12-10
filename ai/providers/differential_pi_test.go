@@ -772,24 +772,26 @@ func TestDiffQwenReasoningEffort(t *testing.T) {
 //     which did not exist in the 0.83.0 catalog; the shape is unchanged
 //     (`{"minimal":null,"low":"low","medium":"medium","high":null,
 //     "xhigh":"xhigh","max":null}`), only the id it hangs on.
-//   - kimi-k2.5 / kimi-k2.6: supportsReasoningEffort:false, so no
+//   - kimi-k2.6 / kimi-k2.7-code: supportsReasoningEffort:false, so no
 //     reasoning_effort is emitted at all — these are exactly the models
 //     4c1a0b92 was written to exclude. enable_thinking is still set, because
 //     pi assigns it before the supportsReasoningEffort guard. (deepseek-v3.2
 //     held this row until the 1.6.0 catalog: 139707002's skipDeprecated
-//     retired it from both plans.)
+//     retired it from both plans. The 1.9.0 catalog retired glm-5 and
+//     kimi-k2.5 from both plans; glm-5.3 and kimi-k2.7-code, the same
+//     shapes, took their rows.)
 func TestQwenTokenPlanReasoningEffortLive(t *testing.T) {
 	cases := []struct {
 		id            string
 		wantEffort    string // "" means reasoning_effort must be absent
 		wantSupported bool
 	}{
-		{"glm-5", "high", true},
+		{"glm-5.3", "high", true},
 		{"glm-5.1", "high", true},
 		{"glm-5.2", "high", true},
 		{"qwen3.8-max", "high", true},
-		{"kimi-k2.5", "", false},
 		{"kimi-k2.6", "", false},
+		{"kimi-k2.7-code", "", false},
 	}
 	for _, provider := range []string{"qwen-token-plan", "qwen-token-plan-cn"} {
 		for _, tt := range cases {

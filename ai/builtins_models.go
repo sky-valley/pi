@@ -5,6 +5,9 @@ import (
 	"sort"
 )
 
+// googleAIUltraProvider is the catalog provider BuiltinModels passes over.
+const googleAIUltraProvider = "google-ai-ultra"
+
 // BuiltinModels constructs a Models collection from the embedded catalog,
 // wiring each provider's models, ProviderAuth, and built-in api
 // implementations into the runtime Provider/Models object-model (pi
@@ -20,6 +23,9 @@ import (
 //
 // The pre-existing global free functions (Stream/GetModel/GetEnvApiKey, …)
 // remain the compat surface — pi's "@earendil-works/pi-ai/compat".
+//
+// Every catalog provider but google-ai-ultra is registered, as pi's
+// builtinProviders() leaves that one out.
 func BuiltinModels(options *CreateModelsOptions) MutableModels {
 	LoadBuiltinModels()
 	m := CreateModels(options)
@@ -28,6 +34,13 @@ func BuiltinModels(options *CreateModelsOptions) MutableModels {
 	sort.Strings(providerIDs) // deterministic collection order
 
 	for _, providerID := range providerIDs {
+		if providerID == googleAIUltraProvider {
+			// pi's builtinProviders() leaves it out: googleAiUltraProvider
+			// needs the app's own Google client (upstream e456b5e5d, queued
+			// with its google-interactions adapter). The compat catalog
+			// (GetProviders/GetModels) still lists it, as pi's MODELS does.
+			continue
+		}
 		models := GetModels(providerID)
 		if len(models) == 0 {
 			// A catalog key with no chat models serves only non-chat models:

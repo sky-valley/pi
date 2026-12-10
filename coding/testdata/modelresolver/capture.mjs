@@ -2,10 +2,11 @@
 // coding/resolve_reference_test.go.
 //
 //   node capture.mjs <pi npm dir> <out.json>
-//   e.g. node capture.mjs <npm>/1.3.0 modelresolver-1.3.0.json
+//   e.g. node capture.mjs <npm>/1.9.0 modelresolver-1.9.0.json
 //
-// From the published build (pi-coding-agent 1.3.0, the first that ships
-// upstream d7f7e0dfe) it records:
+// From the published build (pi-coding-agent 1.3.0 was the first that ships
+// upstream d7f7e0dfe; 1.9.0 the first that ships 93b64ba7f's model ranks,
+// whose llama.cpp entries and cases this script carries since) it records:
 //   - references: resolveModelReference over model-resolver.test.ts's
 //     reference catalog and cases (plus edge cases: targets of not-found
 //     results, trimming, empty suffixes), each run over the catalog in order
@@ -62,6 +63,11 @@ const referenceCatalog = [
 	model("gw-b", "claude-opus-4-8"),
 	model("gw-b", "gw-b/free"),
 	model("gw-b", "zz:free"),
+	// llama.cpp's entries for one preset: the preset, its model file from the
+	// cache, and its draft (upstream 93b64ba7f, first shipped in 1.9.0).
+	model("llama.cpp", "qwen3.8-27b"),
+	model("llama.cpp", "unsloth/Qwen3.8-27B-GGUF:Q4_K_M", { rank: 2 }),
+	model("llama.cpp", "z-lab/Qwen3.8-27B-DFlash2-GGUF:Q4_K_M", { rank: 3 }),
 ];
 
 const referenceCases = [
@@ -104,6 +110,9 @@ const referenceCases = [
 	{ name: "explicit provider accepts its own prefix", text: "GW-B/shared", provider: "gw-b" },
 	{ name: "explicit provider allows fuzzy matches", text: "4o", provider: "openai" },
 	{ name: "explicit provider never leaves the provider", text: "gpt-4o", provider: "gw-a" },
+	// 93b64ba7f: reverse id order alone would pick the draft (z-lab/...).
+	{ name: "fuzzy matches prefer the lowest rank", text: "qwen3.8" },
+	{ name: "rank orders fuzzy matches inside an explicit provider", text: "llama.cpp/27b" },
 	// Edge cases.
 	{ name: "not-found target under a provider prefix", text: "anthropic/ghost" },
 	{ name: "not-found target keeps a thinking suffix apart", text: "anthropic/ghost:high" },

@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"os"
 	"reflect"
+	"slices"
 	"testing"
 )
 
@@ -36,9 +37,9 @@ var builtinAuthDebt = map[string]string{
 
 // TestBuiltinAPIKeyAuthNamesMatchPi: each built-in provider's api-key auth
 // carries pi's display name, and its login asks pi's prompts
-// (testdata/builtin-auth, capture.mjs against npm 1.3.0).
+// (testdata/builtin-auth, capture.mjs against npm 1.9.0).
 func TestBuiltinAPIKeyAuthNamesMatchPi(t *testing.T) {
-	data, err := os.ReadFile("testdata/builtin-auth/builtin-auth-1.8.0.json")
+	data, err := os.ReadFile("testdata/builtin-auth/builtin-auth-1.9.0.json")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -92,5 +93,43 @@ func TestBuiltinAPIKeyAuthNamesMatchPi(t *testing.T) {
 		case !debt && len(diffs) > 0:
 			t.Errorf("%s: %v", want.ID, diffs)
 		}
+	}
+}
+
+// TestBuiltinModelsProvidersMatchPi: BuiltinModels registers the providers
+// pi's builtinModels() does (testdata/builtin-auth lists them). That is not
+// every catalog provider: pi's builtinProviders() leaves google-ai-ultra out
+// (upstream e456b5e5d), since googleAiUltraProvider needs the app's own
+// Google client, while compat's GetProviders and GetModels still list it.
+func TestBuiltinModelsProvidersMatchPi(t *testing.T) {
+	data, err := os.ReadFile("testdata/builtin-auth/builtin-auth-1.9.0.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var capture struct {
+		Providers []struct {
+			ID string `json:"id"`
+		} `json:"providers"`
+	}
+	if err := json.Unmarshal(data, &capture); err != nil {
+		t.Fatal(err)
+	}
+	var want []string
+	for _, p := range capture.Providers {
+		// Classifier-only: BuiltinModels passes over it (Scope queue row 3).
+		if p.ID != "typesafe" {
+			want = append(want, p.ID)
+		}
+	}
+	var got []string
+	for _, p := range BuiltinModels(nil).GetProviders() {
+		got = append(got, p.ID())
+	}
+	slices.Sort(want)
+	if !slices.Equal(got, want) {
+		t.Errorf("BuiltinModels providers:\n got %q\n  pi %q", got, want)
+	}
+	if !slices.Contains(GetProviders(), "google-ai-ultra") || len(GetModels("google-ai-ultra")) == 0 {
+		t.Error("compat GetProviders/GetModels must still list google-ai-ultra, as pi's compat MODELS does")
 	}
 }
