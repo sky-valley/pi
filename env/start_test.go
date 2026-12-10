@@ -7,10 +7,12 @@ import (
 	"errors"
 	"os"
 	"os/exec"
+	"os/signal"
 	"path/filepath"
 	"strconv"
 	"strings"
 	"sync"
+	"syscall"
 	"testing"
 	"time"
 
@@ -43,6 +45,9 @@ const scriptedDaemonArg = "pi-env-scripted-daemon"
 //     daemon starts).
 //   - never, silent: a daemon that never gets ready, and one that answers
 //     its hello and nothing else (remote_abort_test.go).
+//   - slowstop <started> <exited>: never says hello; creates the file
+//     started, and when stopped (SIGTERM) creates exited 300 ms later and
+//     exits (connection_test.go).
 func runScriptedDaemon(args []string) int {
 	switch args[0] {
 	case "stderr":
@@ -80,6 +85,16 @@ func runScriptedDaemon(args []string) int {
 			return 98
 		}
 		return 5
+	case "slowstop":
+		terminated := make(chan os.Signal, 1)
+		signal.Notify(terminated, syscall.SIGTERM)
+		if os.WriteFile(args[1], nil, 0o644) != nil {
+			return 98
+		}
+		<-terminated
+		time.Sleep(300 * time.Millisecond)
+		_ = os.WriteFile(args[2], nil, 0o644)
+		return 0
 	case "sleep":
 		ms, _ := strconv.Atoi(args[1])
 		time.Sleep(time.Duration(ms) * time.Millisecond)

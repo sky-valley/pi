@@ -567,3 +567,61 @@ func TestFailsRequestsLikeUpstreamWhenTheConnectionIsLost(t *testing.T) {
 		})
 	}
 }
+
+// Upstream's test/connection.test.ts "Connection close" (d1e8cced2): Close
+// returns once the daemon's process exited, and once a start in progress
+// stopped through its context.
+func TestCloseReturnsOnceTheDaemonsProcessExited(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("a terminated Windows process cannot take a moment to exit")
+	}
+	directory := tempDir(t, "pi-env-close-")
+	started, exited := filepath.Join(directory, "started"), filepath.Join(directory, "exited")
+	// A daemon that never says hello and takes a moment to exit when stopped.
+	connection := scripted(t, nil, "slowstop", started, exited)
+	starting := make(chan error, 1)
+	go func() {
+		_, err := connection.Info(background())
+		starting <- err
+	}()
+	waitFor(t, 5*time.Second, "the daemon to start", func() bool {
+		_, err := os.Stat(started)
+		return err == nil
+	})
+	connection.Close()
+	if _, err := os.Stat(exited); err != nil {
+		t.Fatal("Close returned before the daemon's process exited")
+	}
+	var remote *RemoteError
+	if err := <-starting; !errors.As(err, &remote) {
+		t.Fatalf("the start failed with %#v, want a RemoteError", err)
+	}
+}
+
+func TestCloseStopsAStartInProgressThroughItsContextAndWaitsForIt(t *testing.T) {
+	var stopped atomic.Bool
+	connection := NewConnection(ConnectionOptions{CommandFunc: func(ctx context.Context) ([]string, error) {
+		<-ctx.Done()
+		time.Sleep(50 * time.Millisecond)
+		stopped.Store(true)
+		return nil, errors.New("stopped")
+	}})
+	starting := make(chan error, 1)
+	go func() {
+		_, err := connection.Info(background())
+		starting <- err
+	}()
+	// The start is under way once the connection has it.
+	waitFor(t, 5*time.Second, "the start", func() bool {
+		connection.mu.Lock()
+		defer connection.mu.Unlock()
+		return connection.ready != nil
+	})
+	connection.Close()
+	if !stopped.Load() {
+		t.Fatal("Close returned before the start in progress stopped")
+	}
+	if err := <-starting; err == nil || err.Error() != "Connection closed" {
+		t.Fatalf("%v, want Connection closed", err)
+	}
+}

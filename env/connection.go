@@ -162,14 +162,15 @@ type ConnectionOptions struct {
 	// CommandFunc, when set, computes the command at each start instead
 	// (detecting and deploying first, for example); its failure fails that
 	// start, and the next request tries again. Its context ends when the
-	// connection is closed.
+	// connection is closed: what it runs then stops, and it returns once
+	// that is gone.
 	CommandFunc func(ctx context.Context) ([]string, error)
 	// Transport, when set, opens the byte stream to a daemon serving token
 	// (a relayed channel, say) instead of starting a command; events may
 	// begin before it returns. Its error fails that start, and the next
 	// request tries again: a *RemoteError stands, any other error is a lost
 	// spawn_error with its message. Its context ends when the connection is
-	// closed.
+	// closed, as for CommandFunc.
 	Transport func(ctx context.Context, token string, events *TransportEvents) (Transport, error)
 	// OnLog receives the daemon's and the transport's diagnostic output, in
 	// order and one call at a time, on a goroutine of the connection's own;
@@ -185,7 +186,8 @@ type Transport interface {
 	Write(p []byte) (int, error)
 	// Close ends the stream; the daemon then kills everything it started
 	// for it, as on stdin EOF. It must end a Write in progress, and it may be
-	// called from within a TransportEvents method.
+	// called from within a TransportEvents method. It returns once the stream
+	// is gone (a daemon's process exited, say): Connection.Close waits for it.
 	Close() error
 }
 
@@ -285,6 +287,9 @@ type Connection struct {
 	sessions int
 	nextID   uint32
 	closed   bool
+	// closing has a channel for each transport being closed, closed once
+	// its Close returned: the stream is gone.
+	closing map[chan struct{}]struct{}
 }
 
 // NewConnection returns a connection that starts nothing until its first
@@ -432,16 +437,51 @@ func requestJSON(op string, fields any) ([]byte, error) {
 	return out, nil
 }
 
-// Close stops the daemon; it kills everything it started.
+// Close stops the daemon; it kills everything it started. It returns once a
+// start in progress stopped (the context of CommandFunc and Transport ends)
+// and every transport the connection opened is gone, as far as its Close
+// tells.
 func (c *Connection) Close() {
 	c.mu.Lock()
 	c.closed = true
-	s := c.session
+	s, st := c.session, c.ready
 	c.mu.Unlock()
 	c.stopLife()
 	if s != nil {
 		c.teardown(s, closedError())
 	}
+	if st != nil {
+		<-st.done
+	}
+	// No transport opens once the start ended: the rest are being closed.
+	c.mu.Lock()
+	closing := make([]chan struct{}, 0, len(c.closing))
+	for gone := range c.closing {
+		closing = append(closing, gone)
+	}
+	c.mu.Unlock()
+	for _, gone := range closing {
+		<-gone
+	}
+}
+
+// closeTransport closes transport without waiting for it, keeping its end
+// for Close until it is gone.
+func (c *Connection) closeTransport(transport Transport) {
+	gone := make(chan struct{})
+	c.mu.Lock()
+	if c.closing == nil {
+		c.closing = map[chan struct{}]struct{}{}
+	}
+	c.closing[gone] = struct{}{}
+	c.mu.Unlock()
+	go func() {
+		_ = transport.Close()
+		c.mu.Lock()
+		delete(c.closing, gone)
+		c.mu.Unlock()
+		close(gone)
+	}()
 }
 
 // Kill kills one exec without aborting it.
@@ -551,12 +591,12 @@ func (c *Connection) startSession() (RemoteInfo, *session, error) {
 	}
 	c.mu.Unlock()
 	if closed {
-		_ = transport.Close()
+		c.closeTransport(transport)
 		return RemoteInfo{}, nil, closedError()
 	}
 	if !live {
 		// Torn down by what it sent while it opened (a corrupt frame).
-		_ = transport.Close()
+		c.closeTransport(transport)
 	}
 	go c.ping(s)
 
@@ -818,13 +858,15 @@ func startCommand(command []string, token string, events *TransportEvents, ready
 
 func (t *commandTransport) Write(p []byte) (int, error) { return t.stdin.Write(p) }
 
-// Close closes stdin and kills the process, as Node's child.kill().
+// Close closes stdin and kills the process, as Node's child.kill(), and
+// returns once it exited.
 func (t *commandTransport) Close() error {
 	t.stop.Do(func() {
 		close(t.stopped)
 		_ = t.stdin.Close()
 		killProcess(t.process)
 	})
+	<-t.exited
 	return nil
 }
 
@@ -928,7 +970,7 @@ func (c *Connection) teardown(s *session, err error) {
 	// queued are not written.
 	s.writes.clear()
 	if transport != nil {
-		_ = transport.Close()
+		c.closeTransport(transport)
 	}
 	for _, call := range pending {
 		call.finish(Reply{}, err)

@@ -2,6 +2,7 @@ package env
 
 import (
 	"bytes"
+	"context"
 	"crypto/sha256"
 	"encoding/hex"
 	"errors"
@@ -608,6 +609,96 @@ func TestRunDaemonTimesOut(t *testing.T) {
 	}
 	if elapsed := time.Since(started); elapsed > 3*time.Second {
 		t.Fatalf("took %v", elapsed)
+	}
+}
+
+// slowSSH is an ssh that writes stderr, never answers and takes a moment to
+// exit when stopped: it creates ready once it runs, and exited just before it
+// exits.
+func slowSSH(t *testing.T, stderr string) (target SSHTarget, ready, exited string) {
+	t.Helper()
+	if runtime.GOOS == "windows" {
+		t.Skip("needs a POSIX shell")
+	}
+	dir := tempDir(t, "pi-env-ssh-stop-")
+	ready, exited = filepath.Join(dir, "ready"), filepath.Join(dir, "exited")
+	script := "#!/bin/sh\n" +
+		"trap 'sleep 0.3; touch " + quotePosix(exited) + "; kill $!; exit 143' TERM\n" +
+		"printf %s " + quotePosix(stderr) + " >&2\n" +
+		"sleep 30 &\n" +
+		"touch " + quotePosix(ready) + "\n" +
+		"wait\n"
+	program := filepath.Join(dir, "ssh")
+	mustDo(t, os.WriteFile(program, []byte(script), 0o755))
+	return SSHTarget{Host: "example.invalid", SSH: program, HostKeyAlias: "pi-env-stop", KnownHostsFile: filepath.Join(dir, "known_hosts")}, ready, exited
+}
+
+func exists(path string) bool {
+	_, err := os.Stat(path)
+	return err == nil
+}
+
+// Upstream's ssh.test.ts "closing an SSH connection while it starts"
+// (d1e8cced2).
+func TestClosingAnSSHConnectionWhileItStartsStopsTheDetectionsSSHAndReturnsOnceItExited(t *testing.T) {
+	target, ready, exited := slowSSH(t, "")
+	connection, _ := SSHConnection(SSHConnectOptions{SSHTarget: target})
+	starting := make(chan error, 1)
+	go func() {
+		_, err := connection.Info(background())
+		starting <- err
+	}()
+	waitFor(t, 5*time.Second, "ssh to run", func() bool { return exists(ready) })
+	connection.Close()
+	if !exists(exited) {
+		t.Fatal("Close returned before the detection's ssh exited")
+	}
+	if err := <-starting; err == nil || err.Error() != "Connection closed" {
+		t.Fatalf("%v, want Connection closed", err)
+	}
+}
+
+// An ssh its context stopped fails once it exited, with what it had said,
+// as upstream's runSsh rejects for an aborted signal (d1e8cced2).
+func TestRunDaemonStoppedByItsContextFailsOnceSSHExited(t *testing.T) {
+	target, ready, exited := slowSSH(t, "connecting\n")
+	ctx, cancel := context.WithCancel(background())
+	defer cancel()
+	go func() {
+		for !exists(ready) {
+			time.Sleep(10 * time.Millisecond)
+		}
+		cancel()
+	}()
+	linux := RemotePlatform{Platform: "linux"}
+	_, err := RunDaemon(ctx, SSHConnectOptions{SSHTarget: target}, linux, "/pi-env", nil, nil)
+	var sshErr *SSHError
+	if !errors.As(err, &sshErr) || sshErr.Message != "ssh example.invalid was stopped" || sshErr.ExitCode != nil || sshErr.Stderr != "connecting\n" {
+		t.Fatalf("%#v", err)
+	}
+	if !errors.Is(err, context.Canceled) {
+		t.Fatalf("%v does not wrap context.Canceled", err)
+	}
+	if !exists(exited) {
+		t.Fatal("RunDaemon returned before ssh exited")
+	}
+	// Stopped already: ssh does not run, and it said nothing.
+	_, err = RunDaemon(ctx, SSHConnectOptions{SSHTarget: target}, linux, "/pi-env", nil, nil)
+	if !errors.As(err, &sshErr) || sshErr.Message != "ssh example.invalid was stopped" || sshErr.Stderr != "" {
+		t.Fatalf("%#v", err)
+	}
+}
+
+// A timed-out ssh fails once it exited (upstream d1e8cced2's fix).
+func TestRunDaemonTimingOutFailsOnceSSHExited(t *testing.T) {
+	target, _, exited := slowSSH(t, "slow\n")
+	_, err := RunDaemon(background(), SSHConnectOptions{SSHTarget: target}, RemotePlatform{Platform: "linux"}, "/pi-env", nil, &RunDaemonOptions{Timeout: 200 * time.Millisecond})
+	var sshErr *SSHError
+	if !errors.As(err, &sshErr) || sshErr.Message != "ssh example.invalid did not finish within 0.2 s: slow" || sshErr.Stderr != "slow\n" {
+		t.Fatalf("%#v", err)
+	}
+	if !exists(exited) {
+		t.Fatal("RunDaemon returned before ssh exited")
 	}
 }
 

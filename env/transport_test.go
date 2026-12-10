@@ -232,13 +232,27 @@ func TestConnectionClosesATransportOpenedAfterItClosed(t *testing.T) {
 	case err := <-started:
 		t.Fatalf("the start ended without opening the transport: %v", err)
 	}
-	connection.Close()
+	// Close waits for the start in progress, which this transport holds
+	// until it is released.
+	closing := make(chan struct{})
+	go func() {
+		connection.Close()
+		close(closing)
+	}()
+	select {
+	case <-closing:
+		t.Fatal("Close returned while the start was still opening its transport")
+	case <-time.After(100 * time.Millisecond):
+	}
 	close(release)
+	<-closing
+	if !transport.closed.Load() {
+		t.Fatal("Close returned before the transport opened after it was closed")
+	}
 	err := <-started
 	if err == nil || err.Error() != "Connection closed" || IsConnectionLost(err) {
 		t.Fatalf("%v, want Connection closed", err)
 	}
-	waitFor(t, 5*time.Second, "the transport to be closed", transport.closed.Load)
 }
 
 // TestCommandFuncSpawnErrorStands: a spawn_error the command function returns
@@ -352,9 +366,8 @@ func TestStreamEndingBetweenTheHellosAnswerAndReadyFailsTheSessionAtOnce(t *test
 	if s != nil {
 		t.Fatalf("session %d is still live after its stream ended", s.id)
 	}
-	if !h.closed.Load() {
-		t.Fatal("the transport was not closed")
-	}
+	// The teardown closes the transport without waiting for it to be gone.
+	waitFor(t, 5*time.Second, "the transport to be closed", h.closed.Load)
 }
 
 // TestHelloAnsweredBeforeTheStreamEndedWins: a hello answered before the
@@ -412,7 +425,5 @@ func TestCorruptFrameWhileTheTransportOpensClosesIt(t *testing.T) {
 	if !IsConnectionLost(err) || err.Message != "pi-env connection lost" {
 		t.Fatalf("%q (lost %v)", err.Message, IsConnectionLost(err))
 	}
-	if !transport.closed.Load() {
-		t.Fatal("the transport was not closed")
-	}
+	waitFor(t, 5*time.Second, "the transport to be closed", transport.closed.Load)
 }

@@ -102,9 +102,15 @@ type SSHError struct {
 	Message  string
 	ExitCode *int
 	Stderr   string
+	// cause is the context error of an ssh its caller stopped.
+	cause error
 }
 
 func (e *SSHError) Error() string { return e.Message }
+
+// Unwrap is the context error (context.Canceled, say) of an ssh its caller
+// stopped, and nil for any other failure.
+func (e *SSHError) Unwrap() error { return e.cause }
 
 // controlCharacters are the characters no ssh field may hold.
 var controlCharacters = regexp.MustCompile("[\x00-\x1f\x7f]")
@@ -276,8 +282,12 @@ var (
 )
 
 // runSSH runs one remote command over ssh, feeding stdin, and returns its
-// stdout.
+// stdout. Its timeout and the end of ctx stop ssh; it returns only once ssh
+// exited.
 func runSSH(ctx context.Context, target SSHTarget, command string, options sshOptions) (string, error) {
+	if ctx.Err() != nil {
+		return "", stopped(ctx, target, "")
+	}
 	args := options.args
 	if args == nil {
 		var err error
@@ -300,18 +310,24 @@ func runSSH(ctx context.Context, target SSHTarget, command string, options sshOp
 	go func() { done <- cmd.Wait() }()
 	timer := time.NewTimer(timeout)
 	defer timer.Stop()
+	// Why ssh was stopped, told once it exited.
+	var failure func(diagnostics string) error
 	select {
 	case <-done:
 	case <-timer.C:
-		killProcess(cmd.Process)
-		diagnostics := stderr.String()
-		return "", &SSHError{
-			Message: fmt.Sprintf("ssh %s did not finish within %s s: %s", target.Host, jstext.NumberToString(timeout.Seconds()), jstext.Trim(diagnostics)),
-			Stderr:  diagnostics,
+		failure = func(diagnostics string) error {
+			return &SSHError{
+				Message: fmt.Sprintf("ssh %s did not finish within %s s: %s", target.Host, jstext.NumberToString(timeout.Seconds()), jstext.Trim(diagnostics)),
+				Stderr:  diagnostics,
+			}
 		}
 	case <-ctx.Done():
+		failure = func(diagnostics string) error { return stopped(ctx, target, diagnostics) }
+	}
+	if failure != nil {
 		killProcess(cmd.Process)
-		return "", ctx.Err()
+		<-done
+		return "", failure(stderr.String())
 	}
 	output, diagnostics := stdout.String(), stderr.String()
 	code := cmd.ProcessState.ExitCode()
@@ -334,6 +350,11 @@ func runSSH(ctx context.Context, target SSHTarget, command string, options sshOp
 		ExitCode: exitCode,
 		Stderr:   diagnostics,
 	}
+}
+
+// stopped is an ssh to target that ended ctx stopped, with what it had said.
+func stopped(ctx context.Context, target SSHTarget, diagnostics string) *SSHError {
+	return &SSHError{Message: fmt.Sprintf("ssh %s was stopped", target.Host), Stderr: diagnostics, cause: ctx.Err()}
 }
 
 // HostKeyScan is what ScanHostKey received: known-hosts lines and their
@@ -364,7 +385,9 @@ func ScanHostKey(ctx context.Context, target SSHTarget) (HostKeyScan, error) {
 	if err != nil {
 		var sshErr *SSHError
 		var unknown *HostKeyUnknownError
-		if !errors.As(err, &sshErr) && !errors.As(err, &unknown) {
+		// An ssh ctx stopped fails the scan, as before it was an SSHError
+		// (pi's scanHostKey takes no signal).
+		if ctx.Err() != nil || !errors.As(err, &sshErr) && !errors.As(err, &unknown) {
 			return HostKeyScan{}, err
 		}
 	}
@@ -589,7 +612,8 @@ func termuxWarnings(p probe) []string {
 var gitBashSystem = regexp.MustCompile(`^(MINGW|MSYS|CYGWIN)`)
 
 // DetectPlatform finds which system the target runs: uname through the login
-// shell, or PowerShell on Windows.
+// shell, or PowerShell on Windows. Ending ctx stops it; it fails once its ssh
+// exited.
 func DetectPlatform(ctx context.Context, target SSHTarget) (RemotePlatform, error) {
 	output, err := runSSH(ctx, target, posixProbe, sshOptions{})
 	var p probe
@@ -601,7 +625,7 @@ func DetectPlatform(ctx context.Context, target SSHTarget) (RemotePlatform, erro
 		// the probe's quotes wrong.
 		var unknown *HostKeyUnknownError
 		var changed *HostKeyChangedError
-		if errors.As(err, &unknown) || errors.As(err, &changed) || ctx.Err() != nil {
+		if errors.As(err, &unknown) || errors.As(err, &changed) {
 			return RemotePlatform{}, err
 		}
 		if p, err = windowsProbeOf(ctx, target); err != nil {
@@ -694,7 +718,7 @@ func checkDaemon(ctx context.Context, target SSHTarget, remote RemotePlatform, f
 // upload goes to a new temporary file and is renamed into place only once its
 // hash matches. binary is a daemon file to deploy; empty deploys the daemon
 // embedded for remote (PackagedDaemon). It returns the remote path of the
-// daemon.
+// daemon. Ending ctx stops it; it fails once its ssh exited.
 func DeployDaemon(ctx context.Context, target SSHTarget, remote RemotePlatform, binary string) (string, error) {
 	var content []byte
 	if binary == "" {
@@ -847,6 +871,8 @@ type sshState struct {
 func sshConnectionFor(options SSHConnectOptions, state *sshState) *Connection {
 	var connection *Connection
 	connection = NewConnection(ConnectionOptions{
+		// The connection's context stops a detection or deployment under
+		// way when it closes.
 		CommandFunc: func(ctx context.Context) ([]string, error) {
 			state.mu.Lock()
 			remote, verified := state.remote, state.verified
@@ -948,7 +974,9 @@ type RunDaemonOptions struct {
 // connection (through the login shell with LoginShell). It returns its
 // stdout, and fails like the deployment, with its stderr in an SSHError. It
 // is for one-shot commands; on Windows the arguments must be plain words
-// (letters, digits and ._:/=@+-). Ending ctx kills ssh.
+// (letters, digits and ._:/=@+-). Ending ctx stops ssh: the run fails once
+// ssh exited, with the SSHError "ssh <host> was stopped", which wraps ctx's
+// error.
 func RunDaemon(ctx context.Context, target SSHConnectOptions, remote RemotePlatform, file string, args []string, options *RunDaemonOptions) (string, error) {
 	if options == nil {
 		options = &RunDaemonOptions{}
