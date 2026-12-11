@@ -1,9 +1,6 @@
 package daemon
 
-import (
-	"strconv"
-	"sync"
-)
+import "strconv"
 
 // pty: a program in a pseudo-terminal, for interactive terminals. Unlike
 // exec, output is the terminal's raw bytes, and the program reads input:
@@ -51,71 +48,11 @@ func ptyRequestFromJSON(json any) (ptyRequest, *failure) {
 	return r, nil
 }
 
-// input is one item of an inputQueue: bytes to write, or, for a process,
+// input is one item of a terminal's or process's queue: bytes to write, or, for a process,
 // the end of its stdin.
 type input struct {
 	data     []byte
 	endStdin bool
-}
-
-// inputQueue is the unbounded input of a terminal or a process, written in
-// arrival order by one writer, so queueing input never holds up the thread
-// that reads frames.
-type inputQueue struct {
-	mu     sync.Mutex
-	items  []input
-	closed bool
-	ready  chan struct{}
-}
-
-func newInputQueue() *inputQueue { return &inputQueue{ready: make(chan struct{}, 1)} }
-
-// push queues input; false once the writer has stopped.
-func (q *inputQueue) push(in input) bool {
-	q.mu.Lock()
-	if q.closed {
-		q.mu.Unlock()
-		return false
-	}
-	q.items = append(q.items, in)
-	q.mu.Unlock()
-	select {
-	case q.ready <- struct{}{}:
-	default:
-	}
-	return true
-}
-
-// pop waits for the next input; false once closed.
-func (q *inputQueue) pop() (input, bool) {
-	for {
-		q.mu.Lock()
-		if q.closed {
-			q.mu.Unlock()
-			return input{}, false
-		}
-		if len(q.items) > 0 {
-			next := q.items[0]
-			q.items[0] = input{}
-			q.items = q.items[1:]
-			q.mu.Unlock()
-			return next, true
-		}
-		q.mu.Unlock()
-		<-q.ready
-	}
-}
-
-// close stops the writer; input still queued is dropped.
-func (q *inputQueue) close() {
-	q.mu.Lock()
-	q.closed = true
-	q.items = nil
-	q.mu.Unlock()
-	select {
-	case q.ready <- struct{}{}:
-	default:
-	}
 }
 
 // ptyWrite queues input for the terminal; it is written in the order it

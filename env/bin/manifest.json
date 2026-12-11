@@ -1,38 +1,38 @@
 {
 	"go": "go1.26.0",
-	"source": "4c4ea65c66694f673bb488de9d8887138befed30d90f006d1858df56158d4b98",
+	"source": "734b6d1e61993b5338426b9fa3efaf0e3d333f833c7b36b59f2674acc0d2977c",
 	"daemons": {
 		"pi-env-android-arm64": {
-			"sha256": "c0023e269be46b87abeeb4fb56ef83de22f2df6c06d30ef18bb1a26fa5700418",
-			"size": 3801348
+			"sha256": "a60df9c353a6966887f9b13bf620fdd5da0a75f0ae97d8bd3be0602ee97af4af",
+			"size": 3866884
 		},
 		"pi-env-android-x64": {
-			"sha256": "e48fa00dd5ca2425cb0d4847c031c576ce47c5a28f61ec022f601016bc2fa12c",
-			"size": 3600510
+			"sha256": "d35c0a95a08ea87bca3208793cbf7701c73ab0b2bcc1e5000e7246a3cd6d522c",
+			"size": 3604606
 		},
 		"pi-env-darwin-arm64": {
-			"sha256": "839c1233d6f98a1115e02fd74fc5b5acadd373078c5265b9e55d536673751dc1",
-			"size": 3358786
+			"sha256": "c73f8ee9bdcc6dc344305869674de0adb75fddbeafacc240f13ef5f0485fda31",
+			"size": 3375618
 		},
 		"pi-env-darwin-x64": {
-			"sha256": "d2b24fcf18fe94b80c07473b3add8686abd0b66a0139755b00df11c5364a3d1f",
-			"size": 3562064
+			"sha256": "b7f006d702dc0f861d0a91b950ce5f519790e2585724c6a67a84ca0b2724d162",
+			"size": 3566480
 		},
 		"pi-env-linux-arm64": {
-			"sha256": "45458be79e12f3437a7189b23d8167597e8690cf49bf914d3c3899cec8af0795",
-			"size": 3407998
+			"sha256": "62355ac054eb5af67f99946f49f27bde0650fb8101e0b5daa3a531a2a29d932e",
+			"size": 3473534
 		},
 		"pi-env-linux-x64": {
-			"sha256": "7262d2b6170461eb6a0beb2d01481af6ea78f9317d99587a556fc7a83a4e6e86",
-			"size": 3600510
+			"sha256": "1adcbcc72db313ab5f5bac07d4cb23233c9eef190fc2ea2a10d1fe4699947183",
+			"size": 3604606
 		},
 		"pi-env-windows-arm64": {
-			"sha256": "7a87ea05eb9db1a3346e584d5bc359aafe70ad74e87ea2bdcbc8e14d93ab1256",
-			"size": 3551744
+			"sha256": "5e0a6aaa3a7ce55db6d0920d029e9c2d6f176edd252f4a2aa3ccd9811f264268",
+			"size": 3554816
 		},
 		"pi-env-windows-x64": {
-			"sha256": "98abeba2c7dd2c2b9e1ca671024369a42c69c312898dd395c9d43028a8375250",
-			"size": 3832832
+			"sha256": "c4005256d4b110124de198c5faed0040df3baf36c95e28309d7e012e49dfd9e1",
+			"size": 3835904
 		}
 	}
 }

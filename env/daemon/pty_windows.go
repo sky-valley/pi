@@ -7,7 +7,7 @@ package daemon
 // and ptyForeground find no terminal and fail with EBADF. The type and its
 // methods exist for the code the systems share.
 type terminal struct {
-	input *inputQueue
+	input *queue[input]
 	pid   int
 	kept  *attachment
 }

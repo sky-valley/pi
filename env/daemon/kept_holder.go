@@ -164,10 +164,6 @@ func hold(args []string) int {
 	// broken pipe is an error, as in Rust.
 	sink := make(chan os.Signal, 1)
 	signal.Notify(sink, syscall.SIGHUP, syscall.SIGPIPE)
-	go func() {
-		for range sink {
-		}
-	}()
 	h, listener, messages, fail := startHold(folder, id, request)
 	var report object
 	if fail != nil {
@@ -236,7 +232,7 @@ func startHold(folder, id string, data []byte) (*holder, *holderListener, <-chan
 		tag:        get(get(json, "keep"), "tag"),
 		pid:        pid,
 		startedAt:  uint64(time.Now().UnixMilli()),
-		term:       &terminal{input: newInputQueue(), master: master, pid: pid},
+		term:       &terminal{input: newQueue[input](), master: master, pid: pid},
 		stop:       new(atomic.Bool),
 		registered: registered,
 		cols:       request.cols,

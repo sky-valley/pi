@@ -16,7 +16,7 @@ import (
 
 // pipedProcess is what processWrite and processCloseStdin reach: the stdin of
 // one running process request.
-type pipedProcess struct{ input *inputQueue }
+type pipedProcess struct{ input *queue[input] }
 
 // processes are the running programs by the id of their process request.
 type processes = targets[pipedProcess]
@@ -115,7 +115,7 @@ func runProcess(id uint32, request processRequest, out *output, ctl *control, ru
 	// Closing stdin interrupts a write the program does not read, also when a
 	// descendant holds the pipe.
 	closeStdin := sync.OnceFunc(func() { command.stdin.Close() })
-	p := &pipedProcess{input: newInputQueue()}
+	p := &pipedProcess{input: newQueue[input]()}
 	go func() {
 		// Later input fails with EBADF.
 		defer closeStdin()

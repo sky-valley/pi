@@ -20,7 +20,7 @@ const ptyExitGrace = 100 * time.Millisecond
 // of one running pty request, or an attachment to a kept terminal (pty with
 // keep, ptyAttach), whose holder does the work.
 type terminal struct {
-	input  *inputQueue
+	input  *queue[input]
 	master *os.File
 	// pid is the program's process id, which is also its process group's (it
 	// leads the terminal's session).
@@ -211,7 +211,7 @@ func runPty(id uint32, request ptyRequest, out *output, ctl *control, running *g
 		return nil, newFailure("spawn_error", ioErrorText(err))
 	}
 	registered := running.register(pid)
-	term := &terminal{input: newInputQueue(), master: master, pid: pid}
+	term := &terminal{input: newQueue[input](), master: master, pid: pid}
 	terms.add(id, term)
 	out.sendControl(frame.Frame{Kind: frame.Event, ID: id, JSON: marshal(object{"kind": "started", "pid": int64(pid)})})
 

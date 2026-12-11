@@ -23,7 +23,7 @@ import (
 type attachment struct {
 	// toHolder are frames for the holder, written in order by the
 	// attachment's writer.
-	toHolder *frameQueue
+	toHolder *queue[frame.Frame]
 	// ended is set once the holder reported the program's end: input then
 	// fails with EBADF.
 	ended atomic.Bool
@@ -147,7 +147,7 @@ func follow(id uint32, conn *os.File, request object, kept string, out *output, 
 		case <-finished:
 		}
 	}()
-	toHolder := newFrameQueue()
+	toHolder := newQueue[frame.Frame]()
 	go func() {
 		for {
 			f, ok := toHolder.pop()
@@ -204,64 +204,4 @@ func follow(id uint32, conn *os.File, request object, kept string, out *output, 
 		return nil, newFailure("ECONNRESET", "the kept terminal's holder ended before its program")
 	}
 	return object{"exitCode": exitCode}, nil
-}
-
-// frameQueue is the unbounded queue of frames for a holder, written in
-// arrival order by one writer, so queueing never holds up the goroutine that
-// reads the client's frames.
-type frameQueue struct {
-	mu     sync.Mutex
-	frames []frame.Frame
-	closed bool
-	ready  chan struct{}
-}
-
-func newFrameQueue() *frameQueue { return &frameQueue{ready: make(chan struct{}, 1)} }
-
-// push queues a frame; false once the writer has stopped.
-func (q *frameQueue) push(f frame.Frame) bool {
-	q.mu.Lock()
-	if q.closed {
-		q.mu.Unlock()
-		return false
-	}
-	q.frames = append(q.frames, f)
-	q.mu.Unlock()
-	select {
-	case q.ready <- struct{}{}:
-	default:
-	}
-	return true
-}
-
-// pop waits for the next frame; false once closed.
-func (q *frameQueue) pop() (frame.Frame, bool) {
-	for {
-		q.mu.Lock()
-		if q.closed {
-			q.mu.Unlock()
-			return frame.Frame{}, false
-		}
-		if len(q.frames) > 0 {
-			next := q.frames[0]
-			q.frames[0] = frame.Frame{}
-			q.frames = q.frames[1:]
-			q.mu.Unlock()
-			return next, true
-		}
-		q.mu.Unlock()
-		<-q.ready
-	}
-}
-
-// close stops the writer; frames still queued are dropped.
-func (q *frameQueue) close() {
-	q.mu.Lock()
-	q.closed = true
-	q.frames = nil
-	q.mu.Unlock()
-	select {
-	case q.ready <- struct{}{}:
-	default:
-	}
 }
