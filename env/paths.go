@@ -116,8 +116,9 @@ func RemoteToolsDir(remote RemotePlatform) string {
 	return EnvPathsOn(platform, env, remote.Home).Tools
 }
 
-// absoluteOr is env's variable when it is an absolute path, else fallback:
-// a trust boundary, the environment (the spec ignores others).
+// absoluteOr returns env[variable] when it is an absolute path in the paths'
+// flavor, else fallback; a relative or empty value is ignored (upstream
+// piFoldersOn).
 func absoluteOr(paths nodepath.Flavor, env map[string]string, variable, fallback string) string {
 	if value, ok := env[variable]; ok && paths.IsAbsolute(value) {
 		return value
