@@ -1,5 +1,5 @@
 {
-	"version": "1.9.0",
+	"version": "1.9.1",
 	"rows": [
 		{
 			"api": "anthropic-messages",
@@ -74,7 +74,7 @@
 		{
 			"api": "pi-messages",
 			"provider": "radius",
-			"model": "balanced",
+			"model": "claude-fable-5",
 			"dispatch": "Provider radius has no API implementation for \"pi-messages\"",
 			"unregistered": "No API provider registered for api: pi-messages"
 		}
