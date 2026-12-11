@@ -129,6 +129,9 @@ func remoteJSON(remote RemotePlatform) any {
 	if out["warnings"] == nil {
 		out["warnings"] = []string{}
 	}
+	if remote.DataHome != "" {
+		out["dataHome"] = remote.DataHome
+	}
 	if remote.Shell != "" {
 		out["shell"] = remote.Shell
 	}

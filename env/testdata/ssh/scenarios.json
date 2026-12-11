@@ -195,6 +195,36 @@
 				{ "code": 0, "out": "present\n" },
 				{ "code": 1, "nostdin": true }
 			]
+		},
+		{
+			"name": "Windows with cmd.exe, the daemon below LOCALAPPDATA",
+			"api": "connectSsh",
+			"target": { "host": "win", "knownHostsFile": "/kh", "hostKeyAlias": "pi-env-win" },
+			"responses": [
+				{ "code": 1, "err": "'sh' is not recognized as an internal or external command,\r\noperable program or batch file.\r\n" },
+				{ "code": 0, "out": "PI-ENV-PROBE\r\nWindows\r\nX64\r\n-\r\nC:\\Users\\me\r\n-\r\n-\r\nD:\\Profiles\\me\\Local\r\n" },
+				{ "code": 0, "out": "Windows_NT\r\n" },
+				{ "code": 0, "out": "missing\r\n" },
+				{ "code": 0, "out": "deployed\r\n" },
+				{ "code": 1, "nostdin": true }
+			]
+		},
+		{
+			"name": "Windows with cmd.exe, a home cmd.exe interprets",
+			"api": "connectSsh",
+			"target": { "host": "win", "knownHostsFile": "/kh", "hostKeyAlias": "pi-env-win" },
+			"responses": [
+				{ "code": 1, "err": "'sh' is not recognized as an internal or external command,\r\noperable program or batch file.\r\n" },
+				{ "code": 0, "out": "PI-ENV-PROBE\r\nWindows\r\nX64\r\n-\r\nC:\\Users\\a&b\r\n-\r\n-\r\nD:\\100%\r\n" },
+				{ "code": 0, "out": "Windows_NT\r\n" },
+				{ "code": 0, "out": "present\r\n" }
+			]
+		},
+		{
+			"name": "a relative home",
+			"api": "detectPlatform",
+			"target": { "host": "box", "knownHostsFile": "/kh", "hostKeyAlias": "pi-env-box" },
+			"responses": [{ "code": 0, "out": "PI-ENV-PROBE\nLinux\nx86_64\nGNU/Linux\nhome\n-\n-\n" }]
 		}
 	],
 	"arguments": [

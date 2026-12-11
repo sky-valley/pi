@@ -3,7 +3,7 @@
 // makes (arguments and stdin, recorded by fakessh.sh) and where it ends; and
 // sshArguments for the targets of scenarios.json.
 //
-// Copy this file into upstream's packages/env at b9134c40f and run, from
+// Copy this file into upstream's packages/env at 0a8915c92 and run, from
 // there,
 //
 //	node --conditions=source capture.mts <path of testdata/ssh> > <path of testdata/ssh>/oracle.json
@@ -15,7 +15,11 @@
 // ConnectTimeout=15 to every ssh call. 0b35a3ca6 adds the fixed trust
 // options to every ssh call, identityAgent and a binary that is a function
 // of the remote system (binaryFunction), and b9134c40f controlPath; the
-// scenarios using them need b9134c40f.
+// scenarios using them need b9134c40f. 0a8915c92 moves the daemon to the
+// remote's Tools folder, adds LOCALAPPDATA to the Windows probe and refuses
+// unusable homes and cmd.exe paths; its parent gives the capture of
+// b9134c40f for the scenarios before it, and the last three need it. The
+// committed capture is of 0a8915c92.
 import { createHash } from "node:crypto";
 import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";

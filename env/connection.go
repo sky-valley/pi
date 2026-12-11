@@ -157,7 +157,7 @@ func NodePlatform(info RemoteInfo) (platform, arch string) {
 // and Transport.
 type ConnectionOptions struct {
 	// Command starts the daemon, before its `serve --token <hex>`
-	// arguments, e.g. ["ssh", "-T", "--", "host", "~/.pi/mobile/tools/pi-env"].
+	// arguments, e.g. ["ssh", "-T", "--", "host", "~/.local/share/pi/tools/pi-env"].
 	Command []string
 	// CommandFunc, when set, computes the command at each start instead
 	// (detecting and deploying first, for example); its failure fails that

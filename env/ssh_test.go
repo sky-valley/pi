@@ -62,6 +62,8 @@ func startSSHD(t *testing.T) *sshFixture {
 	}
 	root := tempDir(t, "pi-env-ssh-")
 	home := filepath.Join(root, "home")
+	// An XDG_DATA_HOME the remote sets, which pi-env follows nowhere.
+	dataHome := filepath.Join(root, "share")
 	mustDo(t, os.MkdirAll(home, 0o755))
 	keygen := func(name string) {
 		out, err := exec.Command("ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-f", filepath.Join(root, name)).CombinedOutput()
@@ -84,7 +86,7 @@ func startSSHD(t *testing.T) *sshFixture {
 		"PasswordAuthentication no",
 		"KbdInteractiveAuthentication no",
 		"StrictModes no",
-		"SetEnv HOME=" + home,
+		"SetEnv HOME=" + home + " XDG_DATA_HOME=" + dataHome,
 		"",
 	}, "\n")
 	mustDo(t, os.WriteFile(filepath.Join(root, "sshd_config"), []byte(config), 0o644))
@@ -125,7 +127,15 @@ func (f *sshFixture) options() SSHConnectOptions {
 	return SSHConnectOptions{SSHTarget: f.target, Binary: f.daemon}
 }
 
-func (f *sshFixture) tools() string { return filepath.Join(f.home, ".pi/mobile/tools") }
+// tools is the Tools folder the daemon is deployed to (docs/paths.md);
+// macOS's has a space (Application Support), which every remote command must
+// quote.
+func (f *sshFixture) tools() string {
+	if runtime.GOOS == "darwin" {
+		return filepath.Join(f.home, "Library", "Application Support", "Pi", "Tools")
+	}
+	return filepath.Join(f.home, ".local", "share", "pi", "tools")
+}
 
 func sameFile(t *testing.T, a, b string) bool {
 	t.Helper()
@@ -156,11 +166,18 @@ func TestSSHBootstrap(t *testing.T) {
 
 		mustDo(t, os.MkdirAll(f.tools(), 0o755))
 		mustDo(t, os.WriteFile(filepath.Join(f.tools(), "pi-env-0123456789abcdef0123456789abcdef"), []byte("old"), 0o644))
+		// The old layout's Tools folder is left as it is.
+		oldTools := filepath.Join(f.home, ".pi/mobile/tools")
+		mustDo(t, os.MkdirAll(oldTools, 0o755))
+		mustDo(t, os.WriteFile(filepath.Join(oldTools, "pi-env-0123456789abcdef0123456789abcdef"), []byte("old"), 0o644))
 		connection, remote, err := ConnectSSH(ctx, f.options())
 		mustDo(t, err)
 		defer connection.Close()
 		if remote.Home != f.home {
 			t.Fatalf("home %q, want %q", remote.Home, f.home)
+		}
+		if remote.DataHome != "" {
+			t.Fatalf("XDG_DATA_HOME is not followed: DataHome %q", remote.DataHome)
 		}
 		if !sameFile(t, filepath.Join(f.tools(), f.deployedName), f.daemon) {
 			t.Fatal("the deployed daemon differs")
@@ -176,6 +193,9 @@ func TestSSHBootstrap(t *testing.T) {
 		}
 		if !reflect.DeepEqual(names, []string{f.deployedName}) {
 			t.Fatalf("tools %v", names)
+		}
+		if old, err := os.ReadDir(oldTools); err != nil || len(old) != 1 || old[0].Name() != "pi-env-0123456789abcdef0123456789abcdef" {
+			t.Fatalf("the old Tools folder changed: %v %v", old, err)
 		}
 		env := NewRemoteExecutionEnv(RemoteExecutionEnvOptions{Connection: connection, ID: "pi-env:test", Cwd: f.home})
 		mustDo(t, env.WriteFile(ctx, "over-ssh.txt", []byte("hello")))
@@ -707,6 +727,109 @@ func TestRunDaemonTimingOutFailsOnceSSHExited(t *testing.T) {
 	}
 	if !exists(exited) {
 		t.Fatal("RunDaemon returned before ssh exited")
+	}
+}
+
+// Ported from upstream's ssh.test.ts "detecting a remote system"
+// (0a8915c92): the probe's answer is a trust boundary, and a fake ssh answers
+// as a remote system would.
+
+// probeAnswer is what the fake ssh prints for the POSIX probe and for the
+// PowerShell (Windows) probe; nil fails that probe.
+type probeAnswer struct{ posix, windows []string }
+
+// withRemote is a target whose ssh answers the POSIX probe, else (Windows)
+// the PowerShell probe, with answer, and echo %OS% as cmd.exe does.
+func withRemote(t *testing.T, answer probeAnswer) SSHTarget {
+	t.Helper()
+	if runtime.GOOS == "windows" {
+		t.Skip("the fake ssh needs a POSIX shell")
+	}
+	dir := tempDir(t, "pi-env-ssh-probe-")
+	lines := func(probe []string) string {
+		if probe == nil {
+			return "exit 1"
+		}
+		quoted := make([]string, len(probe))
+		for i, line := range probe {
+			quoted[i] = "'" + line + "'"
+		}
+		return `printf '%s\n' ` + strings.Join(quoted, " ")
+	}
+	script := strings.Join([]string{
+		"#!/bin/sh",
+		"for last; do :; done",
+		`case "$last" in`,
+		`"echo %OS%") echo Windows_NT ;;`,
+		"powershell*) " + lines(answer.windows) + " ;;",
+		`"sh -c "*) ` + lines(answer.posix) + " ;;",
+		"*) exit 1 ;;",
+		"esac",
+		"",
+	}, "\n")
+	ssh := filepath.Join(dir, "ssh")
+	mustDo(t, os.WriteFile(ssh, []byte(script), 0o755))
+	return SSHTarget{Host: "probe.invalid", KnownHostsFile: filepath.Join(dir, "known_hosts"), HostKeyAlias: "probe", SSH: ssh}
+}
+
+func linuxProbe(home string) probeAnswer {
+	return probeAnswer{posix: []string{"PI-ENV-PROBE", "Linux", "x86_64", "GNU/Linux", home, "-", "-"}}
+}
+
+func windowsProbeAnswer(home, localAppData string) probeAnswer {
+	return probeAnswer{windows: []string{"PI-ENV-PROBE", "Windows", "X64", "-", home, "-", "-", localAppData}}
+}
+
+func TestDetectPlatformTakesTheDataFolder(t *testing.T) {
+	for _, c := range []struct {
+		name     string
+		answer   probeAnswer
+		dataHome string
+	}{
+		{"Windows: an absolute LOCALAPPDATA", windowsProbeAnswer(`C:\Users\ada`, `D:\Local`), `D:\Local`},
+		{"Windows: a LOCALAPPDATA with &, which cmd.exe interprets", windowsProbeAnswer(`C:\Users\ada`, `D:\a&b`), ""},
+		{"Windows: a LOCALAPPDATA with %, which cmd.exe expands", windowsProbeAnswer(`C:\Users\ada`, `D:\100%`), ""},
+		{"Windows: a relative LOCALAPPDATA", windowsProbeAnswer(`C:\Users\ada`, "Local"), ""},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			remote, err := DetectPlatform(background(), withRemote(t, c.answer))
+			mustDo(t, err)
+			if remote.DataHome != c.dataHome {
+				t.Fatalf("DataHome %q, want %q", remote.DataHome, c.dataHome)
+			}
+		})
+	}
+}
+
+func TestDetectPlatformRefusesTheHome(t *testing.T) {
+	for _, c := range []struct {
+		name   string
+		answer probeAnswer
+		home   string
+	}{
+		{"Linux: an empty home", linuxProbe(""), `""`},
+		{"macOS: a relative home", probeAnswer{posix: []string{"PI-ENV-PROBE", "Darwin", "arm64", "-", "home", "-", "-", "-"}}, `"home"`},
+		{"Windows: a relative home", windowsProbeAnswer(`Users\ada`, "-"), `"Users\\ada"`},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			_, err := DetectPlatform(background(), withRemote(t, c.answer))
+			if want := "probe.invalid reported no usable home directory: " + c.home; err == nil || err.Error() != want {
+				t.Fatalf("%v, want %s", err, want)
+			}
+		})
+	}
+}
+
+func TestRunDaemonRefusesToStartADaemonAtAPathCmdExeWouldInterpret(t *testing.T) {
+	target := withRemote(t, windowsProbeAnswer(`C:\Users\a&b`, "-"))
+	remote, err := DetectPlatform(background(), target)
+	mustDo(t, err)
+	if remote.Platform != "windows" || remote.Shell != "cmd" {
+		t.Fatalf("remote %+v", remote)
+	}
+	_, err = RunDaemon(background(), SSHConnectOptions{SSHTarget: target}, remote, RemoteToolsDir(remote)+`\pi-env-0.exe`, []string{"status"}, nil)
+	if want := `cmd.exe cannot start pi-env at "C:\\Users\\a&b\\AppData\\Local\\Pi\\Tools\\pi-env-0.exe": the path has characters it interprets`; err == nil || err.Error() != want {
+		t.Fatalf("%v, want %s", err, want)
 	}
 }
 

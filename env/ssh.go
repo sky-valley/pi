@@ -22,6 +22,7 @@ import (
 	"time"
 	"unicode/utf16"
 
+	"github.com/sky-valley/pi/env/internal/nodepath"
 	"github.com/sky-valley/pi/internal/jstext"
 )
 
@@ -33,6 +34,11 @@ type RemotePlatform struct {
 	Arch string
 	// Home is the remote home directory, in the remote system's own spelling.
 	Home string
+	// DataHome is, on Windows, the folder the user's local data is in
+	// (LOCALAPPDATA), when an absolute path; RemoteToolsDir places the daemon
+	// by it. Other systems report none: pi-env follows no XDG_* variable
+	// (docs/paths.md).
+	DataHome string
 	// Shell is, on Windows, the shell sshd runs commands with (DefaultShell):
 	// cmd or powershell.
 	Shell string
@@ -557,7 +563,7 @@ func powershell(script string) string {
 	return "powershell -NoProfile -NonInteractive -EncodedCommand " + base64.StdEncoding.EncodeToString(encoded)
 }
 
-var windowsProbe = powershell("'PI-ENV-PROBE'; 'Windows'; [System.Runtime.InteropServices.RuntimeInformation]::OSArchitecture.ToString(); '-'; $HOME; '-'; '-'")
+var windowsProbe = powershell("'PI-ENV-PROBE'; 'Windows'; [System.Runtime.InteropServices.RuntimeInformation]::OSArchitecture.ToString(); '-'; $HOME; '-'; '-'; if ($env:LOCALAPPDATA) { $env:LOCALAPPDATA } else { '-' }")
 
 func normalizeArch(machine string) (string, error) {
 	switch jstext.ToLower(machine) {
@@ -569,10 +575,14 @@ func normalizeArch(machine string) (string, error) {
 	return "", fmt.Errorf("Unsupported remote architecture: %s", machine)
 }
 
-type probe struct{ system, machine, os, home, tmpdir, preload string }
+// probe is what a probe reports; dataHome is LOCALAPPDATA (Windows only),
+// "-" when unset.
+type probe struct{ system, machine, os, home, tmpdir, preload, dataHome string }
 
 var lineBreak = regexp.MustCompile(`\r?\n`)
 
+// parseProbe reads the probe's lines; the remote's answer is a trust
+// boundary, checked by those who use each line.
 func parseProbe(target SSHTarget, output string) (probe, error) {
 	// Login shells may print a banner first.
 	lines := lineBreak.Split(output, -1)
@@ -593,7 +603,35 @@ func parseProbe(target SSHTarget, output string) (probe, error) {
 		}
 		return fallback
 	}
-	return probe{value(0, ""), value(1, ""), value(2, ""), value(3, ""), value(4, "-"), value(5, "-")}, nil
+	return probe{value(0, ""), value(1, ""), value(2, ""), value(3, ""), value(4, "-"), value(5, "-"), value(6, "-")}, nil
+}
+
+// controlChars are characters no remote path may have: control characters,
+// which would break the probe's lines and shell commands.
+var controlChars = regexp.MustCompile(`[\x00-\x1f\x7f]`)
+
+// cmdSpecial are characters cmd.exe interprets even in a quoted program path
+// (it drops the quotes around one with special characters), or that cannot
+// be quoted: no daemon path on Windows may have them.
+var cmdSpecial = regexp.MustCompile(`[&<>()@^|%!"\x00-\x1f\x7f]`)
+
+// dataHomeOf is the Windows probe's LOCALAPPDATA, when it is an absolute path
+// cmd.exe can take literally (cmdSpecial): the daemon goes below it, and a
+// value it cannot use counts as unset ("").
+func dataHomeOf(p probe) string {
+	if p.dataHome != "-" && nodepath.Win32.IsAbsolute(p.dataHome) && !cmdSpecial.MatchString(p.dataHome) {
+		return p.dataHome
+	}
+	return ""
+}
+
+// homeOf is the probe's home: an absolute path of the remote system, which
+// every path of pi-env there derives from.
+func homeOf(target SSHTarget, p probe, paths nodepath.Flavor) (string, error) {
+	if !paths.IsAbsolute(p.home) || controlChars.MatchString(p.home) {
+		return "", fmt.Errorf("%s reported no usable home directory: %s", target.Host, jsonString(p.home))
+	}
+	return p.home, nil
 }
 
 // termuxWarnings: Termux works only with its own TMPDIR and with
@@ -645,6 +683,10 @@ func DetectPlatform(ctx context.Context, target SSHTarget) (RemotePlatform, erro
 	}
 	switch p.system {
 	case "Windows":
+		home, err := homeOf(target, p, nodepath.Win32)
+		if err != nil {
+			return RemotePlatform{}, err
+		}
 		// cmd.exe expands %OS%; PowerShell prints it as is.
 		output, err := runSSH(ctx, target, "echo %OS%", sshOptions{})
 		if err != nil {
@@ -654,14 +696,22 @@ func DetectPlatform(ctx context.Context, target SSHTarget) (RemotePlatform, erro
 		if strings.Contains(output, "Windows_NT") {
 			shell = "cmd"
 		}
-		return RemotePlatform{Platform: "windows", Arch: arch, Home: p.home, Shell: shell, Warnings: []string{}}, nil
+		return RemotePlatform{Platform: "windows", Arch: arch, Home: home, DataHome: dataHomeOf(p), Shell: shell, Warnings: []string{}}, nil
 	case "Darwin":
-		return RemotePlatform{Platform: "darwin", Arch: arch, Home: p.home, Warnings: []string{}}, nil
-	case "Linux":
-		if p.os == "Android" {
-			return RemotePlatform{Platform: "android", Arch: arch, Home: p.home, Warnings: termuxWarnings(p)}, nil
+		home, err := homeOf(target, p, nodepath.Posix)
+		if err != nil {
+			return RemotePlatform{}, err
 		}
-		return RemotePlatform{Platform: "linux", Arch: arch, Home: p.home, Warnings: []string{}}, nil
+		return RemotePlatform{Platform: "darwin", Arch: arch, Home: home, Warnings: []string{}}, nil
+	case "Linux":
+		home, err := homeOf(target, p, nodepath.Posix)
+		if err != nil {
+			return RemotePlatform{}, err
+		}
+		if p.os == "Android" {
+			return RemotePlatform{Platform: "android", Arch: arch, Home: home, Warnings: termuxWarnings(p)}, nil
+		}
+		return RemotePlatform{Platform: "linux", Arch: arch, Home: home, Warnings: []string{}}, nil
 	}
 	return RemotePlatform{}, fmt.Errorf("Unsupported remote system: %s", p.system)
 }
@@ -679,13 +729,14 @@ func quotePosix(text string) string { return "'" + strings.ReplaceAll(text, "'",
 func quotePowerShell(text string) string { return "'" + strings.ReplaceAll(text, "'", "''") + "'" }
 
 // daemonPath is where a daemon with this content lives on the remote machine:
-// named by its SHA-256, so versions never collide.
+// in its Tools folder (RemoteToolsDir), named by its SHA-256, so versions
+// never collide.
 func daemonPath(remote RemotePlatform, sha string) string {
 	name := "pi-env-" + sha[:32]
 	if remote.Platform == "windows" {
-		return remote.Home + `\.pi\mobile\tools\` + name + ".exe"
+		return nodepath.Win32.Join(RemoteToolsDir(remote), name+".exe")
 	}
-	return remote.Home + "/.pi/mobile/tools/" + name
+	return nodepath.Posix.Join(RemoteToolsDir(remote), name)
 }
 
 const posixHash = `hash() { if command -v sha256sum >/dev/null 2>&1; then sha256sum "$1" | cut -d' ' -f1; elif command -v shasum >/dev/null 2>&1; then shasum -a 256 "$1" | cut -d' ' -f1; elif command -v openssl >/dev/null 2>&1; then openssl dgst -sha256 "$1" | sed 's/.*= //'; else echo none; fi; }`
@@ -837,25 +888,29 @@ func (options SSHConnectOptions) binaryFor(remote RemotePlatform) string {
 }
 
 // launchCommand is the remote command that starts the daemon at file, before
-// the serve arguments.
-func launchCommand(remote RemotePlatform, file string, loginShell bool) string {
+// the serve arguments. It fails for a path cmd.exe cannot take literally
+// (cmdSpecial): it would run something else.
+func launchCommand(remote RemotePlatform, file string, loginShell bool) (string, error) {
 	if remote.Platform == "windows" {
 		// PowerShell runs a quoted path only with the call operator; cmd.exe
 		// keeps one pair of quotes around a program.
 		if remote.Shell == "powershell" {
-			return "& " + quotePowerShell(file)
+			return "& " + quotePowerShell(file), nil
+		}
+		if cmdSpecial.MatchString(file) {
+			return "", fmt.Errorf("cmd.exe cannot start pi-env at %s: the path has characters it interprets", jsonString(file))
 		}
 		if strings.Contains(file, " ") {
-			return `"` + file + `"`
+			return `"` + file + `"`, nil
 		}
-		return file
+		return file, nil
 	}
 	// $0 is the daemon, "$@" its arguments; $SHELL is the login shell's own
 	// name for itself.
 	if loginShell {
-		return `exec "$SHELL" -lc 'exec "$0" "$@"' ` + quotePosix(file)
+		return `exec "$SHELL" -lc 'exec "$0" "$@"' ` + quotePosix(file), nil
 	}
-	return quotePosix(file)
+	return quotePosix(file), nil
 }
 
 // sshState is what an SSH connection learned about its remote system, and
@@ -907,8 +962,12 @@ func sshConnectionFor(options SSHConnectOptions, state *sshState) *Connection {
 			if err != nil {
 				return nil, err
 			}
+			launch, err := launchCommand(*remote, file, options.LoginShell)
+			if err != nil {
+				return nil, err
+			}
 			command := append([]string{options.SSHTarget.program()}, args...)
-			return append(command, launchCommand(*remote, file, options.LoginShell)), nil
+			return append(command, launch), nil
 		},
 		OnLog: options.OnLog,
 	})
@@ -985,7 +1044,11 @@ func RunDaemon(ctx context.Context, target SSHConnectOptions, remote RemotePlatf
 	if windows && slices.ContainsFunc(args, func(arg string) bool { return !windowsArgument.MatchString(arg) }) {
 		return "", &SSHError{Message: "Arguments must be plain words on Windows"}
 	}
-	command := []string{launchCommand(remote, file, target.LoginShell)}
+	launch, err := launchCommand(remote, file, target.LoginShell)
+	if err != nil {
+		return "", err
+	}
+	command := []string{launch}
 	for _, arg := range args {
 		if windows {
 			command = append(command, arg)

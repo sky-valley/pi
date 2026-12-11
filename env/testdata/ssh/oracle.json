@@ -134,7 +134,7 @@
 						"IdentitiesOnly=yes",
 						"--",
 						"gpu-box",
-						"sh -c 'hash() { if command -v sha256sum >/dev/null 2>&1; then sha256sum \"$1\" | cut -d'\\'' '\\'' -f1; elif command -v shasum >/dev/null 2>&1; then shasum -a 256 \"$1\" | cut -d'\\'' '\\'' -f1; elif command -v openssl >/dev/null 2>&1; then openssl dgst -sha256 \"$1\" | sed '\\''s/.*= //'\\''; else echo none; fi; }; f='\\''/home/me/.pi/mobile/tools/pi-env-aa0eb3a5daa09fd7d583aa6330d98521'\\''; if [ -f \"$f\" ] && [ \"$(hash \"$f\")\" = aa0eb3a5daa09fd7d583aa6330d985217d180b858c97dab3ef247ebe8dfe8cc7 ]; then echo present; elif [ \"$(hash /dev/null)\" = none ]; then echo nohash; else echo missing; fi'"
+						"sh -c 'hash() { if command -v sha256sum >/dev/null 2>&1; then sha256sum \"$1\" | cut -d'\\'' '\\'' -f1; elif command -v shasum >/dev/null 2>&1; then shasum -a 256 \"$1\" | cut -d'\\'' '\\'' -f1; elif command -v openssl >/dev/null 2>&1; then openssl dgst -sha256 \"$1\" | sed '\\''s/.*= //'\\''; else echo none; fi; }; f='\\''/home/me/.local/share/pi/tools/pi-env-aa0eb3a5daa09fd7d583aa6330d98521'\\''; if [ -f \"$f\" ] && [ \"$(hash \"$f\")\" = aa0eb3a5daa09fd7d583aa6330d985217d180b858c97dab3ef247ebe8dfe8cc7 ]; then echo present; elif [ \"$(hash /dev/null)\" = none ]; then echo nohash; else echo missing; fi'"
 					],
 					"stdin": ""
 				},
@@ -195,7 +195,7 @@
 						"IdentitiesOnly=yes",
 						"--",
 						"gpu-box",
-						"sh -c 'set -e\nhash() { if command -v sha256sum >/dev/null 2>&1; then sha256sum \"$1\" | cut -d'\\'' '\\'' -f1; elif command -v shasum >/dev/null 2>&1; then shasum -a 256 \"$1\" | cut -d'\\'' '\\'' -f1; elif command -v openssl >/dev/null 2>&1; then openssl dgst -sha256 \"$1\" | sed '\\''s/.*= //'\\''; else echo none; fi; }\nf='\\''/home/me/.pi/mobile/tools/pi-env-aa0eb3a5daa09fd7d583aa6330d98521'\\''\nd=$(dirname \"$f\")\nmkdir -p \"$d\"\nchmod 700 \"$d\"\nt=$(mktemp \"$d/.pi-env.XXXXXX\")\ncat > \"$t\"\nif [ \"$(hash \"$t\")\" != aa0eb3a5daa09fd7d583aa6330d985217d180b858c97dab3ef247ebe8dfe8cc7 ]; then rm -f \"$t\"; echo \"pi-env upload is corrupt\" >&2; exit 1; fi\nchmod 700 \"$t\"\nmv -f \"$t\" \"$f\"\nfor old in \"$d\"/pi-env-*; do [ \"$old\" = \"$f\" ] || rm -f \"$old\"; done\necho deployed'"
+						"sh -c 'set -e\nhash() { if command -v sha256sum >/dev/null 2>&1; then sha256sum \"$1\" | cut -d'\\'' '\\'' -f1; elif command -v shasum >/dev/null 2>&1; then shasum -a 256 \"$1\" | cut -d'\\'' '\\'' -f1; elif command -v openssl >/dev/null 2>&1; then openssl dgst -sha256 \"$1\" | sed '\\''s/.*= //'\\''; else echo none; fi; }\nf='\\''/home/me/.local/share/pi/tools/pi-env-aa0eb3a5daa09fd7d583aa6330d98521'\\''\nd=$(dirname \"$f\")\nmkdir -p \"$d\"\nchmod 700 \"$d\"\nt=$(mktemp \"$d/.pi-env.XXXXXX\")\ncat > \"$t\"\nif [ \"$(hash \"$t\")\" != aa0eb3a5daa09fd7d583aa6330d985217d180b858c97dab3ef247ebe8dfe8cc7 ]; then rm -f \"$t\"; echo \"pi-env upload is corrupt\" >&2; exit 1; fi\nchmod 700 \"$t\"\nmv -f \"$t\" \"$f\"\nfor old in \"$d\"/pi-env-*; do [ \"$old\" = \"$f\" ] || rm -f \"$old\"; done\necho deployed'"
 					],
 					"stdin": "AIoZozK8S9Vk7n0MliWvPshX4XD6iRiiMbtK1GPtfAuVJK49x1bgb/mIF6EwuknTYux7CpQjrTzGVd9u+IcWoC+5SNJh63oJkyKsO8VU3m33hhWfLrhH0WDqeQiSIas6xFPdbPaFFJ4tt0bQX+l4B5EgqjnDUtxr9YQTnSy2Rc9e6HcGkB+pOMJR22r0gxKcK7VEzl3ndgWPHqg3wVDaafOCEZsqtEPNXOZ1BI4dpzbAT9lo8oEQmimzQsxb5XQDjRymNb9O2GfxgA+ZKLJBy1rkcwKMG6U0vk3XZvB/DpgnsUDKWeNyAYsapDO9TNZl734NlyawP8lY4nEAihmjMrxL1WTufQyWJa8+yFfhcPqJGKIxu0rUY+18C5Ukrj3HVuBv+YgXoTC6SdNi7HsKlCOtPMZV3274hxagL7lI0mHregmTIqw7xVTebfeGFZ8uuEfRYOp5CJIhqzrEU91s9oUUni23RtBf6XgHkSCqOcNS3Gv1hBOdLLZFz17odwaQH6k4wlHbavSDEpwrtUTOXed2BY8eqDfBUNpp84IRmyq0Q81c5nUEjh2nNsBP2WjygRCaKbNCzFvldAONHKY1v07YZ/GAD5koskHLWuRzAowbpTS+Tddm8H8OmCexQMpZ43IBixqkM71M1mXvfg2XJrA/yVjicQCKGaMyvEvVZO59DJYlrz7IV+Fw+okYojG7StRj7XwLlSSuPcdW4G/5iBehMLpJ02LsewqUI608xlXfbviHFqAvuUjSYet6CZMirDvFVN5t94YVny64R9Fg6nkIkiGrOsRT3Wz2hRSeLbdG0F/peAeRIKo5w1Lca/WEE50stkXPXuh3BpAfqTjCUdtq9IMSnCu1RM5d53YFjx6oN8FQ2mnzghGbKrRDzVzmdQSOHac2wE/ZaPKBEJops0LMW+V0A40cpjW/Tthn8YAPmSiyQcta5HMCjBulNL5N12bwfw6YJ7FAylnjcgGLGqQzvUzWZe9+DZcmsD/JWOJxAIoZozK8S9Vk7n0MliWvPshX4XD6iRiiMbtK1GPtfAuVJK49x1bgb/mIF6EwuknTYux7CpQjrTzGVd9u+IcWoC+5SNJh63oJkyKsO8VU3m33hhWfLrhH0WDqeQiSIas6xFPdbPaFFJ4tt0bQX+l4B5EgqjnDUtxr9YQTnSy2Rc9e6HcGkB+pOMJR22r0gxKcK7VEzl3ndgWPHqg3wVDaafOCEZsqtEPNXOZ1BI4dpzbAT9lo8oEQmimzQsxb5XQDjRymNb9O2GfxgA+ZKLJBy1rkcwKMG6U0vk3XZvB/DpgnsUDKWeNyAYsapDO9TNZl734NlyawPw=="
 				},
@@ -256,7 +256,7 @@
 						"IdentitiesOnly=yes",
 						"--",
 						"gpu-box",
-						"'/home/me/.pi/mobile/tools/pi-env-aa0eb3a5daa09fd7d583aa6330d98521'",
+						"'/home/me/.local/share/pi/tools/pi-env-aa0eb3a5daa09fd7d583aa6330d98521'",
 						"serve",
 						"--token",
 						"<token>"
@@ -376,7 +376,7 @@
 						"HostKeyAlias=pi-env-box",
 						"--",
 						"box",
-						"sh -c 'hash() { if command -v sha256sum >/dev/null 2>&1; then sha256sum \"$1\" | cut -d'\\'' '\\'' -f1; elif command -v shasum >/dev/null 2>&1; then shasum -a 256 \"$1\" | cut -d'\\'' '\\'' -f1; elif command -v openssl >/dev/null 2>&1; then openssl dgst -sha256 \"$1\" | sed '\\''s/.*= //'\\''; else echo none; fi; }; f='\\''/home/o'\\''\\'\\'''\\''brien/.pi/mobile/tools/pi-env-aa0eb3a5daa09fd7d583aa6330d98521'\\''; if [ -f \"$f\" ] && [ \"$(hash \"$f\")\" = aa0eb3a5daa09fd7d583aa6330d985217d180b858c97dab3ef247ebe8dfe8cc7 ]; then echo present; elif [ \"$(hash /dev/null)\" = none ]; then echo nohash; else echo missing; fi'"
+						"sh -c 'hash() { if command -v sha256sum >/dev/null 2>&1; then sha256sum \"$1\" | cut -d'\\'' '\\'' -f1; elif command -v shasum >/dev/null 2>&1; then shasum -a 256 \"$1\" | cut -d'\\'' '\\'' -f1; elif command -v openssl >/dev/null 2>&1; then openssl dgst -sha256 \"$1\" | sed '\\''s/.*= //'\\''; else echo none; fi; }; f='\\''/home/o'\\''\\'\\'''\\''brien/.local/share/pi/tools/pi-env-aa0eb3a5daa09fd7d583aa6330d98521'\\''; if [ -f \"$f\" ] && [ \"$(hash \"$f\")\" = aa0eb3a5daa09fd7d583aa6330d985217d180b858c97dab3ef247ebe8dfe8cc7 ]; then echo present; elif [ \"$(hash /dev/null)\" = none ]; then echo nohash; else echo missing; fi'"
 					],
 					"stdin": ""
 				},
@@ -427,7 +427,7 @@
 						"HostKeyAlias=pi-env-box",
 						"--",
 						"box",
-						"exec \"$SHELL\" -lc 'exec \"$0\" \"$@\"' '/home/o'\\''brien/.pi/mobile/tools/pi-env-aa0eb3a5daa09fd7d583aa6330d98521'",
+						"exec \"$SHELL\" -lc 'exec \"$0\" \"$@\"' '/home/o'\\''brien/.local/share/pi/tools/pi-env-aa0eb3a5daa09fd7d583aa6330d98521'",
 						"serve",
 						"--token",
 						"<token>"
@@ -547,7 +547,7 @@
 						"HostKeyAlias=pi-env-mac",
 						"--",
 						"mac",
-						"sh -c 'hash() { if command -v sha256sum >/dev/null 2>&1; then sha256sum \"$1\" | cut -d'\\'' '\\'' -f1; elif command -v shasum >/dev/null 2>&1; then shasum -a 256 \"$1\" | cut -d'\\'' '\\'' -f1; elif command -v openssl >/dev/null 2>&1; then openssl dgst -sha256 \"$1\" | sed '\\''s/.*= //'\\''; else echo none; fi; }; f='\\''/Users/me/.pi/mobile/tools/pi-env-aa0eb3a5daa09fd7d583aa6330d98521'\\''; if [ -f \"$f\" ] && [ \"$(hash \"$f\")\" = aa0eb3a5daa09fd7d583aa6330d985217d180b858c97dab3ef247ebe8dfe8cc7 ]; then echo present; elif [ \"$(hash /dev/null)\" = none ]; then echo nohash; else echo missing; fi'"
+						"sh -c 'hash() { if command -v sha256sum >/dev/null 2>&1; then sha256sum \"$1\" | cut -d'\\'' '\\'' -f1; elif command -v shasum >/dev/null 2>&1; then shasum -a 256 \"$1\" | cut -d'\\'' '\\'' -f1; elif command -v openssl >/dev/null 2>&1; then openssl dgst -sha256 \"$1\" | sed '\\''s/.*= //'\\''; else echo none; fi; }; f='\\''/Users/me/Library/Application Support/Pi/Tools/pi-env-aa0eb3a5daa09fd7d583aa6330d98521'\\''; if [ -f \"$f\" ] && [ \"$(hash \"$f\")\" = aa0eb3a5daa09fd7d583aa6330d985217d180b858c97dab3ef247ebe8dfe8cc7 ]; then echo present; elif [ \"$(hash /dev/null)\" = none ]; then echo nohash; else echo missing; fi'"
 					],
 					"stdin": ""
 				},
@@ -598,7 +598,7 @@
 						"HostKeyAlias=pi-env-mac",
 						"--",
 						"mac",
-						"'/Users/me/.pi/mobile/tools/pi-env-aa0eb3a5daa09fd7d583aa6330d98521'",
+						"'/Users/me/Library/Application Support/Pi/Tools/pi-env-aa0eb3a5daa09fd7d583aa6330d98521'",
 						"serve",
 						"--token",
 						"<token>"
@@ -715,7 +715,7 @@
 						"HostKeyAlias=pi-env-phone",
 						"--",
 						"phone",
-						"sh -c 'hash() { if command -v sha256sum >/dev/null 2>&1; then sha256sum \"$1\" | cut -d'\\'' '\\'' -f1; elif command -v shasum >/dev/null 2>&1; then shasum -a 256 \"$1\" | cut -d'\\'' '\\'' -f1; elif command -v openssl >/dev/null 2>&1; then openssl dgst -sha256 \"$1\" | sed '\\''s/.*= //'\\''; else echo none; fi; }; f='\\''/data/data/com.termux/files/home/.pi/mobile/tools/pi-env-aa0eb3a5daa09fd7d583aa6330d98521'\\''; if [ -f \"$f\" ] && [ \"$(hash \"$f\")\" = aa0eb3a5daa09fd7d583aa6330d985217d180b858c97dab3ef247ebe8dfe8cc7 ]; then echo present; elif [ \"$(hash /dev/null)\" = none ]; then echo nohash; else echo missing; fi'"
+						"sh -c 'hash() { if command -v sha256sum >/dev/null 2>&1; then sha256sum \"$1\" | cut -d'\\'' '\\'' -f1; elif command -v shasum >/dev/null 2>&1; then shasum -a 256 \"$1\" | cut -d'\\'' '\\'' -f1; elif command -v openssl >/dev/null 2>&1; then openssl dgst -sha256 \"$1\" | sed '\\''s/.*= //'\\''; else echo none; fi; }; f='\\''/data/data/com.termux/files/home/.local/share/pi/tools/pi-env-aa0eb3a5daa09fd7d583aa6330d98521'\\''; if [ -f \"$f\" ] && [ \"$(hash \"$f\")\" = aa0eb3a5daa09fd7d583aa6330d985217d180b858c97dab3ef247ebe8dfe8cc7 ]; then echo present; elif [ \"$(hash /dev/null)\" = none ]; then echo nohash; else echo missing; fi'"
 					],
 					"stdin": ""
 				}
@@ -836,7 +836,7 @@
 						"HostKeyAlias=pi-env-phone",
 						"--",
 						"phone",
-						"sh -c 'hash() { if command -v sha256sum >/dev/null 2>&1; then sha256sum \"$1\" | cut -d'\\'' '\\'' -f1; elif command -v shasum >/dev/null 2>&1; then shasum -a 256 \"$1\" | cut -d'\\'' '\\'' -f1; elif command -v openssl >/dev/null 2>&1; then openssl dgst -sha256 \"$1\" | sed '\\''s/.*= //'\\''; else echo none; fi; }; f='\\''/data/data/com.termux/files/home/.pi/mobile/tools/pi-env-aa0eb3a5daa09fd7d583aa6330d98521'\\''; if [ -f \"$f\" ] && [ \"$(hash \"$f\")\" = aa0eb3a5daa09fd7d583aa6330d985217d180b858c97dab3ef247ebe8dfe8cc7 ]; then echo present; elif [ \"$(hash /dev/null)\" = none ]; then echo nohash; else echo missing; fi'"
+						"sh -c 'hash() { if command -v sha256sum >/dev/null 2>&1; then sha256sum \"$1\" | cut -d'\\'' '\\'' -f1; elif command -v shasum >/dev/null 2>&1; then shasum -a 256 \"$1\" | cut -d'\\'' '\\'' -f1; elif command -v openssl >/dev/null 2>&1; then openssl dgst -sha256 \"$1\" | sed '\\''s/.*= //'\\''; else echo none; fi; }; f='\\''/data/data/com.termux/files/home/.local/share/pi/tools/pi-env-aa0eb3a5daa09fd7d583aa6330d98521'\\''; if [ -f \"$f\" ] && [ \"$(hash \"$f\")\" = aa0eb3a5daa09fd7d583aa6330d985217d180b858c97dab3ef247ebe8dfe8cc7 ]; then echo present; elif [ \"$(hash /dev/null)\" = none ]; then echo nohash; else echo missing; fi'"
 					],
 					"stdin": ""
 				},
@@ -887,7 +887,7 @@
 						"HostKeyAlias=pi-env-phone",
 						"--",
 						"phone",
-						"sh -c 'set -e\nhash() { if command -v sha256sum >/dev/null 2>&1; then sha256sum \"$1\" | cut -d'\\'' '\\'' -f1; elif command -v shasum >/dev/null 2>&1; then shasum -a 256 \"$1\" | cut -d'\\'' '\\'' -f1; elif command -v openssl >/dev/null 2>&1; then openssl dgst -sha256 \"$1\" | sed '\\''s/.*= //'\\''; else echo none; fi; }\nf='\\''/data/data/com.termux/files/home/.pi/mobile/tools/pi-env-aa0eb3a5daa09fd7d583aa6330d98521'\\''\nd=$(dirname \"$f\")\nmkdir -p \"$d\"\nchmod 700 \"$d\"\nt=$(mktemp \"$d/.pi-env.XXXXXX\")\ncat > \"$t\"\nif [ \"$(hash \"$t\")\" != aa0eb3a5daa09fd7d583aa6330d985217d180b858c97dab3ef247ebe8dfe8cc7 ]; then rm -f \"$t\"; echo \"pi-env upload is corrupt\" >&2; exit 1; fi\nchmod 700 \"$t\"\nmv -f \"$t\" \"$f\"\nfor old in \"$d\"/pi-env-*; do [ \"$old\" = \"$f\" ] || rm -f \"$old\"; done\necho deployed'"
+						"sh -c 'set -e\nhash() { if command -v sha256sum >/dev/null 2>&1; then sha256sum \"$1\" | cut -d'\\'' '\\'' -f1; elif command -v shasum >/dev/null 2>&1; then shasum -a 256 \"$1\" | cut -d'\\'' '\\'' -f1; elif command -v openssl >/dev/null 2>&1; then openssl dgst -sha256 \"$1\" | sed '\\''s/.*= //'\\''; else echo none; fi; }\nf='\\''/data/data/com.termux/files/home/.local/share/pi/tools/pi-env-aa0eb3a5daa09fd7d583aa6330d98521'\\''\nd=$(dirname \"$f\")\nmkdir -p \"$d\"\nchmod 700 \"$d\"\nt=$(mktemp \"$d/.pi-env.XXXXXX\")\ncat > \"$t\"\nif [ \"$(hash \"$t\")\" != aa0eb3a5daa09fd7d583aa6330d985217d180b858c97dab3ef247ebe8dfe8cc7 ]; then rm -f \"$t\"; echo \"pi-env upload is corrupt\" >&2; exit 1; fi\nchmod 700 \"$t\"\nmv -f \"$t\" \"$f\"\nfor old in \"$d\"/pi-env-*; do [ \"$old\" = \"$f\" ] || rm -f \"$old\"; done\necho deployed'"
 					],
 					"stdin": "AIoZozK8S9Vk7n0MliWvPshX4XD6iRiiMbtK1GPtfAuVJK49x1bgb/mIF6EwuknTYux7CpQjrTzGVd9u+IcWoC+5SNJh63oJkyKsO8VU3m33hhWfLrhH0WDqeQiSIas6xFPdbPaFFJ4tt0bQX+l4B5EgqjnDUtxr9YQTnSy2Rc9e6HcGkB+pOMJR22r0gxKcK7VEzl3ndgWPHqg3wVDaafOCEZsqtEPNXOZ1BI4dpzbAT9lo8oEQmimzQsxb5XQDjRymNb9O2GfxgA+ZKLJBy1rkcwKMG6U0vk3XZvB/DpgnsUDKWeNyAYsapDO9TNZl734NlyawP8lY4nEAihmjMrxL1WTufQyWJa8+yFfhcPqJGKIxu0rUY+18C5Ukrj3HVuBv+YgXoTC6SdNi7HsKlCOtPMZV3274hxagL7lI0mHregmTIqw7xVTebfeGFZ8uuEfRYOp5CJIhqzrEU91s9oUUni23RtBf6XgHkSCqOcNS3Gv1hBOdLLZFz17odwaQH6k4wlHbavSDEpwrtUTOXed2BY8eqDfBUNpp84IRmyq0Q81c5nUEjh2nNsBP2WjygRCaKbNCzFvldAONHKY1v07YZ/GAD5koskHLWuRzAowbpTS+Tddm8H8OmCexQMpZ43IBixqkM71M1mXvfg2XJrA/yVjicQCKGaMyvEvVZO59DJYlrz7IV+Fw+okYojG7StRj7XwLlSSuPcdW4G/5iBehMLpJ02LsewqUI608xlXfbviHFqAvuUjSYet6CZMirDvFVN5t94YVny64R9Fg6nkIkiGrOsRT3Wz2hRSeLbdG0F/peAeRIKo5w1Lca/WEE50stkXPXuh3BpAfqTjCUdtq9IMSnCu1RM5d53YFjx6oN8FQ2mnzghGbKrRDzVzmdQSOHac2wE/ZaPKBEJops0LMW+V0A40cpjW/Tthn8YAPmSiyQcta5HMCjBulNL5N12bwfw6YJ7FAylnjcgGLGqQzvUzWZe9+DZcmsD/JWOJxAIoZozK8S9Vk7n0MliWvPshX4XD6iRiiMbtK1GPtfAuVJK49x1bgb/mIF6EwuknTYux7CpQjrTzGVd9u+IcWoC+5SNJh63oJkyKsO8VU3m33hhWfLrhH0WDqeQiSIas6xFPdbPaFFJ4tt0bQX+l4B5EgqjnDUtxr9YQTnSy2Rc9e6HcGkB+pOMJR22r0gxKcK7VEzl3ndgWPHqg3wVDaafOCEZsqtEPNXOZ1BI4dpzbAT9lo8oEQmimzQsxb5XQDjRymNb9O2GfxgA+ZKLJBy1rkcwKMG6U0vk3XZvB/DpgnsUDKWeNyAYsapDO9TNZl734NlyawPw=="
 				},
@@ -938,7 +938,7 @@
 						"HostKeyAlias=pi-env-phone",
 						"--",
 						"phone",
-						"'/data/data/com.termux/files/home/.pi/mobile/tools/pi-env-aa0eb3a5daa09fd7d583aa6330d98521'",
+						"'/data/data/com.termux/files/home/.local/share/pi/tools/pi-env-aa0eb3a5daa09fd7d583aa6330d98521'",
 						"serve",
 						"--token",
 						"<token>"
@@ -1059,7 +1059,7 @@
 						"HostKeyAlias=pi-env-win",
 						"--",
 						"win",
-						"powershell -NoProfile -NonInteractive -EncodedCommand JwBQAEkALQBFAE4AVgAtAFAAUgBPAEIARQAnADsAIAAnAFcAaQBuAGQAbwB3AHMAJwA7ACAAWwBTAHkAcwB0AGUAbQAuAFIAdQBuAHQAaQBtAGUALgBJAG4AdABlAHIAbwBwAFMAZQByAHYAaQBjAGUAcwAuAFIAdQBuAHQAaQBtAGUASQBuAGYAbwByAG0AYQB0AGkAbwBuAF0AOgA6AE8AUwBBAHIAYwBoAGkAdABlAGMAdAB1AHIAZQAuAFQAbwBTAHQAcgBpAG4AZwAoACkAOwAgACcALQAnADsAIAAkAEgATwBNAEUAOwAgACcALQAnADsAIAAnAC0AJwA="
+						"powershell -NoProfile -NonInteractive -EncodedCommand JwBQAEkALQBFAE4AVgAtAFAAUgBPAEIARQAnADsAIAAnAFcAaQBuAGQAbwB3AHMAJwA7ACAAWwBTAHkAcwB0AGUAbQAuAFIAdQBuAHQAaQBtAGUALgBJAG4AdABlAHIAbwBwAFMAZQByAHYAaQBjAGUAcwAuAFIAdQBuAHQAaQBtAGUASQBuAGYAbwByAG0AYQB0AGkAbwBuAF0AOgA6AE8AUwBBAHIAYwBoAGkAdABlAGMAdAB1AHIAZQAuAFQAbwBTAHQAcgBpAG4AZwAoACkAOwAgACcALQAnADsAIAAkAEgATwBNAEUAOwAgACcALQAnADsAIAAnAC0AJwA7ACAAaQBmACAAKAAkAGUAbgB2ADoATABPAEMAQQBMAEEAUABQAEQAQQBUAEEAKQAgAHsAIAAkAGUAbgB2ADoATABPAEMAQQBMAEEAUABQAEQAQQBUAEEAIAB9ACAAZQBsAHMAZQAgAHsAIAAnAC0AJwAgAH0A"
 					],
 					"stdin": ""
 				},
@@ -1161,7 +1161,7 @@
 						"HostKeyAlias=pi-env-win",
 						"--",
 						"win",
-						"powershell -NoProfile -NonInteractive -EncodedCommand JABmACAAPQAgACcAQwA6AFwAVQBzAGUAcgBzAFwASgBhAG4AZQAgAEQAbwBlAFwALgBwAGkAXABtAG8AYgBpAGwAZQBcAHQAbwBvAGwAcwBcAHAAaQAtAGUAbgB2AC0AYQBhADAAZQBiADMAYQA1AGQAYQBhADAAOQBmAGQANwBkADUAOAAzAGEAYQA2ADMAMwAwAGQAOQA4ADUAMgAxAC4AZQB4AGUAJwA7ACAAaQBmACAAKAAoAFQAZQBzAHQALQBQAGEAdABoACAALQBMAGkAdABlAHIAYQBsAFAAYQB0AGgAIAAkAGYAKQAgAC0AYQBuAGQAIAAoACgARwBlAHQALQBGAGkAbABlAEgAYQBzAGgAIAAtAEEAbABnAG8AcgBpAHQAaABtACAAUwBIAEEAMgA1ADYAIAAtAEwAaQB0AGUAcgBhAGwAUABhAHQAaAAgACQAZgApAC4ASABhAHMAaAAuAFQAbwBMAG8AdwBlAHIAKAApACAALQBlAHEAIAAnAGEAYQAwAGUAYgAzAGEANQBkAGEAYQAwADkAZgBkADcAZAA1ADgAMwBhAGEANgAzADMAMABkADkAOAA1ADIAMQA3AGQAMQA4ADAAYgA4ADUAOABjADkANwBkAGEAYgAzAGUAZgAyADQANwBlAGIAZQA4AGQAZgBlADgAYwBjADcAJwApACkAIAB7ACAAJwBwAHIAZQBzAGUAbgB0ACcAIAB9ACAAZQBsAHMAZQAgAHsAIAAnAG0AaQBzAHMAaQBuAGcAJwAgAH0A"
+						"powershell -NoProfile -NonInteractive -EncodedCommand JABmACAAPQAgACcAQwA6AFwAVQBzAGUAcgBzAFwASgBhAG4AZQAgAEQAbwBlAFwAQQBwAHAARABhAHQAYQBcAEwAbwBjAGEAbABcAFAAaQBcAFQAbwBvAGwAcwBcAHAAaQAtAGUAbgB2AC0AYQBhADAAZQBiADMAYQA1AGQAYQBhADAAOQBmAGQANwBkADUAOAAzAGEAYQA2ADMAMwAwAGQAOQA4ADUAMgAxAC4AZQB4AGUAJwA7ACAAaQBmACAAKAAoAFQAZQBzAHQALQBQAGEAdABoACAALQBMAGkAdABlAHIAYQBsAFAAYQB0AGgAIAAkAGYAKQAgAC0AYQBuAGQAIAAoACgARwBlAHQALQBGAGkAbABlAEgAYQBzAGgAIAAtAEEAbABnAG8AcgBpAHQAaABtACAAUwBIAEEAMgA1ADYAIAAtAEwAaQB0AGUAcgBhAGwAUABhAHQAaAAgACQAZgApAC4ASABhAHMAaAAuAFQAbwBMAG8AdwBlAHIAKAApACAALQBlAHEAIAAnAGEAYQAwAGUAYgAzAGEANQBkAGEAYQAwADkAZgBkADcAZAA1ADgAMwBhAGEANgAzADMAMABkADkAOAA1ADIAMQA3AGQAMQA4ADAAYgA4ADUAOABjADkANwBkAGEAYgAzAGUAZgAyADQANwBlAGIAZQA4AGQAZgBlADgAYwBjADcAJwApACkAIAB7ACAAJwBwAHIAZQBzAGUAbgB0ACcAIAB9ACAAZQBsAHMAZQAgAHsAIAAnAG0AaQBzAHMAaQBuAGcAJwAgAH0A"
 					],
 					"stdin": ""
 				},
@@ -1212,7 +1212,7 @@
 						"HostKeyAlias=pi-env-win",
 						"--",
 						"win",
-						"powershell -NoProfile -NonInteractive -EncodedCommand JABFAHIAcgBvAHIAQQBjAHQAaQBvAG4AUAByAGUAZgBlAHIAZQBuAGMAZQAgAD0AIAAnAFMAdABvAHAAJwA7ACAAJABmACAAPQAgACcAQwA6AFwAVQBzAGUAcgBzAFwASgBhAG4AZQAgAEQAbwBlAFwALgBwAGkAXABtAG8AYgBpAGwAZQBcAHQAbwBvAGwAcwBcAHAAaQAtAGUAbgB2AC0AYQBhADAAZQBiADMAYQA1AGQAYQBhADAAOQBmAGQANwBkADUAOAAzAGEAYQA2ADMAMwAwAGQAOQA4ADUAMgAxAC4AZQB4AGUAJwA7ACAAJABkACAAPQAgAFMAcABsAGkAdAAtAFAAYQB0AGgAIAAtAFAAYQByAGUAbgB0ACAAJABmADsAIABOAGUAdwAtAEkAdABlAG0AIAAtAEkAdABlAG0AVAB5AHAAZQAgAEQAaQByAGUAYwB0AG8AcgB5ACAALQBGAG8AcgBjAGUAIAAtAFAAYQB0AGgAIAAkAGQAIAB8ACAATwB1AHQALQBOAHUAbABsADsAIAAkAHQAIAA9ACAASgBvAGkAbgAtAFAAYQB0AGgAIAAkAGQAIAAoACcALgBwAGkALQBlAG4AdgAtACcAIAArACAAWwBnAHUAaQBkAF0AOgA6AE4AZQB3AEcAdQBpAGQAKAApAC4AVABvAFMAdAByAGkAbgBnACgAKQAgACsAIAAnAC4AdABtAHAAJwApADsAIAAkAHQAZQB4AHQAIAA9ACAATgBlAHcALQBPAGIAagBlAGMAdAAgAFMAeQBzAHQAZQBtAC4AVABlAHgAdAAuAFMAdAByAGkAbgBnAEIAdQBpAGwAZABlAHIAOwAgAGYAbwByAGUAYQBjAGgAIAAoACQAbABpAG4AZQAgAGkAbgAgACQAaQBuAHAAdQB0ACkAIAB7ACAAaQBmACAAKAAkAGwAaQBuAGUAIAAtAGUAcQAgACcAUABJAC0ARQBOAFYALQBFAE4ARAAnACkAIAB7ACAAYgByAGUAYQBrACAAfQA7ACAAWwB2AG8AaQBkAF0AJAB0AGUAeAB0AC4AQQBwAHAAZQBuAGQAKAAkAGwAaQBuAGUAKQAgAH0AOwAgACQAYgB5AHQAZQBzACAAPQAgAFsAQwBvAG4AdgBlAHIAdABdADoAOgBGAHIAbwBtAEIAYQBzAGUANgA0AFMAdAByAGkAbgBnACgAJAB0AGUAeAB0AC4AVABvAFMAdAByAGkAbgBnACgAKQApADsAIAAkAG8AdQB0ACAAPQAgAFsASQBPAC4ARgBpAGwAZQBdADoAOgBPAHAAZQBuACgAJAB0ACwAIAAnAEMAcgBlAGEAdABlAE4AZQB3ACcALAAgACcAVwByAGkAdABlACcALAAgACcATgBvAG4AZQAnACkAOwAgACQAbwB1AHQALgBXAHIAaQB0AGUAKAAkAGIAeQB0AGUAcwAsACAAMAAsACAAJABiAHkAdABlAHMALgBMAGUAbgBnAHQAaAApADsAIAAkAG8AdQB0AC4AQwBsAG8AcwBlACgAKQA7ACAAaQBmACAAKAAoAEcAZQB0AC0ARgBpAGwAZQBIAGEAcwBoACAALQBBAGwAZwBvAHIAaQB0AGgAbQAgAFMASABBADIANQA2ACAALQBMAGkAdABlAHIAYQBsAFAAYQB0AGgAIAAkAHQAKQAuAEgAYQBzAGgALgBUAG8ATABvAHcAZQByACgAKQAgAC0AbgBlACAAJwBhAGEAMABlAGIAMwBhADUAZABhAGEAMAA5AGYAZAA3AGQANQA4ADMAYQBhADYAMwAzADAAZAA5ADgANQAyADEANwBkADEAOAAwAGIAOAA1ADgAYwA5ADcAZABhAGIAMwBlAGYAMgA0ADcAZQBiAGUAOABkAGYAZQA4AGMAYwA3ACcAKQAgAHsAIABSAGUAbQBvAHYAZQAtAEkAdABlAG0AIAAtAEwAaQB0AGUAcgBhAGwAUABhAHQAaAAgACQAdAA7ACAAdABoAHIAbwB3ACAAJwBwAGkALQBlAG4AdgAgAHUAcABsAG8AYQBkACAAaQBzACAAYwBvAHIAcgB1AHAAdAAnACAAfQA7ACAAZgBvAHIAIAAoACQAaQAgAD0AIAAwADsAIAA7ACAAJABpACsAKwApACAAewAgAHQAcgB5ACAAewAgAE0AbwB2AGUALQBJAHQAZQBtACAALQBGAG8AcgBjAGUAIAAtAEwAaQB0AGUAcgBhAGwAUABhAHQAaAAgACQAdAAgAC0ARABlAHMAdABpAG4AYQB0AGkAbwBuACAAJABmADsAIABiAHIAZQBhAGsAIAB9ACAAYwBhAHQAYwBoACAAewAgAGkAZgAgACgAJABpACAALQBnAGUAIAAyADAAKQAgAHsAIAB0AGgAcgBvAHcAIAB9ADsAIABTAHQAYQByAHQALQBTAGwAZQBlAHAAIAAtAE0AaQBsAGwAaQBzAGUAYwBvAG4AZABzACAAMgA1ADAAIAB9ACAAfQA7ACAARwBlAHQALQBDAGgAaQBsAGQASQB0AGUAbQAgAC0ATABpAHQAZQByAGEAbABQAGEAdABoACAAJABkACAALQBGAGkAbAB0AGUAcgAgACcAcABpAC0AZQBuAHYALQAqAC4AZQB4AGUAJwAgAHwAIABXAGgAZQByAGUALQBPAGIAagBlAGMAdAAgAHsAIAAkAF8ALgBGAHUAbABsAE4AYQBtAGUAIAAtAG4AZQAgACQAZgAgAH0AIAB8ACAARgBvAHIARQBhAGMAaAAtAE8AYgBqAGUAYwB0ACAAewAgAFIAZQBtAG8AdgBlAC0ASQB0AGUAbQAgAC0ATABpAHQAZQByAGEAbABQAGEAdABoACAAJABfAC4ARgB1AGwAbABOAGEAbQBlACAALQBFAHIAcgBvAHIAQQBjAHQAaQBvAG4AIABTAGkAbABlAG4AdABsAHkAQwBvAG4AdABpAG4AdQBlACAAfQA7ACAAJwBkAGUAcABsAG8AeQBlAGQAJwA="
+						"powershell -NoProfile -NonInteractive -EncodedCommand JABFAHIAcgBvAHIAQQBjAHQAaQBvAG4AUAByAGUAZgBlAHIAZQBuAGMAZQAgAD0AIAAnAFMAdABvAHAAJwA7ACAAJABmACAAPQAgACcAQwA6AFwAVQBzAGUAcgBzAFwASgBhAG4AZQAgAEQAbwBlAFwAQQBwAHAARABhAHQAYQBcAEwAbwBjAGEAbABcAFAAaQBcAFQAbwBvAGwAcwBcAHAAaQAtAGUAbgB2AC0AYQBhADAAZQBiADMAYQA1AGQAYQBhADAAOQBmAGQANwBkADUAOAAzAGEAYQA2ADMAMwAwAGQAOQA4ADUAMgAxAC4AZQB4AGUAJwA7ACAAJABkACAAPQAgAFMAcABsAGkAdAAtAFAAYQB0AGgAIAAtAFAAYQByAGUAbgB0ACAAJABmADsAIABOAGUAdwAtAEkAdABlAG0AIAAtAEkAdABlAG0AVAB5AHAAZQAgAEQAaQByAGUAYwB0AG8AcgB5ACAALQBGAG8AcgBjAGUAIAAtAFAAYQB0AGgAIAAkAGQAIAB8ACAATwB1AHQALQBOAHUAbABsADsAIAAkAHQAIAA9ACAASgBvAGkAbgAtAFAAYQB0AGgAIAAkAGQAIAAoACcALgBwAGkALQBlAG4AdgAtACcAIAArACAAWwBnAHUAaQBkAF0AOgA6AE4AZQB3AEcAdQBpAGQAKAApAC4AVABvAFMAdAByAGkAbgBnACgAKQAgACsAIAAnAC4AdABtAHAAJwApADsAIAAkAHQAZQB4AHQAIAA9ACAATgBlAHcALQBPAGIAagBlAGMAdAAgAFMAeQBzAHQAZQBtAC4AVABlAHgAdAAuAFMAdAByAGkAbgBnAEIAdQBpAGwAZABlAHIAOwAgAGYAbwByAGUAYQBjAGgAIAAoACQAbABpAG4AZQAgAGkAbgAgACQAaQBuAHAAdQB0ACkAIAB7ACAAaQBmACAAKAAkAGwAaQBuAGUAIAAtAGUAcQAgACcAUABJAC0ARQBOAFYALQBFAE4ARAAnACkAIAB7ACAAYgByAGUAYQBrACAAfQA7ACAAWwB2AG8AaQBkAF0AJAB0AGUAeAB0AC4AQQBwAHAAZQBuAGQAKAAkAGwAaQBuAGUAKQAgAH0AOwAgACQAYgB5AHQAZQBzACAAPQAgAFsAQwBvAG4AdgBlAHIAdABdADoAOgBGAHIAbwBtAEIAYQBzAGUANgA0AFMAdAByAGkAbgBnACgAJAB0AGUAeAB0AC4AVABvAFMAdAByAGkAbgBnACgAKQApADsAIAAkAG8AdQB0ACAAPQAgAFsASQBPAC4ARgBpAGwAZQBdADoAOgBPAHAAZQBuACgAJAB0ACwAIAAnAEMAcgBlAGEAdABlAE4AZQB3ACcALAAgACcAVwByAGkAdABlACcALAAgACcATgBvAG4AZQAnACkAOwAgACQAbwB1AHQALgBXAHIAaQB0AGUAKAAkAGIAeQB0AGUAcwAsACAAMAAsACAAJABiAHkAdABlAHMALgBMAGUAbgBnAHQAaAApADsAIAAkAG8AdQB0AC4AQwBsAG8AcwBlACgAKQA7ACAAaQBmACAAKAAoAEcAZQB0AC0ARgBpAGwAZQBIAGEAcwBoACAALQBBAGwAZwBvAHIAaQB0AGgAbQAgAFMASABBADIANQA2ACAALQBMAGkAdABlAHIAYQBsAFAAYQB0AGgAIAAkAHQAKQAuAEgAYQBzAGgALgBUAG8ATABvAHcAZQByACgAKQAgAC0AbgBlACAAJwBhAGEAMABlAGIAMwBhADUAZABhAGEAMAA5AGYAZAA3AGQANQA4ADMAYQBhADYAMwAzADAAZAA5ADgANQAyADEANwBkADEAOAAwAGIAOAA1ADgAYwA5ADcAZABhAGIAMwBlAGYAMgA0ADcAZQBiAGUAOABkAGYAZQA4AGMAYwA3ACcAKQAgAHsAIABSAGUAbQBvAHYAZQAtAEkAdABlAG0AIAAtAEwAaQB0AGUAcgBhAGwAUABhAHQAaAAgACQAdAA7ACAAdABoAHIAbwB3ACAAJwBwAGkALQBlAG4AdgAgAHUAcABsAG8AYQBkACAAaQBzACAAYwBvAHIAcgB1AHAAdAAnACAAfQA7ACAAZgBvAHIAIAAoACQAaQAgAD0AIAAwADsAIAA7ACAAJABpACsAKwApACAAewAgAHQAcgB5ACAAewAgAE0AbwB2AGUALQBJAHQAZQBtACAALQBGAG8AcgBjAGUAIAAtAEwAaQB0AGUAcgBhAGwAUABhAHQAaAAgACQAdAAgAC0ARABlAHMAdABpAG4AYQB0AGkAbwBuACAAJABmADsAIABiAHIAZQBhAGsAIAB9ACAAYwBhAHQAYwBoACAAewAgAGkAZgAgACgAJABpACAALQBnAGUAIAAyADAAKQAgAHsAIAB0AGgAcgBvAHcAIAB9ADsAIABTAHQAYQByAHQALQBTAGwAZQBlAHAAIAAtAE0AaQBsAGwAaQBzAGUAYwBvAG4AZABzACAAMgA1ADAAIAB9ACAAfQA7ACAARwBlAHQALQBDAGgAaQBsAGQASQB0AGUAbQAgAC0ATABpAHQAZQByAGEAbABQAGEAdABoACAAJABkACAALQBGAGkAbAB0AGUAcgAgACcAcABpAC0AZQBuAHYALQAqAC4AZQB4AGUAJwAgAHwAIABXAGgAZQByAGUALQBPAGIAagBlAGMAdAAgAHsAIAAkAF8ALgBGAHUAbABsAE4AYQBtAGUAIAAtAG4AZQAgACQAZgAgAH0AIAB8ACAARgBvAHIARQBhAGMAaAAtAE8AYgBqAGUAYwB0ACAAewAgAFIAZQBtAG8AdgBlAC0ASQB0AGUAbQAgAC0ATABpAHQAZQByAGEAbABQAGEAdABoACAAJABfAC4ARgB1AGwAbABOAGEAbQBlACAALQBFAHIAcgBvAHIAQQBjAHQAaQBvAG4AIABTAGkAbABlAG4AdABsAHkAQwBvAG4AdABpAG4AdQBlACAAfQA7ACAAJwBkAGUAcABsAG8AeQBlAGQAJwA="
 					],
 					"stdin": "QUlvWm96SzhTOVZrN24wTWxpV3ZQc2hYNFhENmlSaWlNYnRLMUdQdGZBdVZKSzQ5eDFiZ2IvbUlGNkV3dWtuVFl1eDdDcFFqclR6RwpWZDl1K0ljV29DKzVTTkpoNjNvSmt5S3NPOFZVM20zM2hoV2ZMcmhIMFdEcWVRaVNJYXM2eEZQZGJQYUZGSjR0dDBiUVgrbDRCNUVnCnFqbkRVdHhyOVlRVG5TeTJSYzllNkhjR2tCK3BPTUpSMjJyMGd4S2NLN1ZFemwzbmRnV1BIcWczd1ZEYWFmT0NFWnNxdEVQTlhPWjEKQkk0ZHB6YkFUOWxvOG9FUW1pbXpRc3hiNVhRRGpSeW1OYjlPMkdmeGdBK1pLTEpCeTFya2N3S01HNlUwdmszWFp2Qi9EcGduc1VESwpXZU55QVlzYXBETzlUTlpsNzM0Tmx5YXdQOGxZNG5FQWlobWpNcnhMMVdUdWZReVdKYTgreUZmaGNQcUpHS0l4dTByVVkrMThDNVVrCnJqM0hWdUJ2K1lnWG9UQzZTZE5pN0hzS2xDT3RQTVpWMzI3NGh4YWdMN2xJMG1IcmVnbVRJcXc3eFZUZWJmZUdGWjh1dUVmUllPcDUKQ0pJaHF6ckVVOTFzOW9VVW5pMjNSdEJmNlhnSGtTQ3FPY05TM0d2MWhCT2RMTFpGejE3b2R3YVFINms0d2xIYmF2U0RFcHdydFVUTwpYZWQyQlk4ZXFEZkJVTnBwODRJUm15cTBRODFjNW5VRWpoMm5Oc0JQMldqeWdSQ2FLYk5DekZ2bGRBT05IS1kxdjA3WVovR0FENWtvCnNrSExXdVJ6QW93YnBUUytUZGRtOEg4T21DZXhRTXBaNDNJQml4cWtNNzFNMW1YdmZnMlhKckEveVZqaWNRQ0tHYU15dkV2VlpPNTkKREpZbHJ6N0lWK0Z3K29rWW9qRzdTdFJqN1h3TGxTU3VQY2RXNEcvNWlCZWhNTHBKMDJMc2V3cVVJNjA4eGxYZmJ2aUhGcUF2dVVqUwpZZXQ2Q1pNaXJEdkZWTjV0OTRZVm55NjRSOUZnNm5rSWtpR3JPc1JUM1d6MmhSU2VMYmRHMEYvcGVBZVJJS281dzFMY2EvV0VFNTBzCnRrWFBYdWgzQnBBZnFUakNVZHRxOUlNU25DdTFSTTVkNTNZRmp4Nm9OOEZRMm1uemdoR2JLclJEelZ6bWRRU09IYWMyd0UvWmFQS0IKRUpvcHMwTE1XK1YwQTQwY3BqVy9UdGhuOFlBUG1TaXlRY3RhNUhNQ2pCdWxOTDVOMTJid2Z3NllKN0ZBeWxuamNnR0xHcVF6dlV6VwpaZTkrRFpjbXNEL0pXT0p4QUlvWm96SzhTOVZrN24wTWxpV3ZQc2hYNFhENmlSaWlNYnRLMUdQdGZBdVZKSzQ5eDFiZ2IvbUlGNkV3CnVrblRZdXg3Q3BRanJUekdWZDl1K0ljV29DKzVTTkpoNjNvSmt5S3NPOFZVM20zM2hoV2ZMcmhIMFdEcWVRaVNJYXM2eEZQZGJQYUYKRko0dHQwYlFYK2w0QjVFZ3FqbkRVdHhyOVlRVG5TeTJSYzllNkhjR2tCK3BPTUpSMjJyMGd4S2NLN1ZFemwzbmRnV1BIcWczd1ZEYQphZk9DRVpzcXRFUE5YT1oxQkk0ZHB6YkFUOWxvOG9FUW1pbXpRc3hiNVhRRGpSeW1OYjlPMkdmeGdBK1pLTEpCeTFya2N3S01HNlUwCnZrM1hadkIvRHBnbnNVREtXZU55QVlzYXBETzlUTlpsNzM0Tmx5YXdQdz09ClBJLUVOVi1FTkQK"
 				},
@@ -1263,7 +1263,7 @@
 						"HostKeyAlias=pi-env-win",
 						"--",
 						"win",
-						"\"C:\\Users\\Jane Doe\\.pi\\mobile\\tools\\pi-env-aa0eb3a5daa09fd7d583aa6330d98521.exe\"",
+						"\"C:\\Users\\Jane Doe\\AppData\\Local\\Pi\\Tools\\pi-env-aa0eb3a5daa09fd7d583aa6330d98521.exe\"",
 						"serve",
 						"--token",
 						"<token>"
@@ -1384,7 +1384,7 @@
 						"HostKeyAlias=pi-env-win",
 						"--",
 						"win",
-						"powershell -NoProfile -NonInteractive -EncodedCommand JwBQAEkALQBFAE4AVgAtAFAAUgBPAEIARQAnADsAIAAnAFcAaQBuAGQAbwB3AHMAJwA7ACAAWwBTAHkAcwB0AGUAbQAuAFIAdQBuAHQAaQBtAGUALgBJAG4AdABlAHIAbwBwAFMAZQByAHYAaQBjAGUAcwAuAFIAdQBuAHQAaQBtAGUASQBuAGYAbwByAG0AYQB0AGkAbwBuAF0AOgA6AE8AUwBBAHIAYwBoAGkAdABlAGMAdAB1AHIAZQAuAFQAbwBTAHQAcgBpAG4AZwAoACkAOwAgACcALQAnADsAIAAkAEgATwBNAEUAOwAgACcALQAnADsAIAAnAC0AJwA="
+						"powershell -NoProfile -NonInteractive -EncodedCommand JwBQAEkALQBFAE4AVgAtAFAAUgBPAEIARQAnADsAIAAnAFcAaQBuAGQAbwB3AHMAJwA7ACAAWwBTAHkAcwB0AGUAbQAuAFIAdQBuAHQAaQBtAGUALgBJAG4AdABlAHIAbwBwAFMAZQByAHYAaQBjAGUAcwAuAFIAdQBuAHQAaQBtAGUASQBuAGYAbwByAG0AYQB0AGkAbwBuAF0AOgA6AE8AUwBBAHIAYwBoAGkAdABlAGMAdAB1AHIAZQAuAFQAbwBTAHQAcgBpAG4AZwAoACkAOwAgACcALQAnADsAIAAkAEgATwBNAEUAOwAgACcALQAnADsAIAAnAC0AJwA7ACAAaQBmACAAKAAkAGUAbgB2ADoATABPAEMAQQBMAEEAUABQAEQAQQBUAEEAKQAgAHsAIAAkAGUAbgB2ADoATABPAEMAQQBMAEEAUABQAEQAQQBUAEEAIAB9ACAAZQBsAHMAZQAgAHsAIAAnAC0AJwAgAH0A"
 					],
 					"stdin": ""
 				},
@@ -1486,7 +1486,7 @@
 						"HostKeyAlias=pi-env-win",
 						"--",
 						"win",
-						"powershell -NoProfile -NonInteractive -EncodedCommand JABmACAAPQAgACcAQwA6AFwAVQBzAGUAcgBzAFwAbQBlAFwALgBwAGkAXABtAG8AYgBpAGwAZQBcAHQAbwBvAGwAcwBcAHAAaQAtAGUAbgB2AC0AYQBhADAAZQBiADMAYQA1AGQAYQBhADAAOQBmAGQANwBkADUAOAAzAGEAYQA2ADMAMwAwAGQAOQA4ADUAMgAxAC4AZQB4AGUAJwA7ACAAaQBmACAAKAAoAFQAZQBzAHQALQBQAGEAdABoACAALQBMAGkAdABlAHIAYQBsAFAAYQB0AGgAIAAkAGYAKQAgAC0AYQBuAGQAIAAoACgARwBlAHQALQBGAGkAbABlAEgAYQBzAGgAIAAtAEEAbABnAG8AcgBpAHQAaABtACAAUwBIAEEAMgA1ADYAIAAtAEwAaQB0AGUAcgBhAGwAUABhAHQAaAAgACQAZgApAC4ASABhAHMAaAAuAFQAbwBMAG8AdwBlAHIAKAApACAALQBlAHEAIAAnAGEAYQAwAGUAYgAzAGEANQBkAGEAYQAwADkAZgBkADcAZAA1ADgAMwBhAGEANgAzADMAMABkADkAOAA1ADIAMQA3AGQAMQA4ADAAYgA4ADUAOABjADkANwBkAGEAYgAzAGUAZgAyADQANwBlAGIAZQA4AGQAZgBlADgAYwBjADcAJwApACkAIAB7ACAAJwBwAHIAZQBzAGUAbgB0ACcAIAB9ACAAZQBsAHMAZQAgAHsAIAAnAG0AaQBzAHMAaQBuAGcAJwAgAH0A"
+						"powershell -NoProfile -NonInteractive -EncodedCommand JABmACAAPQAgACcAQwA6AFwAVQBzAGUAcgBzAFwAbQBlAFwAQQBwAHAARABhAHQAYQBcAEwAbwBjAGEAbABcAFAAaQBcAFQAbwBvAGwAcwBcAHAAaQAtAGUAbgB2AC0AYQBhADAAZQBiADMAYQA1AGQAYQBhADAAOQBmAGQANwBkADUAOAAzAGEAYQA2ADMAMwAwAGQAOQA4ADUAMgAxAC4AZQB4AGUAJwA7ACAAaQBmACAAKAAoAFQAZQBzAHQALQBQAGEAdABoACAALQBMAGkAdABlAHIAYQBsAFAAYQB0AGgAIAAkAGYAKQAgAC0AYQBuAGQAIAAoACgARwBlAHQALQBGAGkAbABlAEgAYQBzAGgAIAAtAEEAbABnAG8AcgBpAHQAaABtACAAUwBIAEEAMgA1ADYAIAAtAEwAaQB0AGUAcgBhAGwAUABhAHQAaAAgACQAZgApAC4ASABhAHMAaAAuAFQAbwBMAG8AdwBlAHIAKAApACAALQBlAHEAIAAnAGEAYQAwAGUAYgAzAGEANQBkAGEAYQAwADkAZgBkADcAZAA1ADgAMwBhAGEANgAzADMAMABkADkAOAA1ADIAMQA3AGQAMQA4ADAAYgA4ADUAOABjADkANwBkAGEAYgAzAGUAZgAyADQANwBlAGIAZQA4AGQAZgBlADgAYwBjADcAJwApACkAIAB7ACAAJwBwAHIAZQBzAGUAbgB0ACcAIAB9ACAAZQBsAHMAZQAgAHsAIAAnAG0AaQBzAHMAaQBuAGcAJwAgAH0A"
 					],
 					"stdin": ""
 				},
@@ -1537,7 +1537,7 @@
 						"HostKeyAlias=pi-env-win",
 						"--",
 						"win",
-						"& 'C:\\Users\\me\\.pi\\mobile\\tools\\pi-env-aa0eb3a5daa09fd7d583aa6330d98521.exe'",
+						"& 'C:\\Users\\me\\AppData\\Local\\Pi\\Tools\\pi-env-aa0eb3a5daa09fd7d583aa6330d98521.exe'",
 						"serve",
 						"--token",
 						"<token>"
@@ -1658,7 +1658,7 @@
 						"HostKeyAlias=pi-env-win",
 						"--",
 						"win",
-						"powershell -NoProfile -NonInteractive -EncodedCommand JwBQAEkALQBFAE4AVgAtAFAAUgBPAEIARQAnADsAIAAnAFcAaQBuAGQAbwB3AHMAJwA7ACAAWwBTAHkAcwB0AGUAbQAuAFIAdQBuAHQAaQBtAGUALgBJAG4AdABlAHIAbwBwAFMAZQByAHYAaQBjAGUAcwAuAFIAdQBuAHQAaQBtAGUASQBuAGYAbwByAG0AYQB0AGkAbwBuAF0AOgA6AE8AUwBBAHIAYwBoAGkAdABlAGMAdAB1AHIAZQAuAFQAbwBTAHQAcgBpAG4AZwAoACkAOwAgACcALQAnADsAIAAkAEgATwBNAEUAOwAgACcALQAnADsAIAAnAC0AJwA="
+						"powershell -NoProfile -NonInteractive -EncodedCommand JwBQAEkALQBFAE4AVgAtAFAAUgBPAEIARQAnADsAIAAnAFcAaQBuAGQAbwB3AHMAJwA7ACAAWwBTAHkAcwB0AGUAbQAuAFIAdQBuAHQAaQBtAGUALgBJAG4AdABlAHIAbwBwAFMAZQByAHYAaQBjAGUAcwAuAFIAdQBuAHQAaQBtAGUASQBuAGYAbwByAG0AYQB0AGkAbwBuAF0AOgA6AE8AUwBBAHIAYwBoAGkAdABlAGMAdAB1AHIAZQAuAFQAbwBTAHQAcgBpAG4AZwAoACkAOwAgACcALQAnADsAIAAkAEgATwBNAEUAOwAgACcALQAnADsAIAAnAC0AJwA7ACAAaQBmACAAKAAkAGUAbgB2ADoATABPAEMAQQBMAEEAUABQAEQAQQBUAEEAKQAgAHsAIAAkAGUAbgB2ADoATABPAEMAQQBMAEEAUABQAEQAQQBUAEEAIAB9ACAAZQBsAHMAZQAgAHsAIAAnAC0AJwAgAH0A"
 					],
 					"stdin": ""
 				},
@@ -1760,7 +1760,7 @@
 						"HostKeyAlias=pi-env-win",
 						"--",
 						"win",
-						"powershell -NoProfile -NonInteractive -EncodedCommand JABmACAAPQAgACcAQwA6AFwAVQBzAGUAcgBzAFwAbQBlAFwALgBwAGkAXABtAG8AYgBpAGwAZQBcAHQAbwBvAGwAcwBcAHAAaQAtAGUAbgB2AC0AYQBhADAAZQBiADMAYQA1AGQAYQBhADAAOQBmAGQANwBkADUAOAAzAGEAYQA2ADMAMwAwAGQAOQA4ADUAMgAxAC4AZQB4AGUAJwA7ACAAaQBmACAAKAAoAFQAZQBzAHQALQBQAGEAdABoACAALQBMAGkAdABlAHIAYQBsAFAAYQB0AGgAIAAkAGYAKQAgAC0AYQBuAGQAIAAoACgARwBlAHQALQBGAGkAbABlAEgAYQBzAGgAIAAtAEEAbABnAG8AcgBpAHQAaABtACAAUwBIAEEAMgA1ADYAIAAtAEwAaQB0AGUAcgBhAGwAUABhAHQAaAAgACQAZgApAC4ASABhAHMAaAAuAFQAbwBMAG8AdwBlAHIAKAApACAALQBlAHEAIAAnAGEAYQAwAGUAYgAzAGEANQBkAGEAYQAwADkAZgBkADcAZAA1ADgAMwBhAGEANgAzADMAMABkADkAOAA1ADIAMQA3AGQAMQA4ADAAYgA4ADUAOABjADkANwBkAGEAYgAzAGUAZgAyADQANwBlAGIAZQA4AGQAZgBlADgAYwBjADcAJwApACkAIAB7ACAAJwBwAHIAZQBzAGUAbgB0ACcAIAB9ACAAZQBsAHMAZQAgAHsAIAAnAG0AaQBzAHMAaQBuAGcAJwAgAH0A"
+						"powershell -NoProfile -NonInteractive -EncodedCommand JABmACAAPQAgACcAQwA6AFwAVQBzAGUAcgBzAFwAbQBlAFwAQQBwAHAARABhAHQAYQBcAEwAbwBjAGEAbABcAFAAaQBcAFQAbwBvAGwAcwBcAHAAaQAtAGUAbgB2AC0AYQBhADAAZQBiADMAYQA1AGQAYQBhADAAOQBmAGQANwBkADUAOAAzAGEAYQA2ADMAMwAwAGQAOQA4ADUAMgAxAC4AZQB4AGUAJwA7ACAAaQBmACAAKAAoAFQAZQBzAHQALQBQAGEAdABoACAALQBMAGkAdABlAHIAYQBsAFAAYQB0AGgAIAAkAGYAKQAgAC0AYQBuAGQAIAAoACgARwBlAHQALQBGAGkAbABlAEgAYQBzAGgAIAAtAEEAbABnAG8AcgBpAHQAaABtACAAUwBIAEEAMgA1ADYAIAAtAEwAaQB0AGUAcgBhAGwAUABhAHQAaAAgACQAZgApAC4ASABhAHMAaAAuAFQAbwBMAG8AdwBlAHIAKAApACAALQBlAHEAIAAnAGEAYQAwAGUAYgAzAGEANQBkAGEAYQAwADkAZgBkADcAZAA1ADgAMwBhAGEANgAzADMAMABkADkAOAA1ADIAMQA3AGQAMQA4ADAAYgA4ADUAOABjADkANwBkAGEAYgAzAGUAZgAyADQANwBlAGIAZQA4AGQAZgBlADgAYwBjADcAJwApACkAIAB7ACAAJwBwAHIAZQBzAGUAbgB0ACcAIAB9ACAAZQBsAHMAZQAgAHsAIAAnAG0AaQBzAHMAaQBuAGcAJwAgAH0A"
 					],
 					"stdin": ""
 				},
@@ -1811,7 +1811,7 @@
 						"HostKeyAlias=pi-env-win",
 						"--",
 						"win",
-						"C:\\Users\\me\\.pi\\mobile\\tools\\pi-env-aa0eb3a5daa09fd7d583aa6330d98521.exe",
+						"C:\\Users\\me\\AppData\\Local\\Pi\\Tools\\pi-env-aa0eb3a5daa09fd7d583aa6330d98521.exe",
 						"serve",
 						"--token",
 						"<token>"
@@ -2117,7 +2117,7 @@
 						"HostKeyAlias=pi-env-box",
 						"--",
 						"box",
-						"powershell -NoProfile -NonInteractive -EncodedCommand JwBQAEkALQBFAE4AVgAtAFAAUgBPAEIARQAnADsAIAAnAFcAaQBuAGQAbwB3AHMAJwA7ACAAWwBTAHkAcwB0AGUAbQAuAFIAdQBuAHQAaQBtAGUALgBJAG4AdABlAHIAbwBwAFMAZQByAHYAaQBjAGUAcwAuAFIAdQBuAHQAaQBtAGUASQBuAGYAbwByAG0AYQB0AGkAbwBuAF0AOgA6AE8AUwBBAHIAYwBoAGkAdABlAGMAdAB1AHIAZQAuAFQAbwBTAHQAcgBpAG4AZwAoACkAOwAgACcALQAnADsAIAAkAEgATwBNAEUAOwAgACcALQAnADsAIAAnAC0AJwA="
+						"powershell -NoProfile -NonInteractive -EncodedCommand JwBQAEkALQBFAE4AVgAtAFAAUgBPAEIARQAnADsAIAAnAFcAaQBuAGQAbwB3AHMAJwA7ACAAWwBTAHkAcwB0AGUAbQAuAFIAdQBuAHQAaQBtAGUALgBJAG4AdABlAHIAbwBwAFMAZQByAHYAaQBjAGUAcwAuAFIAdQBuAHQAaQBtAGUASQBuAGYAbwByAG0AYQB0AGkAbwBuAF0AOgA6AE8AUwBBAHIAYwBoAGkAdABlAGMAdAB1AHIAZQAuAFQAbwBTAHQAcgBpAG4AZwAoACkAOwAgACcALQAnADsAIAAkAEgATwBNAEUAOwAgACcALQAnADsAIAAnAC0AJwA7ACAAaQBmACAAKAAkAGUAbgB2ADoATABPAEMAQQBMAEEAUABQAEQAQQBUAEEAKQAgAHsAIAAkAGUAbgB2ADoATABPAEMAQQBMAEEAUABQAEQAQQBUAEEAIAB9ACAAZQBsAHMAZQAgAHsAIAAnAC0AJwAgAH0A"
 					],
 					"stdin": ""
 				}
@@ -2231,7 +2231,7 @@
 						"HostKeyAlias=pi-env-box",
 						"--",
 						"box",
-						"powershell -NoProfile -NonInteractive -EncodedCommand JwBQAEkALQBFAE4AVgAtAFAAUgBPAEIARQAnADsAIAAnAFcAaQBuAGQAbwB3AHMAJwA7ACAAWwBTAHkAcwB0AGUAbQAuAFIAdQBuAHQAaQBtAGUALgBJAG4AdABlAHIAbwBwAFMAZQByAHYAaQBjAGUAcwAuAFIAdQBuAHQAaQBtAGUASQBuAGYAbwByAG0AYQB0AGkAbwBuAF0AOgA6AE8AUwBBAHIAYwBoAGkAdABlAGMAdAB1AHIAZQAuAFQAbwBTAHQAcgBpAG4AZwAoACkAOwAgACcALQAnADsAIAAkAEgATwBNAEUAOwAgACcALQAnADsAIAAnAC0AJwA="
+						"powershell -NoProfile -NonInteractive -EncodedCommand JwBQAEkALQBFAE4AVgAtAFAAUgBPAEIARQAnADsAIAAnAFcAaQBuAGQAbwB3AHMAJwA7ACAAWwBTAHkAcwB0AGUAbQAuAFIAdQBuAHQAaQBtAGUALgBJAG4AdABlAHIAbwBwAFMAZQByAHYAaQBjAGUAcwAuAFIAdQBuAHQAaQBtAGUASQBuAGYAbwByAG0AYQB0AGkAbwBuAF0AOgA6AE8AUwBBAHIAYwBoAGkAdABlAGMAdAB1AHIAZQAuAFQAbwBTAHQAcgBpAG4AZwAoACkAOwAgACcALQAnADsAIAAkAEgATwBNAEUAOwAgACcALQAnADsAIAAnAC0AJwA7ACAAaQBmACAAKAAkAGUAbgB2ADoATABPAEMAQQBMAEEAUABQAEQAQQBUAEEAKQAgAHsAIAAkAGUAbgB2ADoATABPAEMAQQBMAEEAUABQAEQAQQBUAEEAIAB9ACAAZQBsAHMAZQAgAHsAIAAnAC0AJwAgAH0A"
 					],
 					"stdin": ""
 				}
@@ -2471,7 +2471,7 @@
 						"HostKeyAlias=pi-env-box",
 						"--",
 						"box",
-						"sh -c 'hash() { if command -v sha256sum >/dev/null 2>&1; then sha256sum \"$1\" | cut -d'\\'' '\\'' -f1; elif command -v shasum >/dev/null 2>&1; then shasum -a 256 \"$1\" | cut -d'\\'' '\\'' -f1; elif command -v openssl >/dev/null 2>&1; then openssl dgst -sha256 \"$1\" | sed '\\''s/.*= //'\\''; else echo none; fi; }; f='\\''/home/me/.pi/mobile/tools/pi-env-aa0eb3a5daa09fd7d583aa6330d98521'\\''; if [ -f \"$f\" ] && [ \"$(hash \"$f\")\" = aa0eb3a5daa09fd7d583aa6330d985217d180b858c97dab3ef247ebe8dfe8cc7 ]; then echo present; elif [ \"$(hash /dev/null)\" = none ]; then echo nohash; else echo missing; fi'"
+						"sh -c 'hash() { if command -v sha256sum >/dev/null 2>&1; then sha256sum \"$1\" | cut -d'\\'' '\\'' -f1; elif command -v shasum >/dev/null 2>&1; then shasum -a 256 \"$1\" | cut -d'\\'' '\\'' -f1; elif command -v openssl >/dev/null 2>&1; then openssl dgst -sha256 \"$1\" | sed '\\''s/.*= //'\\''; else echo none; fi; }; f='\\''/home/me/.local/share/pi/tools/pi-env-aa0eb3a5daa09fd7d583aa6330d98521'\\''; if [ -f \"$f\" ] && [ \"$(hash \"$f\")\" = aa0eb3a5daa09fd7d583aa6330d985217d180b858c97dab3ef247ebe8dfe8cc7 ]; then echo present; elif [ \"$(hash /dev/null)\" = none ]; then echo nohash; else echo missing; fi'"
 					],
 					"stdin": ""
 				},
@@ -2522,7 +2522,7 @@
 						"HostKeyAlias=pi-env-box",
 						"--",
 						"box",
-						"sh -c 'set -e\nhash() { if command -v sha256sum >/dev/null 2>&1; then sha256sum \"$1\" | cut -d'\\'' '\\'' -f1; elif command -v shasum >/dev/null 2>&1; then shasum -a 256 \"$1\" | cut -d'\\'' '\\'' -f1; elif command -v openssl >/dev/null 2>&1; then openssl dgst -sha256 \"$1\" | sed '\\''s/.*= //'\\''; else echo none; fi; }\nf='\\''/home/me/.pi/mobile/tools/pi-env-aa0eb3a5daa09fd7d583aa6330d98521'\\''\nd=$(dirname \"$f\")\nmkdir -p \"$d\"\nchmod 700 \"$d\"\nt=$(mktemp \"$d/.pi-env.XXXXXX\")\ncat > \"$t\"\nif [ \"$(hash \"$t\")\" != aa0eb3a5daa09fd7d583aa6330d985217d180b858c97dab3ef247ebe8dfe8cc7 ]; then rm -f \"$t\"; echo \"pi-env upload is corrupt\" >&2; exit 1; fi\nchmod 700 \"$t\"\nmv -f \"$t\" \"$f\"\nfor old in \"$d\"/pi-env-*; do [ \"$old\" = \"$f\" ] || rm -f \"$old\"; done\necho deployed'"
+						"sh -c 'set -e\nhash() { if command -v sha256sum >/dev/null 2>&1; then sha256sum \"$1\" | cut -d'\\'' '\\'' -f1; elif command -v shasum >/dev/null 2>&1; then shasum -a 256 \"$1\" | cut -d'\\'' '\\'' -f1; elif command -v openssl >/dev/null 2>&1; then openssl dgst -sha256 \"$1\" | sed '\\''s/.*= //'\\''; else echo none; fi; }\nf='\\''/home/me/.local/share/pi/tools/pi-env-aa0eb3a5daa09fd7d583aa6330d98521'\\''\nd=$(dirname \"$f\")\nmkdir -p \"$d\"\nchmod 700 \"$d\"\nt=$(mktemp \"$d/.pi-env.XXXXXX\")\ncat > \"$t\"\nif [ \"$(hash \"$t\")\" != aa0eb3a5daa09fd7d583aa6330d985217d180b858c97dab3ef247ebe8dfe8cc7 ]; then rm -f \"$t\"; echo \"pi-env upload is corrupt\" >&2; exit 1; fi\nchmod 700 \"$t\"\nmv -f \"$t\" \"$f\"\nfor old in \"$d\"/pi-env-*; do [ \"$old\" = \"$f\" ] || rm -f \"$old\"; done\necho deployed'"
 					],
 					"stdin": "AIoZozK8S9Vk7n0MliWvPshX4XD6iRiiMbtK1GPtfAuVJK49x1bgb/mIF6EwuknTYux7CpQjrTzGVd9u+IcWoC+5SNJh63oJkyKsO8VU3m33hhWfLrhH0WDqeQiSIas6xFPdbPaFFJ4tt0bQX+l4B5EgqjnDUtxr9YQTnSy2Rc9e6HcGkB+pOMJR22r0gxKcK7VEzl3ndgWPHqg3wVDaafOCEZsqtEPNXOZ1BI4dpzbAT9lo8oEQmimzQsxb5XQDjRymNb9O2GfxgA+ZKLJBy1rkcwKMG6U0vk3XZvB/DpgnsUDKWeNyAYsapDO9TNZl734NlyawP8lY4nEAihmjMrxL1WTufQyWJa8+yFfhcPqJGKIxu0rUY+18C5Ukrj3HVuBv+YgXoTC6SdNi7HsKlCOtPMZV3274hxagL7lI0mHregmTIqw7xVTebfeGFZ8uuEfRYOp5CJIhqzrEU91s9oUUni23RtBf6XgHkSCqOcNS3Gv1hBOdLLZFz17odwaQH6k4wlHbavSDEpwrtUTOXed2BY8eqDfBUNpp84IRmyq0Q81c5nUEjh2nNsBP2WjygRCaKbNCzFvldAONHKY1v07YZ/GAD5koskHLWuRzAowbpTS+Tddm8H8OmCexQMpZ43IBixqkM71M1mXvfg2XJrA/yVjicQCKGaMyvEvVZO59DJYlrz7IV+Fw+okYojG7StRj7XwLlSSuPcdW4G/5iBehMLpJ02LsewqUI608xlXfbviHFqAvuUjSYet6CZMirDvFVN5t94YVny64R9Fg6nkIkiGrOsRT3Wz2hRSeLbdG0F/peAeRIKo5w1Lca/WEE50stkXPXuh3BpAfqTjCUdtq9IMSnCu1RM5d53YFjx6oN8FQ2mnzghGbKrRDzVzmdQSOHac2wE/ZaPKBEJops0LMW+V0A40cpjW/Tthn8YAPmSiyQcta5HMCjBulNL5N12bwfw6YJ7FAylnjcgGLGqQzvUzWZe9+DZcmsD/JWOJxAIoZozK8S9Vk7n0MliWvPshX4XD6iRiiMbtK1GPtfAuVJK49x1bgb/mIF6EwuknTYux7CpQjrTzGVd9u+IcWoC+5SNJh63oJkyKsO8VU3m33hhWfLrhH0WDqeQiSIas6xFPdbPaFFJ4tt0bQX+l4B5EgqjnDUtxr9YQTnSy2Rc9e6HcGkB+pOMJR22r0gxKcK7VEzl3ndgWPHqg3wVDaafOCEZsqtEPNXOZ1BI4dpzbAT9lo8oEQmimzQsxb5XQDjRymNb9O2GfxgA+ZKLJBy1rkcwKMG6U0vk3XZvB/DpgnsUDKWeNyAYsapDO9TNZl734NlyawPw=="
 				}
@@ -2766,7 +2766,7 @@
 						"HostKeyAlias=pi-env-box",
 						"--",
 						"box",
-						"sh -c 'hash() { if command -v sha256sum >/dev/null 2>&1; then sha256sum \"$1\" | cut -d'\\'' '\\'' -f1; elif command -v shasum >/dev/null 2>&1; then shasum -a 256 \"$1\" | cut -d'\\'' '\\'' -f1; elif command -v openssl >/dev/null 2>&1; then openssl dgst -sha256 \"$1\" | sed '\\''s/.*= //'\\''; else echo none; fi; }; f='\\''/home/me/.pi/mobile/tools/pi-env-aa0eb3a5daa09fd7d583aa6330d98521'\\''; if [ -f \"$f\" ] && [ \"$(hash \"$f\")\" = aa0eb3a5daa09fd7d583aa6330d985217d180b858c97dab3ef247ebe8dfe8cc7 ]; then echo present; elif [ \"$(hash /dev/null)\" = none ]; then echo nohash; else echo missing; fi'"
+						"sh -c 'hash() { if command -v sha256sum >/dev/null 2>&1; then sha256sum \"$1\" | cut -d'\\'' '\\'' -f1; elif command -v shasum >/dev/null 2>&1; then shasum -a 256 \"$1\" | cut -d'\\'' '\\'' -f1; elif command -v openssl >/dev/null 2>&1; then openssl dgst -sha256 \"$1\" | sed '\\''s/.*= //'\\''; else echo none; fi; }; f='\\''/home/me/.local/share/pi/tools/pi-env-aa0eb3a5daa09fd7d583aa6330d98521'\\''; if [ -f \"$f\" ] && [ \"$(hash \"$f\")\" = aa0eb3a5daa09fd7d583aa6330d985217d180b858c97dab3ef247ebe8dfe8cc7 ]; then echo present; elif [ \"$(hash /dev/null)\" = none ]; then echo nohash; else echo missing; fi'"
 					],
 					"stdin": ""
 				},
@@ -2817,7 +2817,7 @@
 						"HostKeyAlias=pi-env-box",
 						"--",
 						"box",
-						"sh -c 'set -e\nhash() { if command -v sha256sum >/dev/null 2>&1; then sha256sum \"$1\" | cut -d'\\'' '\\'' -f1; elif command -v shasum >/dev/null 2>&1; then shasum -a 256 \"$1\" | cut -d'\\'' '\\'' -f1; elif command -v openssl >/dev/null 2>&1; then openssl dgst -sha256 \"$1\" | sed '\\''s/.*= //'\\''; else echo none; fi; }\nf='\\''/home/me/.pi/mobile/tools/pi-env-aa0eb3a5daa09fd7d583aa6330d98521'\\''\nd=$(dirname \"$f\")\nmkdir -p \"$d\"\nchmod 700 \"$d\"\nt=$(mktemp \"$d/.pi-env.XXXXXX\")\ncat > \"$t\"\nif [ \"$(hash \"$t\")\" != aa0eb3a5daa09fd7d583aa6330d985217d180b858c97dab3ef247ebe8dfe8cc7 ]; then rm -f \"$t\"; echo \"pi-env upload is corrupt\" >&2; exit 1; fi\nchmod 700 \"$t\"\nmv -f \"$t\" \"$f\"\nfor old in \"$d\"/pi-env-*; do [ \"$old\" = \"$f\" ] || rm -f \"$old\"; done\necho deployed'"
+						"sh -c 'set -e\nhash() { if command -v sha256sum >/dev/null 2>&1; then sha256sum \"$1\" | cut -d'\\'' '\\'' -f1; elif command -v shasum >/dev/null 2>&1; then shasum -a 256 \"$1\" | cut -d'\\'' '\\'' -f1; elif command -v openssl >/dev/null 2>&1; then openssl dgst -sha256 \"$1\" | sed '\\''s/.*= //'\\''; else echo none; fi; }\nf='\\''/home/me/.local/share/pi/tools/pi-env-aa0eb3a5daa09fd7d583aa6330d98521'\\''\nd=$(dirname \"$f\")\nmkdir -p \"$d\"\nchmod 700 \"$d\"\nt=$(mktemp \"$d/.pi-env.XXXXXX\")\ncat > \"$t\"\nif [ \"$(hash \"$t\")\" != aa0eb3a5daa09fd7d583aa6330d985217d180b858c97dab3ef247ebe8dfe8cc7 ]; then rm -f \"$t\"; echo \"pi-env upload is corrupt\" >&2; exit 1; fi\nchmod 700 \"$t\"\nmv -f \"$t\" \"$f\"\nfor old in \"$d\"/pi-env-*; do [ \"$old\" = \"$f\" ] || rm -f \"$old\"; done\necho deployed'"
 					],
 					"stdin": "AIoZozK8S9Vk7n0MliWvPshX4XD6iRiiMbtK1GPtfAuVJK49x1bgb/mIF6EwuknTYux7CpQjrTzGVd9u+IcWoC+5SNJh63oJkyKsO8VU3m33hhWfLrhH0WDqeQiSIas6xFPdbPaFFJ4tt0bQX+l4B5EgqjnDUtxr9YQTnSy2Rc9e6HcGkB+pOMJR22r0gxKcK7VEzl3ndgWPHqg3wVDaafOCEZsqtEPNXOZ1BI4dpzbAT9lo8oEQmimzQsxb5XQDjRymNb9O2GfxgA+ZKLJBy1rkcwKMG6U0vk3XZvB/DpgnsUDKWeNyAYsapDO9TNZl734NlyawP8lY4nEAihmjMrxL1WTufQyWJa8+yFfhcPqJGKIxu0rUY+18C5Ukrj3HVuBv+YgXoTC6SdNi7HsKlCOtPMZV3274hxagL7lI0mHregmTIqw7xVTebfeGFZ8uuEfRYOp5CJIhqzrEU91s9oUUni23RtBf6XgHkSCqOcNS3Gv1hBOdLLZFz17odwaQH6k4wlHbavSDEpwrtUTOXed2BY8eqDfBUNpp84IRmyq0Q81c5nUEjh2nNsBP2WjygRCaKbNCzFvldAONHKY1v07YZ/GAD5koskHLWuRzAowbpTS+Tddm8H8OmCexQMpZ43IBixqkM71M1mXvfg2XJrA/yVjicQCKGaMyvEvVZO59DJYlrz7IV+Fw+okYojG7StRj7XwLlSSuPcdW4G/5iBehMLpJ02LsewqUI608xlXfbviHFqAvuUjSYet6CZMirDvFVN5t94YVny64R9Fg6nkIkiGrOsRT3Wz2hRSeLbdG0F/peAeRIKo5w1Lca/WEE50stkXPXuh3BpAfqTjCUdtq9IMSnCu1RM5d53YFjx6oN8FQ2mnzghGbKrRDzVzmdQSOHac2wE/ZaPKBEJops0LMW+V0A40cpjW/Tthn8YAPmSiyQcta5HMCjBulNL5N12bwfw6YJ7FAylnjcgGLGqQzvUzWZe9+DZcmsD/JWOJxAIoZozK8S9Vk7n0MliWvPshX4XD6iRiiMbtK1GPtfAuVJK49x1bgb/mIF6EwuknTYux7CpQjrTzGVd9u+IcWoC+5SNJh63oJkyKsO8VU3m33hhWfLrhH0WDqeQiSIas6xFPdbPaFFJ4tt0bQX+l4B5EgqjnDUtxr9YQTnSy2Rc9e6HcGkB+pOMJR22r0gxKcK7VEzl3ndgWPHqg3wVDaafOCEZsqtEPNXOZ1BI4dpzbAT9lo8oEQmimzQsxb5XQDjRymNb9O2GfxgA+ZKLJBy1rkcwKMG6U0vk3XZvB/DpgnsUDKWeNyAYsapDO9TNZl734NlyawPw=="
 				},
@@ -2868,7 +2868,7 @@
 						"HostKeyAlias=pi-env-box",
 						"--",
 						"box",
-						"'/home/me/.pi/mobile/tools/pi-env-aa0eb3a5daa09fd7d583aa6330d98521'",
+						"'/home/me/.local/share/pi/tools/pi-env-aa0eb3a5daa09fd7d583aa6330d98521'",
 						"serve",
 						"--token",
 						"<token>"
@@ -2922,7 +2922,7 @@
 						"HostKeyAlias=pi-env-box",
 						"--",
 						"box",
-						"sh -c 'hash() { if command -v sha256sum >/dev/null 2>&1; then sha256sum \"$1\" | cut -d'\\'' '\\'' -f1; elif command -v shasum >/dev/null 2>&1; then shasum -a 256 \"$1\" | cut -d'\\'' '\\'' -f1; elif command -v openssl >/dev/null 2>&1; then openssl dgst -sha256 \"$1\" | sed '\\''s/.*= //'\\''; else echo none; fi; }; f='\\''/home/me/.pi/mobile/tools/pi-env-aa0eb3a5daa09fd7d583aa6330d98521'\\''; if [ -f \"$f\" ] && [ \"$(hash \"$f\")\" = aa0eb3a5daa09fd7d583aa6330d985217d180b858c97dab3ef247ebe8dfe8cc7 ]; then echo present; elif [ \"$(hash /dev/null)\" = none ]; then echo nohash; else echo missing; fi'"
+						"sh -c 'hash() { if command -v sha256sum >/dev/null 2>&1; then sha256sum \"$1\" | cut -d'\\'' '\\'' -f1; elif command -v shasum >/dev/null 2>&1; then shasum -a 256 \"$1\" | cut -d'\\'' '\\'' -f1; elif command -v openssl >/dev/null 2>&1; then openssl dgst -sha256 \"$1\" | sed '\\''s/.*= //'\\''; else echo none; fi; }; f='\\''/home/me/.local/share/pi/tools/pi-env-aa0eb3a5daa09fd7d583aa6330d98521'\\''; if [ -f \"$f\" ] && [ \"$(hash \"$f\")\" = aa0eb3a5daa09fd7d583aa6330d985217d180b858c97dab3ef247ebe8dfe8cc7 ]; then echo present; elif [ \"$(hash /dev/null)\" = none ]; then echo nohash; else echo missing; fi'"
 					],
 					"stdin": ""
 				},
@@ -2973,7 +2973,7 @@
 						"HostKeyAlias=pi-env-box",
 						"--",
 						"box",
-						"'/home/me/.pi/mobile/tools/pi-env-aa0eb3a5daa09fd7d583aa6330d98521'",
+						"'/home/me/.local/share/pi/tools/pi-env-aa0eb3a5daa09fd7d583aa6330d98521'",
 						"serve",
 						"--token",
 						"<token>"
@@ -3134,7 +3134,7 @@
 						"AddKeysToAgent=no",
 						"--",
 						"phone",
-						"sh -c 'hash() { if command -v sha256sum >/dev/null 2>&1; then sha256sum \"$1\" | cut -d'\\'' '\\'' -f1; elif command -v shasum >/dev/null 2>&1; then shasum -a 256 \"$1\" | cut -d'\\'' '\\'' -f1; elif command -v openssl >/dev/null 2>&1; then openssl dgst -sha256 \"$1\" | sed '\\''s/.*= //'\\''; else echo none; fi; }; f='\\''/data/data/com.termux/files/home/.pi/mobile/tools/pi-env-aa0eb3a5daa09fd7d583aa6330d98521'\\''; if [ -f \"$f\" ] && [ \"$(hash \"$f\")\" = aa0eb3a5daa09fd7d583aa6330d985217d180b858c97dab3ef247ebe8dfe8cc7 ]; then echo present; elif [ \"$(hash /dev/null)\" = none ]; then echo nohash; else echo missing; fi'"
+						"sh -c 'hash() { if command -v sha256sum >/dev/null 2>&1; then sha256sum \"$1\" | cut -d'\\'' '\\'' -f1; elif command -v shasum >/dev/null 2>&1; then shasum -a 256 \"$1\" | cut -d'\\'' '\\'' -f1; elif command -v openssl >/dev/null 2>&1; then openssl dgst -sha256 \"$1\" | sed '\\''s/.*= //'\\''; else echo none; fi; }; f='\\''/data/data/com.termux/files/home/.local/share/pi/tools/pi-env-aa0eb3a5daa09fd7d583aa6330d98521'\\''; if [ -f \"$f\" ] && [ \"$(hash \"$f\")\" = aa0eb3a5daa09fd7d583aa6330d985217d180b858c97dab3ef247ebe8dfe8cc7 ]; then echo present; elif [ \"$(hash /dev/null)\" = none ]; then echo nohash; else echo missing; fi'"
 					],
 					"stdin": ""
 				},
@@ -3201,7 +3201,7 @@
 						"AddKeysToAgent=no",
 						"--",
 						"phone",
-						"sh -c 'set -e\nhash() { if command -v sha256sum >/dev/null 2>&1; then sha256sum \"$1\" | cut -d'\\'' '\\'' -f1; elif command -v shasum >/dev/null 2>&1; then shasum -a 256 \"$1\" | cut -d'\\'' '\\'' -f1; elif command -v openssl >/dev/null 2>&1; then openssl dgst -sha256 \"$1\" | sed '\\''s/.*= //'\\''; else echo none; fi; }\nf='\\''/data/data/com.termux/files/home/.pi/mobile/tools/pi-env-aa0eb3a5daa09fd7d583aa6330d98521'\\''\nd=$(dirname \"$f\")\nmkdir -p \"$d\"\nchmod 700 \"$d\"\nt=$(mktemp \"$d/.pi-env.XXXXXX\")\ncat > \"$t\"\nif [ \"$(hash \"$t\")\" != aa0eb3a5daa09fd7d583aa6330d985217d180b858c97dab3ef247ebe8dfe8cc7 ]; then rm -f \"$t\"; echo \"pi-env upload is corrupt\" >&2; exit 1; fi\nchmod 700 \"$t\"\nmv -f \"$t\" \"$f\"\nfor old in \"$d\"/pi-env-*; do [ \"$old\" = \"$f\" ] || rm -f \"$old\"; done\necho deployed'"
+						"sh -c 'set -e\nhash() { if command -v sha256sum >/dev/null 2>&1; then sha256sum \"$1\" | cut -d'\\'' '\\'' -f1; elif command -v shasum >/dev/null 2>&1; then shasum -a 256 \"$1\" | cut -d'\\'' '\\'' -f1; elif command -v openssl >/dev/null 2>&1; then openssl dgst -sha256 \"$1\" | sed '\\''s/.*= //'\\''; else echo none; fi; }\nf='\\''/data/data/com.termux/files/home/.local/share/pi/tools/pi-env-aa0eb3a5daa09fd7d583aa6330d98521'\\''\nd=$(dirname \"$f\")\nmkdir -p \"$d\"\nchmod 700 \"$d\"\nt=$(mktemp \"$d/.pi-env.XXXXXX\")\ncat > \"$t\"\nif [ \"$(hash \"$t\")\" != aa0eb3a5daa09fd7d583aa6330d985217d180b858c97dab3ef247ebe8dfe8cc7 ]; then rm -f \"$t\"; echo \"pi-env upload is corrupt\" >&2; exit 1; fi\nchmod 700 \"$t\"\nmv -f \"$t\" \"$f\"\nfor old in \"$d\"/pi-env-*; do [ \"$old\" = \"$f\" ] || rm -f \"$old\"; done\necho deployed'"
 					],
 					"stdin": "AIoZozK8S9Vk7n0MliWvPshX4XD6iRiiMbtK1GPtfAuVJK49x1bgb/mIF6EwuknTYux7CpQjrTzGVd9u+IcWoC+5SNJh63oJkyKsO8VU3m33hhWfLrhH0WDqeQiSIas6xFPdbPaFFJ4tt0bQX+l4B5EgqjnDUtxr9YQTnSy2Rc9e6HcGkB+pOMJR22r0gxKcK7VEzl3ndgWPHqg3wVDaafOCEZsqtEPNXOZ1BI4dpzbAT9lo8oEQmimzQsxb5XQDjRymNb9O2GfxgA+ZKLJBy1rkcwKMG6U0vk3XZvB/DpgnsUDKWeNyAYsapDO9TNZl734NlyawP8lY4nEAihmjMrxL1WTufQyWJa8+yFfhcPqJGKIxu0rUY+18C5Ukrj3HVuBv+YgXoTC6SdNi7HsKlCOtPMZV3274hxagL7lI0mHregmTIqw7xVTebfeGFZ8uuEfRYOp5CJIhqzrEU91s9oUUni23RtBf6XgHkSCqOcNS3Gv1hBOdLLZFz17odwaQH6k4wlHbavSDEpwrtUTOXed2BY8eqDfBUNpp84IRmyq0Q81c5nUEjh2nNsBP2WjygRCaKbNCzFvldAONHKY1v07YZ/GAD5koskHLWuRzAowbpTS+Tddm8H8OmCexQMpZ43IBixqkM71M1mXvfg2XJrA/yVjicQCKGaMyvEvVZO59DJYlrz7IV+Fw+okYojG7StRj7XwLlSSuPcdW4G/5iBehMLpJ02LsewqUI608xlXfbviHFqAvuUjSYet6CZMirDvFVN5t94YVny64R9Fg6nkIkiGrOsRT3Wz2hRSeLbdG0F/peAeRIKo5w1Lca/WEE50stkXPXuh3BpAfqTjCUdtq9IMSnCu1RM5d53YFjx6oN8FQ2mnzghGbKrRDzVzmdQSOHac2wE/ZaPKBEJops0LMW+V0A40cpjW/Tthn8YAPmSiyQcta5HMCjBulNL5N12bwfw6YJ7FAylnjcgGLGqQzvUzWZe9+DZcmsD/JWOJxAIoZozK8S9Vk7n0MliWvPshX4XD6iRiiMbtK1GPtfAuVJK49x1bgb/mIF6EwuknTYux7CpQjrTzGVd9u+IcWoC+5SNJh63oJkyKsO8VU3m33hhWfLrhH0WDqeQiSIas6xFPdbPaFFJ4tt0bQX+l4B5EgqjnDUtxr9YQTnSy2Rc9e6HcGkB+pOMJR22r0gxKcK7VEzl3ndgWPHqg3wVDaafOCEZsqtEPNXOZ1BI4dpzbAT9lo8oEQmimzQsxb5XQDjRymNb9O2GfxgA+ZKLJBy1rkcwKMG6U0vk3XZvB/DpgnsUDKWeNyAYsapDO9TNZl734NlyawPw=="
 				},
@@ -3268,7 +3268,7 @@
 						"AddKeysToAgent=no",
 						"--",
 						"phone",
-						"'/data/data/com.termux/files/home/.pi/mobile/tools/pi-env-aa0eb3a5daa09fd7d583aa6330d98521'",
+						"'/data/data/com.termux/files/home/.local/share/pi/tools/pi-env-aa0eb3a5daa09fd7d583aa6330d98521'",
 						"serve",
 						"--token",
 						"<token>"
@@ -3453,7 +3453,7 @@
 						"HostKeyAlias=pi-env-box",
 						"--",
 						"box",
-						"sh -c 'hash() { if command -v sha256sum >/dev/null 2>&1; then sha256sum \"$1\" | cut -d'\\'' '\\'' -f1; elif command -v shasum >/dev/null 2>&1; then shasum -a 256 \"$1\" | cut -d'\\'' '\\'' -f1; elif command -v openssl >/dev/null 2>&1; then openssl dgst -sha256 \"$1\" | sed '\\''s/.*= //'\\''; else echo none; fi; }; f='\\''/Users/me/.pi/mobile/tools/pi-env-aa0eb3a5daa09fd7d583aa6330d98521'\\''; if [ -f \"$f\" ] && [ \"$(hash \"$f\")\" = aa0eb3a5daa09fd7d583aa6330d985217d180b858c97dab3ef247ebe8dfe8cc7 ]; then echo present; elif [ \"$(hash /dev/null)\" = none ]; then echo nohash; else echo missing; fi'"
+						"sh -c 'hash() { if command -v sha256sum >/dev/null 2>&1; then sha256sum \"$1\" | cut -d'\\'' '\\'' -f1; elif command -v shasum >/dev/null 2>&1; then shasum -a 256 \"$1\" | cut -d'\\'' '\\'' -f1; elif command -v openssl >/dev/null 2>&1; then openssl dgst -sha256 \"$1\" | sed '\\''s/.*= //'\\''; else echo none; fi; }; f='\\''/Users/me/Library/Application Support/Pi/Tools/pi-env-aa0eb3a5daa09fd7d583aa6330d98521'\\''; if [ -f \"$f\" ] && [ \"$(hash \"$f\")\" = aa0eb3a5daa09fd7d583aa6330d985217d180b858c97dab3ef247ebe8dfe8cc7 ]; then echo present; elif [ \"$(hash /dev/null)\" = none ]; then echo nohash; else echo missing; fi'"
 					],
 					"stdin": ""
 				},
@@ -3504,7 +3504,7 @@
 						"HostKeyAlias=pi-env-box",
 						"--",
 						"box",
-						"sh -c 'set -e\nhash() { if command -v sha256sum >/dev/null 2>&1; then sha256sum \"$1\" | cut -d'\\'' '\\'' -f1; elif command -v shasum >/dev/null 2>&1; then shasum -a 256 \"$1\" | cut -d'\\'' '\\'' -f1; elif command -v openssl >/dev/null 2>&1; then openssl dgst -sha256 \"$1\" | sed '\\''s/.*= //'\\''; else echo none; fi; }\nf='\\''/Users/me/.pi/mobile/tools/pi-env-aa0eb3a5daa09fd7d583aa6330d98521'\\''\nd=$(dirname \"$f\")\nmkdir -p \"$d\"\nchmod 700 \"$d\"\nt=$(mktemp \"$d/.pi-env.XXXXXX\")\ncat > \"$t\"\nif [ \"$(hash \"$t\")\" != aa0eb3a5daa09fd7d583aa6330d985217d180b858c97dab3ef247ebe8dfe8cc7 ]; then rm -f \"$t\"; echo \"pi-env upload is corrupt\" >&2; exit 1; fi\nchmod 700 \"$t\"\nmv -f \"$t\" \"$f\"\nfor old in \"$d\"/pi-env-*; do [ \"$old\" = \"$f\" ] || rm -f \"$old\"; done\necho deployed'"
+						"sh -c 'set -e\nhash() { if command -v sha256sum >/dev/null 2>&1; then sha256sum \"$1\" | cut -d'\\'' '\\'' -f1; elif command -v shasum >/dev/null 2>&1; then shasum -a 256 \"$1\" | cut -d'\\'' '\\'' -f1; elif command -v openssl >/dev/null 2>&1; then openssl dgst -sha256 \"$1\" | sed '\\''s/.*= //'\\''; else echo none; fi; }\nf='\\''/Users/me/Library/Application Support/Pi/Tools/pi-env-aa0eb3a5daa09fd7d583aa6330d98521'\\''\nd=$(dirname \"$f\")\nmkdir -p \"$d\"\nchmod 700 \"$d\"\nt=$(mktemp \"$d/.pi-env.XXXXXX\")\ncat > \"$t\"\nif [ \"$(hash \"$t\")\" != aa0eb3a5daa09fd7d583aa6330d985217d180b858c97dab3ef247ebe8dfe8cc7 ]; then rm -f \"$t\"; echo \"pi-env upload is corrupt\" >&2; exit 1; fi\nchmod 700 \"$t\"\nmv -f \"$t\" \"$f\"\nfor old in \"$d\"/pi-env-*; do [ \"$old\" = \"$f\" ] || rm -f \"$old\"; done\necho deployed'"
 					],
 					"stdin": "AIoZozK8S9Vk7n0MliWvPshX4XD6iRiiMbtK1GPtfAuVJK49x1bgb/mIF6EwuknTYux7CpQjrTzGVd9u+IcWoC+5SNJh63oJkyKsO8VU3m33hhWfLrhH0WDqeQiSIas6xFPdbPaFFJ4tt0bQX+l4B5EgqjnDUtxr9YQTnSy2Rc9e6HcGkB+pOMJR22r0gxKcK7VEzl3ndgWPHqg3wVDaafOCEZsqtEPNXOZ1BI4dpzbAT9lo8oEQmimzQsxb5XQDjRymNb9O2GfxgA+ZKLJBy1rkcwKMG6U0vk3XZvB/DpgnsUDKWeNyAYsapDO9TNZl734NlyawP8lY4nEAihmjMrxL1WTufQyWJa8+yFfhcPqJGKIxu0rUY+18C5Ukrj3HVuBv+YgXoTC6SdNi7HsKlCOtPMZV3274hxagL7lI0mHregmTIqw7xVTebfeGFZ8uuEfRYOp5CJIhqzrEU91s9oUUni23RtBf6XgHkSCqOcNS3Gv1hBOdLLZFz17odwaQH6k4wlHbavSDEpwrtUTOXed2BY8eqDfBUNpp84IRmyq0Q81c5nUEjh2nNsBP2WjygRCaKbNCzFvldAONHKY1v07YZ/GAD5koskHLWuRzAowbpTS+Tddm8H8OmCexQMpZ43IBixqkM71M1mXvfg2XJrA/yVjicQCKGaMyvEvVZO59DJYlrz7IV+Fw+okYojG7StRj7XwLlSSuPcdW4G/5iBehMLpJ02LsewqUI608xlXfbviHFqAvuUjSYet6CZMirDvFVN5t94YVny64R9Fg6nkIkiGrOsRT3Wz2hRSeLbdG0F/peAeRIKo5w1Lca/WEE50stkXPXuh3BpAfqTjCUdtq9IMSnCu1RM5d53YFjx6oN8FQ2mnzghGbKrRDzVzmdQSOHac2wE/ZaPKBEJops0LMW+V0A40cpjW/Tthn8YAPmSiyQcta5HMCjBulNL5N12bwfw6YJ7FAylnjcgGLGqQzvUzWZe9+DZcmsD/JWOJxAIoZozK8S9Vk7n0MliWvPshX4XD6iRiiMbtK1GPtfAuVJK49x1bgb/mIF6EwuknTYux7CpQjrTzGVd9u+IcWoC+5SNJh63oJkyKsO8VU3m33hhWfLrhH0WDqeQiSIas6xFPdbPaFFJ4tt0bQX+l4B5EgqjnDUtxr9YQTnSy2Rc9e6HcGkB+pOMJR22r0gxKcK7VEzl3ndgWPHqg3wVDaafOCEZsqtEPNXOZ1BI4dpzbAT9lo8oEQmimzQsxb5XQDjRymNb9O2GfxgA+ZKLJBy1rkcwKMG6U0vk3XZvB/DpgnsUDKWeNyAYsapDO9TNZl734NlyawPw=="
 				},
@@ -3555,7 +3555,7 @@
 						"HostKeyAlias=pi-env-box",
 						"--",
 						"box",
-						"'/Users/me/.pi/mobile/tools/pi-env-aa0eb3a5daa09fd7d583aa6330d98521'",
+						"'/Users/me/Library/Application Support/Pi/Tools/pi-env-aa0eb3a5daa09fd7d583aa6330d98521'",
 						"serve",
 						"--token",
 						"<token>"
@@ -3609,7 +3609,7 @@
 						"HostKeyAlias=pi-env-box",
 						"--",
 						"box",
-						"sh -c 'hash() { if command -v sha256sum >/dev/null 2>&1; then sha256sum \"$1\" | cut -d'\\'' '\\'' -f1; elif command -v shasum >/dev/null 2>&1; then shasum -a 256 \"$1\" | cut -d'\\'' '\\'' -f1; elif command -v openssl >/dev/null 2>&1; then openssl dgst -sha256 \"$1\" | sed '\\''s/.*= //'\\''; else echo none; fi; }; f='\\''/Users/me/.pi/mobile/tools/pi-env-aa0eb3a5daa09fd7d583aa6330d98521'\\''; if [ -f \"$f\" ] && [ \"$(hash \"$f\")\" = aa0eb3a5daa09fd7d583aa6330d985217d180b858c97dab3ef247ebe8dfe8cc7 ]; then echo present; elif [ \"$(hash /dev/null)\" = none ]; then echo nohash; else echo missing; fi'"
+						"sh -c 'hash() { if command -v sha256sum >/dev/null 2>&1; then sha256sum \"$1\" | cut -d'\\'' '\\'' -f1; elif command -v shasum >/dev/null 2>&1; then shasum -a 256 \"$1\" | cut -d'\\'' '\\'' -f1; elif command -v openssl >/dev/null 2>&1; then openssl dgst -sha256 \"$1\" | sed '\\''s/.*= //'\\''; else echo none; fi; }; f='\\''/Users/me/Library/Application Support/Pi/Tools/pi-env-aa0eb3a5daa09fd7d583aa6330d98521'\\''; if [ -f \"$f\" ] && [ \"$(hash \"$f\")\" = aa0eb3a5daa09fd7d583aa6330d985217d180b858c97dab3ef247ebe8dfe8cc7 ]; then echo present; elif [ \"$(hash /dev/null)\" = none ]; then echo nohash; else echo missing; fi'"
 					],
 					"stdin": ""
 				},
@@ -3660,12 +3660,621 @@
 						"HostKeyAlias=pi-env-box",
 						"--",
 						"box",
-						"'/Users/me/.pi/mobile/tools/pi-env-aa0eb3a5daa09fd7d583aa6330d98521'",
+						"'/Users/me/Library/Application Support/Pi/Tools/pi-env-aa0eb3a5daa09fd7d583aa6330d98521'",
 						"serve",
 						"--token",
 						"<token>"
 					],
 					"stdin": null
+				}
+			]
+		},
+		{
+			"name": "Windows with cmd.exe, the daemon below LOCALAPPDATA",
+			"outcome": {
+				"remote": {
+					"platform": "windows",
+					"arch": "x64",
+					"home": "C:\\Users\\me",
+					"dataHome": "D:\\Profiles\\me\\Local",
+					"shell": "cmd",
+					"warnings": []
+				},
+				"start": "pi-env exited with code 1 before it was ready"
+			},
+			"logs": [],
+			"calls": [
+				{
+					"argv": [
+						"-T",
+						"-a",
+						"-x",
+						"-o",
+						"BatchMode=yes",
+						"-o",
+						"ClearAllForwardings=yes",
+						"-o",
+						"ForwardAgent=no",
+						"-o",
+						"ForwardX11=no",
+						"-o",
+						"ControlMaster=no",
+						"-o",
+						"ControlPath=none",
+						"-o",
+						"RemoteCommand=none",
+						"-o",
+						"PermitLocalCommand=no",
+						"-o",
+						"SendEnv=-*",
+						"-o",
+						"ConnectTimeout=15",
+						"-o",
+						"ServerAliveInterval=15",
+						"-o",
+						"StrictHostKeyChecking=yes",
+						"-o",
+						"UserKnownHostsFile=\"/kh\"",
+						"-o",
+						"GlobalKnownHostsFile=none",
+						"-o",
+						"IgnoreUnknown=KnownHostsCommand",
+						"-o",
+						"KnownHostsCommand=none",
+						"-o",
+						"VerifyHostKeyDNS=no",
+						"-o",
+						"UpdateHostKeys=no",
+						"-o",
+						"HashKnownHosts=no",
+						"-o",
+						"HostKeyAlias=pi-env-win",
+						"--",
+						"win",
+						"sh -c 'echo PI-ENV-PROBE; uname -s; uname -m; uname -o 2>/dev/null || echo -; printf \"%s\\n\" \"$HOME\" \"${TMPDIR:--}\" \"${LD_PRELOAD:--}\"'"
+					],
+					"stdin": ""
+				},
+				{
+					"argv": [
+						"-T",
+						"-a",
+						"-x",
+						"-o",
+						"BatchMode=yes",
+						"-o",
+						"ClearAllForwardings=yes",
+						"-o",
+						"ForwardAgent=no",
+						"-o",
+						"ForwardX11=no",
+						"-o",
+						"ControlMaster=no",
+						"-o",
+						"ControlPath=none",
+						"-o",
+						"RemoteCommand=none",
+						"-o",
+						"PermitLocalCommand=no",
+						"-o",
+						"SendEnv=-*",
+						"-o",
+						"ConnectTimeout=15",
+						"-o",
+						"ServerAliveInterval=15",
+						"-o",
+						"StrictHostKeyChecking=yes",
+						"-o",
+						"UserKnownHostsFile=\"/kh\"",
+						"-o",
+						"GlobalKnownHostsFile=none",
+						"-o",
+						"IgnoreUnknown=KnownHostsCommand",
+						"-o",
+						"KnownHostsCommand=none",
+						"-o",
+						"VerifyHostKeyDNS=no",
+						"-o",
+						"UpdateHostKeys=no",
+						"-o",
+						"HashKnownHosts=no",
+						"-o",
+						"HostKeyAlias=pi-env-win",
+						"--",
+						"win",
+						"powershell -NoProfile -NonInteractive -EncodedCommand JwBQAEkALQBFAE4AVgAtAFAAUgBPAEIARQAnADsAIAAnAFcAaQBuAGQAbwB3AHMAJwA7ACAAWwBTAHkAcwB0AGUAbQAuAFIAdQBuAHQAaQBtAGUALgBJAG4AdABlAHIAbwBwAFMAZQByAHYAaQBjAGUAcwAuAFIAdQBuAHQAaQBtAGUASQBuAGYAbwByAG0AYQB0AGkAbwBuAF0AOgA6AE8AUwBBAHIAYwBoAGkAdABlAGMAdAB1AHIAZQAuAFQAbwBTAHQAcgBpAG4AZwAoACkAOwAgACcALQAnADsAIAAkAEgATwBNAEUAOwAgACcALQAnADsAIAAnAC0AJwA7ACAAaQBmACAAKAAkAGUAbgB2ADoATABPAEMAQQBMAEEAUABQAEQAQQBUAEEAKQAgAHsAIAAkAGUAbgB2ADoATABPAEMAQQBMAEEAUABQAEQAQQBUAEEAIAB9ACAAZQBsAHMAZQAgAHsAIAAnAC0AJwAgAH0A"
+					],
+					"stdin": ""
+				},
+				{
+					"argv": [
+						"-T",
+						"-a",
+						"-x",
+						"-o",
+						"BatchMode=yes",
+						"-o",
+						"ClearAllForwardings=yes",
+						"-o",
+						"ForwardAgent=no",
+						"-o",
+						"ForwardX11=no",
+						"-o",
+						"ControlMaster=no",
+						"-o",
+						"ControlPath=none",
+						"-o",
+						"RemoteCommand=none",
+						"-o",
+						"PermitLocalCommand=no",
+						"-o",
+						"SendEnv=-*",
+						"-o",
+						"ConnectTimeout=15",
+						"-o",
+						"ServerAliveInterval=15",
+						"-o",
+						"StrictHostKeyChecking=yes",
+						"-o",
+						"UserKnownHostsFile=\"/kh\"",
+						"-o",
+						"GlobalKnownHostsFile=none",
+						"-o",
+						"IgnoreUnknown=KnownHostsCommand",
+						"-o",
+						"KnownHostsCommand=none",
+						"-o",
+						"VerifyHostKeyDNS=no",
+						"-o",
+						"UpdateHostKeys=no",
+						"-o",
+						"HashKnownHosts=no",
+						"-o",
+						"HostKeyAlias=pi-env-win",
+						"--",
+						"win",
+						"echo %OS%"
+					],
+					"stdin": ""
+				},
+				{
+					"argv": [
+						"-T",
+						"-a",
+						"-x",
+						"-o",
+						"BatchMode=yes",
+						"-o",
+						"ClearAllForwardings=yes",
+						"-o",
+						"ForwardAgent=no",
+						"-o",
+						"ForwardX11=no",
+						"-o",
+						"ControlMaster=no",
+						"-o",
+						"ControlPath=none",
+						"-o",
+						"RemoteCommand=none",
+						"-o",
+						"PermitLocalCommand=no",
+						"-o",
+						"SendEnv=-*",
+						"-o",
+						"ConnectTimeout=15",
+						"-o",
+						"ServerAliveInterval=15",
+						"-o",
+						"StrictHostKeyChecking=yes",
+						"-o",
+						"UserKnownHostsFile=\"/kh\"",
+						"-o",
+						"GlobalKnownHostsFile=none",
+						"-o",
+						"IgnoreUnknown=KnownHostsCommand",
+						"-o",
+						"KnownHostsCommand=none",
+						"-o",
+						"VerifyHostKeyDNS=no",
+						"-o",
+						"UpdateHostKeys=no",
+						"-o",
+						"HashKnownHosts=no",
+						"-o",
+						"HostKeyAlias=pi-env-win",
+						"--",
+						"win",
+						"powershell -NoProfile -NonInteractive -EncodedCommand JABmACAAPQAgACcARAA6AFwAUAByAG8AZgBpAGwAZQBzAFwAbQBlAFwATABvAGMAYQBsAFwAUABpAFwAVABvAG8AbABzAFwAcABpAC0AZQBuAHYALQBhAGEAMABlAGIAMwBhADUAZABhAGEAMAA5AGYAZAA3AGQANQA4ADMAYQBhADYAMwAzADAAZAA5ADgANQAyADEALgBlAHgAZQAnADsAIABpAGYAIAAoACgAVABlAHMAdAAtAFAAYQB0AGgAIAAtAEwAaQB0AGUAcgBhAGwAUABhAHQAaAAgACQAZgApACAALQBhAG4AZAAgACgAKABHAGUAdAAtAEYAaQBsAGUASABhAHMAaAAgAC0AQQBsAGcAbwByAGkAdABoAG0AIABTAEgAQQAyADUANgAgAC0ATABpAHQAZQByAGEAbABQAGEAdABoACAAJABmACkALgBIAGEAcwBoAC4AVABvAEwAbwB3AGUAcgAoACkAIAAtAGUAcQAgACcAYQBhADAAZQBiADMAYQA1AGQAYQBhADAAOQBmAGQANwBkADUAOAAzAGEAYQA2ADMAMwAwAGQAOQA4ADUAMgAxADcAZAAxADgAMABiADgANQA4AGMAOQA3AGQAYQBiADMAZQBmADIANAA3AGUAYgBlADgAZABmAGUAOABjAGMANwAnACkAKQAgAHsAIAAnAHAAcgBlAHMAZQBuAHQAJwAgAH0AIABlAGwAcwBlACAAewAgACcAbQBpAHMAcwBpAG4AZwAnACAAfQA="
+					],
+					"stdin": ""
+				},
+				{
+					"argv": [
+						"-T",
+						"-a",
+						"-x",
+						"-o",
+						"BatchMode=yes",
+						"-o",
+						"ClearAllForwardings=yes",
+						"-o",
+						"ForwardAgent=no",
+						"-o",
+						"ForwardX11=no",
+						"-o",
+						"ControlMaster=no",
+						"-o",
+						"ControlPath=none",
+						"-o",
+						"RemoteCommand=none",
+						"-o",
+						"PermitLocalCommand=no",
+						"-o",
+						"SendEnv=-*",
+						"-o",
+						"ConnectTimeout=15",
+						"-o",
+						"ServerAliveInterval=15",
+						"-o",
+						"StrictHostKeyChecking=yes",
+						"-o",
+						"UserKnownHostsFile=\"/kh\"",
+						"-o",
+						"GlobalKnownHostsFile=none",
+						"-o",
+						"IgnoreUnknown=KnownHostsCommand",
+						"-o",
+						"KnownHostsCommand=none",
+						"-o",
+						"VerifyHostKeyDNS=no",
+						"-o",
+						"UpdateHostKeys=no",
+						"-o",
+						"HashKnownHosts=no",
+						"-o",
+						"HostKeyAlias=pi-env-win",
+						"--",
+						"win",
+						"powershell -NoProfile -NonInteractive -EncodedCommand JABFAHIAcgBvAHIAQQBjAHQAaQBvAG4AUAByAGUAZgBlAHIAZQBuAGMAZQAgAD0AIAAnAFMAdABvAHAAJwA7ACAAJABmACAAPQAgACcARAA6AFwAUAByAG8AZgBpAGwAZQBzAFwAbQBlAFwATABvAGMAYQBsAFwAUABpAFwAVABvAG8AbABzAFwAcABpAC0AZQBuAHYALQBhAGEAMABlAGIAMwBhADUAZABhAGEAMAA5AGYAZAA3AGQANQA4ADMAYQBhADYAMwAzADAAZAA5ADgANQAyADEALgBlAHgAZQAnADsAIAAkAGQAIAA9ACAAUwBwAGwAaQB0AC0AUABhAHQAaAAgAC0AUABhAHIAZQBuAHQAIAAkAGYAOwAgAE4AZQB3AC0ASQB0AGUAbQAgAC0ASQB0AGUAbQBUAHkAcABlACAARABpAHIAZQBjAHQAbwByAHkAIAAtAEYAbwByAGMAZQAgAC0AUABhAHQAaAAgACQAZAAgAHwAIABPAHUAdAAtAE4AdQBsAGwAOwAgACQAdAAgAD0AIABKAG8AaQBuAC0AUABhAHQAaAAgACQAZAAgACgAJwAuAHAAaQAtAGUAbgB2AC0AJwAgACsAIABbAGcAdQBpAGQAXQA6ADoATgBlAHcARwB1AGkAZAAoACkALgBUAG8AUwB0AHIAaQBuAGcAKAApACAAKwAgACcALgB0AG0AcAAnACkAOwAgACQAdABlAHgAdAAgAD0AIABOAGUAdwAtAE8AYgBqAGUAYwB0ACAAUwB5AHMAdABlAG0ALgBUAGUAeAB0AC4AUwB0AHIAaQBuAGcAQgB1AGkAbABkAGUAcgA7ACAAZgBvAHIAZQBhAGMAaAAgACgAJABsAGkAbgBlACAAaQBuACAAJABpAG4AcAB1AHQAKQAgAHsAIABpAGYAIAAoACQAbABpAG4AZQAgAC0AZQBxACAAJwBQAEkALQBFAE4AVgAtAEUATgBEACcAKQAgAHsAIABiAHIAZQBhAGsAIAB9ADsAIABbAHYAbwBpAGQAXQAkAHQAZQB4AHQALgBBAHAAcABlAG4AZAAoACQAbABpAG4AZQApACAAfQA7ACAAJABiAHkAdABlAHMAIAA9ACAAWwBDAG8AbgB2AGUAcgB0AF0AOgA6AEYAcgBvAG0AQgBhAHMAZQA2ADQAUwB0AHIAaQBuAGcAKAAkAHQAZQB4AHQALgBUAG8AUwB0AHIAaQBuAGcAKAApACkAOwAgACQAbwB1AHQAIAA9ACAAWwBJAE8ALgBGAGkAbABlAF0AOgA6AE8AcABlAG4AKAAkAHQALAAgACcAQwByAGUAYQB0AGUATgBlAHcAJwAsACAAJwBXAHIAaQB0AGUAJwAsACAAJwBOAG8AbgBlACcAKQA7ACAAJABvAHUAdAAuAFcAcgBpAHQAZQAoACQAYgB5AHQAZQBzACwAIAAwACwAIAAkAGIAeQB0AGUAcwAuAEwAZQBuAGcAdABoACkAOwAgACQAbwB1AHQALgBDAGwAbwBzAGUAKAApADsAIABpAGYAIAAoACgARwBlAHQALQBGAGkAbABlAEgAYQBzAGgAIAAtAEEAbABnAG8AcgBpAHQAaABtACAAUwBIAEEAMgA1ADYAIAAtAEwAaQB0AGUAcgBhAGwAUABhAHQAaAAgACQAdAApAC4ASABhAHMAaAAuAFQAbwBMAG8AdwBlAHIAKAApACAALQBuAGUAIAAnAGEAYQAwAGUAYgAzAGEANQBkAGEAYQAwADkAZgBkADcAZAA1ADgAMwBhAGEANgAzADMAMABkADkAOAA1ADIAMQA3AGQAMQA4ADAAYgA4ADUAOABjADkANwBkAGEAYgAzAGUAZgAyADQANwBlAGIAZQA4AGQAZgBlADgAYwBjADcAJwApACAAewAgAFIAZQBtAG8AdgBlAC0ASQB0AGUAbQAgAC0ATABpAHQAZQByAGEAbABQAGEAdABoACAAJAB0ADsAIAB0AGgAcgBvAHcAIAAnAHAAaQAtAGUAbgB2ACAAdQBwAGwAbwBhAGQAIABpAHMAIABjAG8AcgByAHUAcAB0ACcAIAB9ADsAIABmAG8AcgAgACgAJABpACAAPQAgADAAOwAgADsAIAAkAGkAKwArACkAIAB7ACAAdAByAHkAIAB7ACAATQBvAHYAZQAtAEkAdABlAG0AIAAtAEYAbwByAGMAZQAgAC0ATABpAHQAZQByAGEAbABQAGEAdABoACAAJAB0ACAALQBEAGUAcwB0AGkAbgBhAHQAaQBvAG4AIAAkAGYAOwAgAGIAcgBlAGEAawAgAH0AIABjAGEAdABjAGgAIAB7ACAAaQBmACAAKAAkAGkAIAAtAGcAZQAgADIAMAApACAAewAgAHQAaAByAG8AdwAgAH0AOwAgAFMAdABhAHIAdAAtAFMAbABlAGUAcAAgAC0ATQBpAGwAbABpAHMAZQBjAG8AbgBkAHMAIAAyADUAMAAgAH0AIAB9ADsAIABHAGUAdAAtAEMAaABpAGwAZABJAHQAZQBtACAALQBMAGkAdABlAHIAYQBsAFAAYQB0AGgAIAAkAGQAIAAtAEYAaQBsAHQAZQByACAAJwBwAGkALQBlAG4AdgAtACoALgBlAHgAZQAnACAAfAAgAFcAaABlAHIAZQAtAE8AYgBqAGUAYwB0ACAAewAgACQAXwAuAEYAdQBsAGwATgBhAG0AZQAgAC0AbgBlACAAJABmACAAfQAgAHwAIABGAG8AcgBFAGEAYwBoAC0ATwBiAGoAZQBjAHQAIAB7ACAAUgBlAG0AbwB2AGUALQBJAHQAZQBtACAALQBMAGkAdABlAHIAYQBsAFAAYQB0AGgAIAAkAF8ALgBGAHUAbABsAE4AYQBtAGUAIAAtAEUAcgByAG8AcgBBAGMAdABpAG8AbgAgAFMAaQBsAGUAbgB0AGwAeQBDAG8AbgB0AGkAbgB1AGUAIAB9ADsAIAAnAGQAZQBwAGwAbwB5AGUAZAAnAA=="
+					],
+					"stdin": "QUlvWm96SzhTOVZrN24wTWxpV3ZQc2hYNFhENmlSaWlNYnRLMUdQdGZBdVZKSzQ5eDFiZ2IvbUlGNkV3dWtuVFl1eDdDcFFqclR6RwpWZDl1K0ljV29DKzVTTkpoNjNvSmt5S3NPOFZVM20zM2hoV2ZMcmhIMFdEcWVRaVNJYXM2eEZQZGJQYUZGSjR0dDBiUVgrbDRCNUVnCnFqbkRVdHhyOVlRVG5TeTJSYzllNkhjR2tCK3BPTUpSMjJyMGd4S2NLN1ZFemwzbmRnV1BIcWczd1ZEYWFmT0NFWnNxdEVQTlhPWjEKQkk0ZHB6YkFUOWxvOG9FUW1pbXpRc3hiNVhRRGpSeW1OYjlPMkdmeGdBK1pLTEpCeTFya2N3S01HNlUwdmszWFp2Qi9EcGduc1VESwpXZU55QVlzYXBETzlUTlpsNzM0Tmx5YXdQOGxZNG5FQWlobWpNcnhMMVdUdWZReVdKYTgreUZmaGNQcUpHS0l4dTByVVkrMThDNVVrCnJqM0hWdUJ2K1lnWG9UQzZTZE5pN0hzS2xDT3RQTVpWMzI3NGh4YWdMN2xJMG1IcmVnbVRJcXc3eFZUZWJmZUdGWjh1dUVmUllPcDUKQ0pJaHF6ckVVOTFzOW9VVW5pMjNSdEJmNlhnSGtTQ3FPY05TM0d2MWhCT2RMTFpGejE3b2R3YVFINms0d2xIYmF2U0RFcHdydFVUTwpYZWQyQlk4ZXFEZkJVTnBwODRJUm15cTBRODFjNW5VRWpoMm5Oc0JQMldqeWdSQ2FLYk5DekZ2bGRBT05IS1kxdjA3WVovR0FENWtvCnNrSExXdVJ6QW93YnBUUytUZGRtOEg4T21DZXhRTXBaNDNJQml4cWtNNzFNMW1YdmZnMlhKckEveVZqaWNRQ0tHYU15dkV2VlpPNTkKREpZbHJ6N0lWK0Z3K29rWW9qRzdTdFJqN1h3TGxTU3VQY2RXNEcvNWlCZWhNTHBKMDJMc2V3cVVJNjA4eGxYZmJ2aUhGcUF2dVVqUwpZZXQ2Q1pNaXJEdkZWTjV0OTRZVm55NjRSOUZnNm5rSWtpR3JPc1JUM1d6MmhSU2VMYmRHMEYvcGVBZVJJS281dzFMY2EvV0VFNTBzCnRrWFBYdWgzQnBBZnFUakNVZHRxOUlNU25DdTFSTTVkNTNZRmp4Nm9OOEZRMm1uemdoR2JLclJEelZ6bWRRU09IYWMyd0UvWmFQS0IKRUpvcHMwTE1XK1YwQTQwY3BqVy9UdGhuOFlBUG1TaXlRY3RhNUhNQ2pCdWxOTDVOMTJid2Z3NllKN0ZBeWxuamNnR0xHcVF6dlV6VwpaZTkrRFpjbXNEL0pXT0p4QUlvWm96SzhTOVZrN24wTWxpV3ZQc2hYNFhENmlSaWlNYnRLMUdQdGZBdVZKSzQ5eDFiZ2IvbUlGNkV3CnVrblRZdXg3Q3BRanJUekdWZDl1K0ljV29DKzVTTkpoNjNvSmt5S3NPOFZVM20zM2hoV2ZMcmhIMFdEcWVRaVNJYXM2eEZQZGJQYUYKRko0dHQwYlFYK2w0QjVFZ3FqbkRVdHhyOVlRVG5TeTJSYzllNkhjR2tCK3BPTUpSMjJyMGd4S2NLN1ZFemwzbmRnV1BIcWczd1ZEYQphZk9DRVpzcXRFUE5YT1oxQkk0ZHB6YkFUOWxvOG9FUW1pbXpRc3hiNVhRRGpSeW1OYjlPMkdmeGdBK1pLTEpCeTFya2N3S01HNlUwCnZrM1hadkIvRHBnbnNVREtXZU55QVlzYXBETzlUTlpsNzM0Tmx5YXdQdz09ClBJLUVOVi1FTkQK"
+				},
+				{
+					"argv": [
+						"-T",
+						"-a",
+						"-x",
+						"-o",
+						"BatchMode=yes",
+						"-o",
+						"ClearAllForwardings=yes",
+						"-o",
+						"ForwardAgent=no",
+						"-o",
+						"ForwardX11=no",
+						"-o",
+						"ControlMaster=no",
+						"-o",
+						"ControlPath=none",
+						"-o",
+						"RemoteCommand=none",
+						"-o",
+						"PermitLocalCommand=no",
+						"-o",
+						"SendEnv=-*",
+						"-o",
+						"ConnectTimeout=15",
+						"-o",
+						"ServerAliveInterval=15",
+						"-o",
+						"StrictHostKeyChecking=yes",
+						"-o",
+						"UserKnownHostsFile=\"/kh\"",
+						"-o",
+						"GlobalKnownHostsFile=none",
+						"-o",
+						"IgnoreUnknown=KnownHostsCommand",
+						"-o",
+						"KnownHostsCommand=none",
+						"-o",
+						"VerifyHostKeyDNS=no",
+						"-o",
+						"UpdateHostKeys=no",
+						"-o",
+						"HashKnownHosts=no",
+						"-o",
+						"HostKeyAlias=pi-env-win",
+						"--",
+						"win",
+						"D:\\Profiles\\me\\Local\\Pi\\Tools\\pi-env-aa0eb3a5daa09fd7d583aa6330d98521.exe",
+						"serve",
+						"--token",
+						"<token>"
+					],
+					"stdin": null
+				}
+			]
+		},
+		{
+			"name": "Windows with cmd.exe, a home cmd.exe interprets",
+			"outcome": {
+				"remote": {
+					"platform": "windows",
+					"arch": "x64",
+					"home": "C:\\Users\\a&b",
+					"shell": "cmd",
+					"warnings": []
+				},
+				"start": "cmd.exe cannot start pi-env at \"C:\\\\Users\\\\a&b\\\\AppData\\\\Local\\\\Pi\\\\Tools\\\\pi-env-aa0eb3a5daa09fd7d583aa6330d98521.exe\": the path has characters it interprets"
+			},
+			"logs": [],
+			"calls": [
+				{
+					"argv": [
+						"-T",
+						"-a",
+						"-x",
+						"-o",
+						"BatchMode=yes",
+						"-o",
+						"ClearAllForwardings=yes",
+						"-o",
+						"ForwardAgent=no",
+						"-o",
+						"ForwardX11=no",
+						"-o",
+						"ControlMaster=no",
+						"-o",
+						"ControlPath=none",
+						"-o",
+						"RemoteCommand=none",
+						"-o",
+						"PermitLocalCommand=no",
+						"-o",
+						"SendEnv=-*",
+						"-o",
+						"ConnectTimeout=15",
+						"-o",
+						"ServerAliveInterval=15",
+						"-o",
+						"StrictHostKeyChecking=yes",
+						"-o",
+						"UserKnownHostsFile=\"/kh\"",
+						"-o",
+						"GlobalKnownHostsFile=none",
+						"-o",
+						"IgnoreUnknown=KnownHostsCommand",
+						"-o",
+						"KnownHostsCommand=none",
+						"-o",
+						"VerifyHostKeyDNS=no",
+						"-o",
+						"UpdateHostKeys=no",
+						"-o",
+						"HashKnownHosts=no",
+						"-o",
+						"HostKeyAlias=pi-env-win",
+						"--",
+						"win",
+						"sh -c 'echo PI-ENV-PROBE; uname -s; uname -m; uname -o 2>/dev/null || echo -; printf \"%s\\n\" \"$HOME\" \"${TMPDIR:--}\" \"${LD_PRELOAD:--}\"'"
+					],
+					"stdin": ""
+				},
+				{
+					"argv": [
+						"-T",
+						"-a",
+						"-x",
+						"-o",
+						"BatchMode=yes",
+						"-o",
+						"ClearAllForwardings=yes",
+						"-o",
+						"ForwardAgent=no",
+						"-o",
+						"ForwardX11=no",
+						"-o",
+						"ControlMaster=no",
+						"-o",
+						"ControlPath=none",
+						"-o",
+						"RemoteCommand=none",
+						"-o",
+						"PermitLocalCommand=no",
+						"-o",
+						"SendEnv=-*",
+						"-o",
+						"ConnectTimeout=15",
+						"-o",
+						"ServerAliveInterval=15",
+						"-o",
+						"StrictHostKeyChecking=yes",
+						"-o",
+						"UserKnownHostsFile=\"/kh\"",
+						"-o",
+						"GlobalKnownHostsFile=none",
+						"-o",
+						"IgnoreUnknown=KnownHostsCommand",
+						"-o",
+						"KnownHostsCommand=none",
+						"-o",
+						"VerifyHostKeyDNS=no",
+						"-o",
+						"UpdateHostKeys=no",
+						"-o",
+						"HashKnownHosts=no",
+						"-o",
+						"HostKeyAlias=pi-env-win",
+						"--",
+						"win",
+						"powershell -NoProfile -NonInteractive -EncodedCommand JwBQAEkALQBFAE4AVgAtAFAAUgBPAEIARQAnADsAIAAnAFcAaQBuAGQAbwB3AHMAJwA7ACAAWwBTAHkAcwB0AGUAbQAuAFIAdQBuAHQAaQBtAGUALgBJAG4AdABlAHIAbwBwAFMAZQByAHYAaQBjAGUAcwAuAFIAdQBuAHQAaQBtAGUASQBuAGYAbwByAG0AYQB0AGkAbwBuAF0AOgA6AE8AUwBBAHIAYwBoAGkAdABlAGMAdAB1AHIAZQAuAFQAbwBTAHQAcgBpAG4AZwAoACkAOwAgACcALQAnADsAIAAkAEgATwBNAEUAOwAgACcALQAnADsAIAAnAC0AJwA7ACAAaQBmACAAKAAkAGUAbgB2ADoATABPAEMAQQBMAEEAUABQAEQAQQBUAEEAKQAgAHsAIAAkAGUAbgB2ADoATABPAEMAQQBMAEEAUABQAEQAQQBUAEEAIAB9ACAAZQBsAHMAZQAgAHsAIAAnAC0AJwAgAH0A"
+					],
+					"stdin": ""
+				},
+				{
+					"argv": [
+						"-T",
+						"-a",
+						"-x",
+						"-o",
+						"BatchMode=yes",
+						"-o",
+						"ClearAllForwardings=yes",
+						"-o",
+						"ForwardAgent=no",
+						"-o",
+						"ForwardX11=no",
+						"-o",
+						"ControlMaster=no",
+						"-o",
+						"ControlPath=none",
+						"-o",
+						"RemoteCommand=none",
+						"-o",
+						"PermitLocalCommand=no",
+						"-o",
+						"SendEnv=-*",
+						"-o",
+						"ConnectTimeout=15",
+						"-o",
+						"ServerAliveInterval=15",
+						"-o",
+						"StrictHostKeyChecking=yes",
+						"-o",
+						"UserKnownHostsFile=\"/kh\"",
+						"-o",
+						"GlobalKnownHostsFile=none",
+						"-o",
+						"IgnoreUnknown=KnownHostsCommand",
+						"-o",
+						"KnownHostsCommand=none",
+						"-o",
+						"VerifyHostKeyDNS=no",
+						"-o",
+						"UpdateHostKeys=no",
+						"-o",
+						"HashKnownHosts=no",
+						"-o",
+						"HostKeyAlias=pi-env-win",
+						"--",
+						"win",
+						"echo %OS%"
+					],
+					"stdin": ""
+				},
+				{
+					"argv": [
+						"-T",
+						"-a",
+						"-x",
+						"-o",
+						"BatchMode=yes",
+						"-o",
+						"ClearAllForwardings=yes",
+						"-o",
+						"ForwardAgent=no",
+						"-o",
+						"ForwardX11=no",
+						"-o",
+						"ControlMaster=no",
+						"-o",
+						"ControlPath=none",
+						"-o",
+						"RemoteCommand=none",
+						"-o",
+						"PermitLocalCommand=no",
+						"-o",
+						"SendEnv=-*",
+						"-o",
+						"ConnectTimeout=15",
+						"-o",
+						"ServerAliveInterval=15",
+						"-o",
+						"StrictHostKeyChecking=yes",
+						"-o",
+						"UserKnownHostsFile=\"/kh\"",
+						"-o",
+						"GlobalKnownHostsFile=none",
+						"-o",
+						"IgnoreUnknown=KnownHostsCommand",
+						"-o",
+						"KnownHostsCommand=none",
+						"-o",
+						"VerifyHostKeyDNS=no",
+						"-o",
+						"UpdateHostKeys=no",
+						"-o",
+						"HashKnownHosts=no",
+						"-o",
+						"HostKeyAlias=pi-env-win",
+						"--",
+						"win",
+						"powershell -NoProfile -NonInteractive -EncodedCommand JABmACAAPQAgACcAQwA6AFwAVQBzAGUAcgBzAFwAYQAmAGIAXABBAHAAcABEAGEAdABhAFwATABvAGMAYQBsAFwAUABpAFwAVABvAG8AbABzAFwAcABpAC0AZQBuAHYALQBhAGEAMABlAGIAMwBhADUAZABhAGEAMAA5AGYAZAA3AGQANQA4ADMAYQBhADYAMwAzADAAZAA5ADgANQAyADEALgBlAHgAZQAnADsAIABpAGYAIAAoACgAVABlAHMAdAAtAFAAYQB0AGgAIAAtAEwAaQB0AGUAcgBhAGwAUABhAHQAaAAgACQAZgApACAALQBhAG4AZAAgACgAKABHAGUAdAAtAEYAaQBsAGUASABhAHMAaAAgAC0AQQBsAGcAbwByAGkAdABoAG0AIABTAEgAQQAyADUANgAgAC0ATABpAHQAZQByAGEAbABQAGEAdABoACAAJABmACkALgBIAGEAcwBoAC4AVABvAEwAbwB3AGUAcgAoACkAIAAtAGUAcQAgACcAYQBhADAAZQBiADMAYQA1AGQAYQBhADAAOQBmAGQANwBkADUAOAAzAGEAYQA2ADMAMwAwAGQAOQA4ADUAMgAxADcAZAAxADgAMABiADgANQA4AGMAOQA3AGQAYQBiADMAZQBmADIANAA3AGUAYgBlADgAZABmAGUAOABjAGMANwAnACkAKQAgAHsAIAAnAHAAcgBlAHMAZQBuAHQAJwAgAH0AIABlAGwAcwBlACAAewAgACcAbQBpAHMAcwBpAG4AZwAnACAAfQA="
+					],
+					"stdin": ""
+				}
+			]
+		},
+		{
+			"name": "a relative home",
+			"outcome": {
+				"error": {
+					"class": "Error",
+					"message": "box reported no usable home directory: \"home\""
+				}
+			},
+			"logs": [],
+			"calls": [
+				{
+					"argv": [
+						"-T",
+						"-a",
+						"-x",
+						"-o",
+						"BatchMode=yes",
+						"-o",
+						"ClearAllForwardings=yes",
+						"-o",
+						"ForwardAgent=no",
+						"-o",
+						"ForwardX11=no",
+						"-o",
+						"ControlMaster=no",
+						"-o",
+						"ControlPath=none",
+						"-o",
+						"RemoteCommand=none",
+						"-o",
+						"PermitLocalCommand=no",
+						"-o",
+						"SendEnv=-*",
+						"-o",
+						"ConnectTimeout=15",
+						"-o",
+						"ServerAliveInterval=15",
+						"-o",
+						"StrictHostKeyChecking=yes",
+						"-o",
+						"UserKnownHostsFile=\"/kh\"",
+						"-o",
+						"GlobalKnownHostsFile=none",
+						"-o",
+						"IgnoreUnknown=KnownHostsCommand",
+						"-o",
+						"KnownHostsCommand=none",
+						"-o",
+						"VerifyHostKeyDNS=no",
+						"-o",
+						"UpdateHostKeys=no",
+						"-o",
+						"HashKnownHosts=no",
+						"-o",
+						"HostKeyAlias=pi-env-box",
+						"--",
+						"box",
+						"sh -c 'echo PI-ENV-PROBE; uname -s; uname -m; uname -o 2>/dev/null || echo -; printf \"%s\\n\" \"$HOME\" \"${TMPDIR:--}\" \"${LD_PRELOAD:--}\"'"
+					],
+					"stdin": ""
 				}
 			]
 		}
