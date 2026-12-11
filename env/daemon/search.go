@@ -40,11 +40,11 @@ import (
 	"slices"
 	"strings"
 	"sync"
-	"unicode"
 	"unicode/utf16"
 	"unicode/utf8"
 
 	"github.com/sky-valley/pi/env/internal/nucleo"
+	"github.com/sky-valley/pi/env/internal/rustchar"
 )
 
 const (
@@ -819,7 +819,7 @@ func children(c *corpus, scope uint32, limit int) []uint32 {
 	for index := range c.entries {
 		if c.entries[index].parent == scope {
 			name := c.name(uint32(index))
-			found = append(found, keyed{uint32(index), !c.entries[index].dir, bytes.HasPrefix(name, []byte(".")), rustToLowercase(string(name))})
+			found = append(found, keyed{uint32(index), !c.entries[index].dir, bytes.HasPrefix(name, []byte(".")), rustchar.ToLowercase(string(name))})
 		}
 	}
 	slices.SortStableFunc(found, func(a, b keyed) int {
@@ -844,73 +844,6 @@ func boolOrder(a bool) int {
 		return 1
 	}
 	return -1
-}
-
-// rustToLowercase is Rust's str::to_lowercase: İ lowers to "i̇" and a
-// capital sigma ending a word to ς.
-func rustToLowercase(s string) string {
-	if isASCIIString(s) {
-		return strings.ToLower(s)
-	}
-	runes := []rune(s)
-	var out strings.Builder
-	for i, r := range runes {
-		switch r {
-		case 'İ':
-			out.WriteString("i̇")
-		case 'Σ':
-			if casedBefore(runes[:i]) && !casedAfter(runes[i+1:]) {
-				out.WriteRune('ς')
-			} else {
-				out.WriteRune('σ')
-			}
-		default:
-			out.WriteRune(unicode.ToLower(r))
-		}
-	}
-	return out.String()
-}
-
-func isASCIIString(s string) bool {
-	for i := 0; i < len(s); i++ {
-		if s[i] >= 0x80 {
-			return false
-		}
-	}
-	return true
-}
-
-// casedBefore and casedAfter are the Final_Sigma context: a cased letter
-// before the sigma, across case-ignorable characters, and none after it.
-func casedBefore(before []rune) bool {
-	for i := len(before) - 1; i >= 0; i-- {
-		if !caseIgnorable(before[i]) {
-			return cased(before[i])
-		}
-	}
-	return false
-}
-
-func casedAfter(after []rune) bool {
-	for _, r := range after {
-		if !caseIgnorable(r) {
-			return cased(r)
-		}
-	}
-	return false
-}
-
-func cased(r rune) bool {
-	return unicode.IsLower(r) || unicode.IsUpper(r) || unicode.IsTitle(r) ||
-		unicode.Is(unicode.Other_Lowercase, r) || unicode.Is(unicode.Other_Uppercase, r)
-}
-
-func caseIgnorable(r rune) bool {
-	switch r {
-	case '\'', '.', ':', '^', '`', 0xB7, 0x387, 0x55F, 0x5F4, 0x2018, 0x2019, 0x2024, 0x2027, 0xFE13, 0xFE52, 0xFE55, 0xFF07, 0xFF0E, 0xFF1A:
-		return true
-	}
-	return unicode.In(r, unicode.Mn, unicode.Me, unicode.Cf, unicode.Lm, unicode.Sk)
 }
 
 // ranked is a ranked candidate; the smallest is the best: the highest score,
@@ -1041,7 +974,7 @@ func newSearchQuery(pattern *nucleo.Pattern, text string, matcher *nucleo.Matche
 		perfect, _ := atom.Score(atom.NeedleText(), matcher)
 		var folded []rune
 		for _, c := range atom.NeedleText().Chars() {
-			folded = appendLowercase(folded, c)
+			folded = rustchar.AppendLowercase(folded, c)
 		}
 		q.name = &queryName{
 			atom:       atom,
@@ -1115,7 +1048,7 @@ func (n *queryName) of(name []byte, buffer *[]rune, dir bool, matcher *nucleo.Ma
 func startsFolded(name []byte, folded []rune) bool {
 	for _, r := range string(name) {
 		var lower [2]rune
-		for _, c := range appendLowercase(lower[:0], r) {
+		for _, c := range rustchar.AppendLowercase(lower[:0], r) {
 			if len(folded) == 0 {
 				return true
 			}
@@ -1126,15 +1059,6 @@ func startsFolded(name []byte, folded []rune) bool {
 		}
 	}
 	return len(folded) == 0
-}
-
-// appendLowercase appends Rust's char::to_lowercase of r: İ lowers to i and
-// a combining dot.
-func appendLowercase(out []rune, r rune) []rune {
-	if r == 'İ' {
-		return append(out, 'i', 0x307)
-	}
-	return append(out, unicode.ToLower(r))
 }
 
 // top is the score of a top-tier entry at cost: the shallower first, then a

@@ -6,7 +6,8 @@ import (
 	"cmp"
 	"slices"
 	"strings"
-	"unicode"
+
+	"github.com/sky-valley/pi/env/internal/rustchar"
 )
 
 // charClass is nucleo's CharClass; the order matters (bonusFor compares).
@@ -49,35 +50,22 @@ func isASCIIWhitespace(b byte) bool {
 }
 
 // charClassNonASCII is nucleo's char_class_non_ascii with Rust's char
-// properties.
+// properties (Rust 1.96.0's, the Rust daemon's).
 func charClassNonASCII(r rune) charClass {
 	switch {
-	case isLowercase(r):
+	case rustchar.IsLowercase(r):
 		return classLower
 	case isUpperCase(r):
 		return classUpper
-	case unicode.IsNumber(r):
+	case rustchar.IsNumeric(r):
 		return classNumber
-	case isAlphabetic(r):
+	case rustchar.IsAlphabetic(r):
 		return classLetter
-	case isWhitespace(r):
+	case rustchar.IsWhitespace(r):
 		return classWhitespace
 	}
 	return classNonWord
 }
-
-// isLowercase is Rust's char::is_lowercase: the Lowercase property.
-func isLowercase(r rune) bool {
-	return unicode.IsLower(r) || unicode.Is(unicode.Other_Lowercase, r)
-}
-
-// isAlphabetic is Rust's char::is_alphabetic: the Alphabetic property.
-func isAlphabetic(r rune) bool {
-	return unicode.IsLetter(r) || unicode.Is(unicode.Nl, r) || unicode.Is(unicode.Other_Alphabetic, r)
-}
-
-// isWhitespace is Rust's char::is_whitespace: the White_Space property.
-func isWhitespace(r rune) bool { return unicode.Is(unicode.White_Space, r) }
 
 // class is Char::char_class of a haystack or needle character; ascii says
 // which of nucleo's two character types holds it.

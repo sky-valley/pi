@@ -10,6 +10,8 @@ package nucleo
 import (
 	"runtime"
 	"slices"
+
+	"github.com/sky-valley/pi/env/internal/rustchar"
 )
 
 const (
@@ -213,10 +215,10 @@ func (m *Matcher) exactMatch(haystack, needle Str, indices *[]uint32) (uint16, b
 		return 0, true
 	}
 	leading, trailing := 0, 0
-	if !isWhitespace(needle.chars[0]) {
+	if !rustchar.IsWhitespace(needle.chars[0]) {
 		leading = haystack.leadingWhiteSpace()
 	}
-	if !isWhitespace(needle.chars[needle.Len()-1]) {
+	if !rustchar.IsWhitespace(needle.chars[needle.Len()-1]) {
 		trailing = haystack.trailingWhiteSpace()
 	}
 	if trailing == haystack.Len() {
@@ -231,7 +233,7 @@ func (m *Matcher) prefixMatch(haystack, needle Str, indices *[]uint32) (uint16, 
 		return 0, true
 	}
 	leading := 0
-	if !isWhitespace(needle.chars[0]) {
+	if !rustchar.IsWhitespace(needle.chars[0]) {
 		leading = haystack.leadingWhiteSpace()
 	}
 	if haystack.Len()-leading < needle.Len() {
@@ -246,7 +248,7 @@ func (m *Matcher) postfixMatch(haystack, needle Str, indices *[]uint32) (uint16,
 		return 0, true
 	}
 	trailing := 0
-	if !isWhitespace(needle.chars[needle.Len()-1]) {
+	if !rustchar.IsWhitespace(needle.chars[needle.Len()-1]) {
 		trailing = haystack.trailingWhiteSpace()
 	}
 	if haystack.Len()-trailing < needle.Len() {

@@ -1,5 +1,7 @@
 package nucleo
 
+import "github.com/sky-valley/pi/env/internal/rustchar"
+
 // Str is nucleo's Utf32Str: a text as the matcher sees it, either ASCII bytes
 // or characters. Which of the two matters beyond the characters: an ASCII
 // haystack never matches a needle held as characters, and a text whose
@@ -79,7 +81,7 @@ func (s Str) isWhitespaceIn(r rune) bool {
 	if s.ascii {
 		return isASCIIWhitespace(byte(r))
 	}
-	return isWhitespace(r)
+	return rustchar.IsWhitespace(r)
 }
 
 // leadingWhiteSpace is Utf32Str::leading_white_space: 0 also when all of s
