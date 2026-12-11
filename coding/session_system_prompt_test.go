@@ -672,3 +672,50 @@ func TestSessionReEnableCompactionKeepsTheCheckpoint(t *testing.T) {
 		t.Fatalf("settings not updated: ReserveTokens = %d, want 2000", first.settings.ReserveTokens)
 	}
 }
+
+// TestPrepareNextTurnNamesItsOwnModel pins that the refresh reads the model
+// once: the update it declares names the model it hands the loop, as pi's
+// _installAgentNextTurnRefresh reads both in one synchronous stretch (upstream
+// 9a71cb569). A SetModel racing the refresh must not send one model a prompt
+// naming the other. Go offers no hook between the two reads, so the race is
+// provoked by flipping the model concurrently rather than shown
+// deterministically; before the fix it fails within a few thousand turns.
+func TestPrepareNextTurnNamesItsOwnModel(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	reg := providers.RegisterFauxProvider(providers.RegisterFauxProviderOptions{
+		Models: []providers.FauxModelDefinition{{ID: "faux-1", Name: "One"}, {ID: "faux-2", Name: "Two"}},
+	})
+	defer reg.Unregister()
+	sess := newTestSession(t, SessionOptions{Model: reg.GetModel("faux-1"), Cwd: t.TempDir()})
+
+	done := make(chan struct{})
+	flipped := make(chan struct{})
+	go func() {
+		defer close(flipped)
+		for i := 0; ; i++ {
+			select {
+			case <-done:
+				return
+			default:
+				sess.Agent.SetModel(reg.Models[i%2])
+			}
+		}
+	}()
+	defer func() { close(done); <-flipped }()
+
+	for range 20000 {
+		turn := agent.AgentTurnContext{Context: &agent.AgentContext{}}
+		prepared := sess.prepareNextTurn(turn)
+		if len(prepared.Messages) != 1 {
+			t.Fatalf("expected one declared system message, got %d", len(prepared.Messages))
+		}
+		update := prepared.Messages[0].(ai.SystemMessage)
+		section, _ := update.Sections.Get("model")
+		if section == nil {
+			t.Fatal("declared prompt has no model section")
+		}
+		if !strings.Contains(*section, "(id: "+prepared.Model.ID+",") {
+			t.Fatalf("turn goes to %s but its prompt says %q", prepared.Model.ID, *section)
+		}
+	}
+}

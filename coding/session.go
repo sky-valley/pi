@@ -602,19 +602,22 @@ func (s *Session) History() []agent.AgentMessage { return s.Agent.State().Messag
 // available before the first Run, while Agent.State().SystemPrompt replays only
 // what the transcript has declared so far. The error is BuildSystemPrompt's.
 func (s *Session) SystemPrompt() (string, error) {
-	return BuildSystemPrompt(s.promptOptions())
+	return BuildSystemPrompt(s.promptOptions(s.currentModel()))
 }
 
 // promptOptions are the session's prompt options with the model section
-// naming the model the next request goes to (pi AgentSession._promptModel,
-// upstream 9a71cb569): it is read from the agent's guarded state on every
-// build rather than fixed at NewSession, so a SetModel — or any other switch of
-// the agent's model — patches only the model section, and the cached prompt
-// head stays unchanged. A session without a model has no model section.
-func (s *Session) promptOptions() BuildSystemPromptOptions {
+// naming model, the model the request goes to (pi AgentSession._promptModel,
+// upstream 9a71cb569). The caller reads it from the agent's guarded state on
+// every build rather than it being fixed at NewSession, so a SetModel — or any
+// other switch of the agent's model — patches only the model section, and the
+// cached prompt head stays unchanged. Taking the model as a parameter lets
+// prepareNextTurn name the very model it hands the loop: a second read could
+// see a concurrent SetModel and send one model a prompt naming another. A nil
+// model has no model section.
+func (s *Session) promptOptions(model *ai.Model) BuildSystemPromptOptions {
 	opts := s.systemPromptOptions
 	opts.Model = nil
-	if model := s.currentModel(); model != nil {
+	if model != nil {
 		opts.Model = &SystemPromptModel{ID: model.ID, Name: model.Name, Provider: model.Provider}
 	}
 	return opts
@@ -966,14 +969,14 @@ func (s *Session) Run(ctx context.Context, prompt string, images ...ai.ImageCont
 // fixed loadout: the sections built from the session's options are diffed
 // against the ones messages replay, and a change becomes a
 // {role: "system", content: "", sections: patch} message; it reports false
-// when the prompt is unchanged. The agent loop attaches any tool declarations
-// to the message.
+// when the prompt is unchanged. The model section names model. The agent loop
+// attaches any tool declarations to the message.
 //
 // A forced prompt plays no part here (upstream 16292398a): it never reaches the
 // transcript, which keeps recording the structured sections. The request gets
 // the forced text from forcedPromptProjection instead.
-func (s *Session) systemPromptUpdate(messages []agent.AgentMessage) (ai.SystemMessage, bool, error) {
-	sections, err := BuildSystemPromptSections(s.promptOptions())
+func (s *Session) systemPromptUpdate(messages []agent.AgentMessage, model *ai.Model) (ai.SystemMessage, bool, error) {
+	sections, err := BuildSystemPromptSections(s.promptOptions(model))
 	if err != nil {
 		return ai.SystemMessage{}, false, err
 	}
@@ -992,7 +995,8 @@ func (s *Session) systemPromptUpdate(messages []agent.AgentMessage) (ai.SystemMe
 // yet ahead of prompts (pi AgentSession.prompt → _preparePromptAndToolLoadout).
 // An unchanged prompt adds nothing.
 func (s *Session) declareSystemPrompt(prompts []agent.AgentMessage) ([]agent.AgentMessage, error) {
-	update, ok, err := s.systemPromptUpdate(s.Agent.State().Messages)
+	st := s.Agent.State()
+	update, ok, err := s.systemPromptUpdate(st.Messages, st.Model)
 	if err != nil || !ok {
 		return prompts, err
 	}
@@ -1018,7 +1022,7 @@ func (s *Session) prepareNextTurn(turn agent.AgentTurnContext) *agent.AgentLoopT
 	next := agent.AgentContext{Messages: turn.Context.Messages, Tools: slices.Clone(st.Tools)}
 	thinkingLevel := st.ThinkingLevel
 	prepared := &agent.AgentLoopTurnUpdate{Context: &next, Model: st.Model, ThinkingLevel: &thinkingLevel}
-	if update, ok, err := s.systemPromptUpdate(turn.Context.Messages); err == nil && ok {
+	if update, ok, err := s.systemPromptUpdate(turn.Context.Messages, st.Model); err == nil && ok {
 		prepared.Messages = []agent.AgentMessage{update}
 	}
 	return prepared
