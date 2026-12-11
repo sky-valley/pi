@@ -2,8 +2,10 @@ package daemon
 
 // Terminals are not supported on Windows yet.
 
-// terminal is never registered on Windows; ptyWrite, ptyResize and
-// ptyForeground find no terminal and fail with EBADF.
+// terminal is never made on Windows: it runs no pty (runPty answers
+// ENOTSUP) and keeps no terminals (kept_windows.go), so ptyWrite, ptyResize
+// and ptyForeground find no terminal and fail with EBADF. The type and its
+// methods exist for the code the systems share.
 type terminal struct {
 	input *inputQueue
 	pid   int
