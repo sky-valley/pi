@@ -36,6 +36,8 @@ import (
 	"sync"
 	"sync/atomic"
 	"unicode"
+	"unicode/utf16"
+	"unicode/utf8"
 
 	"github.com/sky-valley/pi/env/internal/nucleo"
 )
@@ -604,15 +606,28 @@ func (s *fileSearch) query(json any) (object, *failure) {
 	s.queueMu.Lock()
 	complete := len(s.queue.pending) == 0 && s.queue.busy == 0
 	s.queueMu.Unlock()
-	var indices []uint32
+	var found []rankedIndex
 	if rest == "" {
-		indices = children(c, scope, int(limit))
+		for _, index := range children(c, scope, int(limit)) {
+			found = append(found, rankedIndex{index, false})
+		}
 	} else {
-		indices = rank(c, scope, rest, int(limit))
+		found = rank(c, scope, rest, int(limit))
 	}
-	matches := make([]any, 0, len(indices))
-	for _, index := range indices {
-		matches = append(matches, object{"path": c.path(index), "dir": c.entries[index].dir})
+	pattern := nucleo.ParsePattern(rest, nucleo.CaseIgnore, nucleo.NormalizeSmart)
+	matcher := nucleo.NewMatcher(nucleo.DefaultConfig().MatchPaths())
+	matches := make([]any, 0, len(found))
+	for _, f := range found {
+		path := c.path(f.index)
+		match := object{"path": path, "dir": c.entries[f.index].dir}
+		if marks := searchMarks(c, path, scope, pattern, f.byName, matcher); len(marks) > 0 {
+			list := make([]any, len(marks))
+			for i, mark := range marks {
+				list[i] = mark
+			}
+			match["marks"] = list
+		}
+		matches = append(matches, match)
 	}
 	return object{
 		"matches":   matches,
@@ -645,6 +660,58 @@ func (s *fileSearch) focus(c *corpus, scope uint32) {
 		}
 		s.wake.Broadcast()
 	}
+}
+
+// searchMarks are the UTF-16 offsets into path of the characters the query
+// matched, for highlighting: the folder it named (scope, with its "/"), then
+// the rest's match, in the entry's name when its name ranked it (byName),
+// else in its path below the folder.
+func searchMarks(c *corpus, path string, scope uint32, pattern *nucleo.Pattern, byName bool, matcher *nucleo.Matcher) []uint32 {
+	chars := []rune(path)
+	below := 0
+	if scope != searchRoot {
+		below = utf8.RuneCountInString(c.path(scope)) + 1
+	}
+	var found []uint32
+	for i := range below {
+		found = append(found, uint32(i))
+	}
+	name := 0
+	for i := len(chars) - 1; i >= 0; i-- {
+		if chars[i] == '/' {
+			name = i + 1
+			break
+		}
+	}
+	start := below
+	// Positions only: an entry that does not match (the query changed
+	// meanwhile) has none.
+	var matched []uint32
+	if len(pattern.Atoms) == 1 && byName {
+		start = max(name, below)
+		pattern.Atoms[0].Indices(nucleo.Unicode(chars[start:]), matcher, &matched)
+	} else {
+		pattern.Indices(nucleo.Unicode(chars[start:]), matcher, &matched)
+	}
+	for _, index := range matched {
+		found = append(found, index+uint32(start))
+	}
+	slices.Sort(found)
+	found = slices.Compact(found)
+	// Character positions to UTF-16 offsets, as the client's strings count.
+	offsets := make([]uint32, len(chars))
+	offset := uint32(0)
+	for i, r := range chars {
+		offsets[i] = offset
+		offset += uint32(utf16.RuneLen(r))
+	}
+	marks := make([]uint32, 0, len(found))
+	for _, index := range found {
+		if int(index) < len(offsets) {
+			marks = append(marks, offsets[index])
+		}
+	}
+	return marks
 }
 
 // searchScope is the directory a query names before its last "/", segment by
@@ -889,17 +956,24 @@ func (b *best) offerFolder(candidate ranked) {
 	}
 }
 
-// sorted is the best first.
-func (b *best) sorted() []uint32 {
+// rankedIndex is a ranked entry and whether its own name ranked it (a tier
+// above the path's score).
+type rankedIndex struct {
+	index  uint32
+	byName bool
+}
+
+// sorted is the best first, each with whether its own name ranked it.
+func (b *best) sorted() []rankedIndex {
 	if b.hasFolder {
 		b.top = slices.DeleteFunc(b.top, func(c ranked) bool { return c.index == b.folder.index })
 		heap.Init(&b.top)
 		b.offer(b.folder)
 	}
 	slices.SortFunc(b.top, func(x, y ranked) int { return x.compare(&y) })
-	out := make([]uint32, len(b.top))
+	out := make([]rankedIndex, len(b.top))
 	for i, c := range b.top {
-		out[i] = c.index
+		out[i] = rankedIndex{c.index, c.score >= tier}
 	}
 	return out
 }
@@ -1012,8 +1086,9 @@ func stemOf(name nucleo.Str) nucleo.Str {
 	return name
 }
 
-// rank is the best limit entries below scope for text, best first.
-func rank(c *corpus, scope uint32, text string, limit int) []uint32 {
+// rank is the best limit entries below scope for text, best first, each
+// with whether its own name ranked it.
+func rank(c *corpus, scope uint32, text string, limit int) []rankedIndex {
 	pattern := nucleo.ParsePattern(text, nucleo.CaseIgnore, nucleo.NormalizeSmart)
 	matcher := nucleo.NewMatcher(nucleo.DefaultConfig().MatchPaths())
 	query := newSearchQuery(pattern, text, matcher)

@@ -95,3 +95,23 @@ func TestOpenFileSearchReportsNotSupportedWithDaemonsReleasedBeforeIt(t *testing
 		t.Errorf("an old daemon: %q", code)
 	}
 }
+
+func TestOpenFileSearchPassesTheMarksOn(t *testing.T) {
+	root := searchTree(t, "Développement/pi/x.md", "docs/a")
+	env := NewRemoteExecutionEnv(RemoteExecutionEnvOptions{Connection: newConnection(t), ID: "pi-env:test", Cwd: root})
+	search, err := env.OpenFileSearch(background(), ".", nil)
+	mustDo(t, err)
+	defer search.Close()
+	settledSearch(t, search, "")
+	result, err := search.Query(background(), "dpx", nil)
+	mustDo(t, err)
+	if want := []FileSearchMatch{{Path: "Développement/pi/x.md", Marks: []int{0, 14, 17}}}; !reflect.DeepEqual(result.Matches, want) {
+		t.Errorf("dpx: %+v, want %+v", result.Matches, want)
+	}
+	// A listing marks only the named directory; the root's has none.
+	result, err = search.Query(background(), "", nil)
+	mustDo(t, err)
+	if want := []FileSearchMatch{{Path: "docs", Dir: true}, {Path: "Développement", Dir: true}}; !reflect.DeepEqual(result.Matches, want) {
+		t.Errorf("the root: %+v, want %+v", result.Matches, want)
+	}
+}

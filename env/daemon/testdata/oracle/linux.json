@@ -2013,6 +2013,650 @@
       "json": "{\"code\":\"EINVAL\",\"message\":\"missing or invalid field startLine\"}"
     }
   ],
+  "search": [
+    {
+      "label": "open",
+      "kind": 2,
+      "json": "{\"handle\":1}"
+    },
+    {
+      "label": "query dev",
+      "kind": 2,
+      "json": "{\"complete\":true,\"matches\":[{\"dir\":true,\"marks\":[0,1,2],\"path\":\"Development\"},{\"dir\":false,\"marks\":[10,11,12],\"path\":\"Documents/devel.txt\"},{\"dir\":false,\"marks\":[15,16,17],\"path\":\"Development/pi/DEVELOPMENT.md\"},{\"dir\":true,\"marks\":[9,10,11],\"path\":\".cache/x/Development-notes\"},{\"dir\":false,\"marks\":[16,23,25],\"path\":\"Photos/database/DataModelVersion.plist\"}],\"scanned\":38,\"truncated\":false}"
+    },
+    {
+      "label": "query Development",
+      "kind": 2,
+      "json": "{\"complete\":true,\"matches\":[{\"dir\":true,\"marks\":[0,1,2,3,4,5,6,7,8,9,10],\"path\":\"Development\"},{\"dir\":false,\"marks\":[15,16,17,18,19,20,21,22,23,24,25],\"path\":\"Development/pi/DEVELOPMENT.md\"},{\"dir\":true,\"marks\":[9,10,11,12,13,14,15,16,17,18,19],\"path\":\".cache/x/Development-notes\"}],\"scanned\":38,\"truncated\":false}"
+    },
+    {
+      "label": "query Dev",
+      "kind": 2,
+      "json": "{\"complete\":true,\"matches\":[{\"dir\":true,\"marks\":[0,1,2],\"path\":\"Development\"},{\"dir\":false,\"marks\":[10,11,12],\"path\":\"Documents/devel.txt\"},{\"dir\":false,\"marks\":[15,16,17],\"path\":\"Development/pi/DEVELOPMENT.md\"},{\"dir\":true,\"marks\":[9,10,11],\"path\":\".cache/x/Development-notes\"},{\"dir\":false,\"marks\":[16,23,25],\"path\":\"Photos/database/DataModelVersion.plist\"}],\"scanned\":38,\"truncated\":false}"
+    },
+    {
+      "label": "query vm",
+      "kind": 2,
+      "json": "{\"complete\":true,\"matches\":[{\"dir\":false,\"marks\":[8,12],\"path\":\"src/ChatViewModel.kt\"},{\"dir\":true,\"marks\":[2,7],\"path\":\"Development\"},{\"dir\":true,\"marks\":[11,16],\"path\":\".cache/x/Development-notes\"},{\"dir\":true,\"marks\":[2,9],\"path\":\"Développement\"}],\"scanned\":38,\"truncated\":false}"
+    },
+    {
+      "label": "query VM",
+      "kind": 2,
+      "json": "{\"complete\":true,\"matches\":[{\"dir\":false,\"marks\":[8,12],\"path\":\"src/ChatViewModel.kt\"},{\"dir\":true,\"marks\":[2,7],\"path\":\"Development\"},{\"dir\":true,\"marks\":[11,16],\"path\":\".cache/x/Development-notes\"},{\"dir\":true,\"marks\":[2,9],\"path\":\"Développement\"}],\"scanned\":38,\"truncated\":false}"
+    },
+    {
+      "label": "query ViewModel",
+      "kind": 2,
+      "json": "{\"complete\":true,\"matches\":[{\"dir\":false,\"marks\":[8,9,10,11,12,13,14,15,16],\"path\":\"src/ChatViewModel.kt\"}],\"scanned\":38,\"truncated\":false}"
+    },
+    {
+      "label": "query dpx",
+      "kind": 2,
+      "json": "{\"complete\":true,\"matches\":[{\"dir\":false,\"marks\":[0,14,19],\"path\":\"Développement/proj/x.md\"}],\"scanned\":38,\"truncated\":false}"
+    },
+    {
+      "label": "query by",
+      "kind": 2,
+      "json": "{\"complete\":true,\"matches\":[{\"dir\":false,\"marks\":[3,5],\"path\":\"a😀b/y.md\"}],\"scanned\":38,\"truncated\":false}"
+    },
+    {
+      "label": "query devpi",
+      "kind": 2,
+      "json": "{\"complete\":true,\"matches\":[{\"dir\":true,\"marks\":[0,1,2,12,13],\"path\":\"Development/pi\"},{\"dir\":false,\"marks\":[16,23,25,33,35],\"path\":\"Photos/database/DataModelVersion.plist\"}],\"scanned\":38,\"truncated\":false}"
+    },
+    {
+      "label": "query docs/nts",
+      "kind": 2,
+      "json": "{\"complete\":true,\"matches\":[{\"dir\":false,\"marks\":[0,1,2,3,4,7,9,11],\"path\":\"docs/a/notes.md\"}],\"scanned\":38,\"truncated\":false}"
+    },
+    {
+      "label": "query docs/",
+      "kind": 2,
+      "json": "{\"complete\":true,\"matches\":[{\"dir\":true,\"marks\":[0,1,2,3,4],\"path\":\"docs/a\"}],\"scanned\":38,\"truncated\":false}"
+    },
+    {
+      "label": "query ",
+      "kind": 2,
+      "json": "{\"complete\":true,\"matches\":[{\"dir\":true,\"path\":\"a b\"},{\"dir\":true,\"path\":\"App.app\"},{\"dir\":true,\"path\":\"a😀b\"},{\"dir\":true,\"path\":\"Development\"},{\"dir\":true,\"path\":\"docs\"}],\"scanned\":38,\"truncated\":false}"
+    },
+    {
+      "label": "query readme",
+      "kind": 2,
+      "json": "{\"complete\":true,\"matches\":[{\"dir\":false,\"marks\":[15,16,17,18,19,20],\"path\":\"Development/pi/README.md\"}],\"scanned\":38,\"truncated\":false}"
+    },
+    {
+      "label": "query x.js",
+      "kind": 2,
+      "json": "{\"complete\":true,\"matches\":[],\"scanned\":38,\"truncated\":false}"
+    },
+    {
+      "label": "query log",
+      "kind": 2,
+      "json": "{\"complete\":true,\"matches\":[{\"dir\":false,\"marks\":[9,10,11],\"path\":\"sub/keep.log\"}],\"scanned\":38,\"truncated\":false}"
+    },
+    {
+      "label": "query HEAD",
+      "kind": 2,
+      "json": "{\"complete\":true,\"matches\":[{\"dir\":false,\"marks\":[1,14,17,22],\"path\":\"Photos/database/DataModelVersion.plist\"}],\"scanned\":38,\"truncated\":false}"
+    },
+    {
+      "label": "query node",
+      "kind": 2,
+      "json": "{\"complete\":true,\"matches\":[{\"dir\":true,\"marks\":[0,1,2,3],\"path\":\"node_modules\"}],\"scanned\":38,\"truncated\":false}"
+    },
+    {
+      "label": "query index",
+      "kind": 2,
+      "json": "{\"complete\":true,\"matches\":[],\"scanned\":38,\"truncated\":false}"
+    },
+    {
+      "label": "query Contents",
+      "kind": 2,
+      "json": "{\"complete\":true,\"matches\":[],\"scanned\":38,\"truncated\":false}"
+    },
+    {
+      "label": "query p2/plug",
+      "kind": 2,
+      "json": "{\"complete\":true,\"matches\":[{\"dir\":true,\"marks\":[0,1,2,3,4,5,6],\"path\":\"p2/plugins\"},{\"dir\":false,\"marks\":[0,1,2,8,9,10,11],\"path\":\"p2/docs/plugin-hooks.md\"}],\"scanned\":38,\"truncated\":false}"
+    },
+    {
+      "label": "query development/pi/",
+      "kind": 2,
+      "json": "{\"complete\":true,\"matches\":[{\"dir\":false,\"marks\":[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14],\"path\":\"Development/pi/DEVELOPMENT.md\"},{\"dir\":false,\"marks\":[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14],\"path\":\"Development/pi/README.md\"}],\"scanned\":38,\"truncated\":false}"
+    },
+    {
+      "label": "query dev/pi/readme",
+      "kind": 2,
+      "json": "{\"complete\":true,\"matches\":[{\"dir\":false,\"marks\":[0,1,2,11,12,13,14,15,16,17,18,19,20],\"path\":\"Development/pi/README.md\"}],\"scanned\":38,\"truncated\":false}"
+    },
+    {
+      "label": "query Development/pi/pkgs",
+      "kind": 2,
+      "json": "{\"complete\":true,\"matches\":[],\"scanned\":38,\"truncated\":false}"
+    },
+    {
+      "label": "query ./src",
+      "kind": 2,
+      "json": "{\"complete\":true,\"matches\":[{\"dir\":true,\"marks\":[0,1,2],\"path\":\"src\"}],\"scanned\":38,\"truncated\":false}"
+    },
+    {
+      "label": "query 'dev",
+      "kind": 2,
+      "json": "{\"complete\":true,\"matches\":[{\"dir\":true,\"marks\":[0,1,2],\"path\":\"Development\"},{\"dir\":true,\"marks\":[0,1,2],\"path\":\"Développement\"},{\"dir\":false,\"marks\":[10,11,12],\"path\":\"Documents/devel.txt\"},{\"dir\":true,\"marks\":[0,1,2],\"path\":\"Development/pi\"},{\"dir\":true,\"marks\":[0,1,2],\"path\":\"Développement/proj\"}],\"scanned\":38,\"truncated\":false}"
+    },
+    {
+      "label": "query ^d",
+      "kind": 2,
+      "json": "{\"complete\":true,\"matches\":[{\"dir\":true,\"marks\":[0],\"path\":\"Development\"},{\"dir\":true,\"marks\":[0],\"path\":\"Documents\"},{\"dir\":true,\"marks\":[0],\"path\":\"Développement\"},{\"dir\":true,\"marks\":[0],\"path\":\"docs\"},{\"dir\":true,\"marks\":[0],\"path\":\"docs/a\"}],\"scanned\":38,\"truncated\":false}"
+    },
+    {
+      "label": "query md$",
+      "kind": 2,
+      "json": "{\"complete\":true,\"matches\":[{\"dir\":false,\"marks\":[7,8],\"path\":\"a😀b/y.md\"},{\"dir\":false,\"marks\":[27,28],\"path\":\"Development/pi/DEVELOPMENT.md\"},{\"dir\":false,\"marks\":[22,23],\"path\":\"Development/pi/README.md\"},{\"dir\":false,\"marks\":[13,14],\"path\":\"docs/a/notes.md\"},{\"dir\":false,\"marks\":[21,22],\"path\":\"p2/docs/plugin-hooks.md\"}],\"scanned\":38,\"truncated\":false}"
+    },
+    {
+      "label": "query !md",
+      "kind": 2,
+      "json": "{\"complete\":true,\"matches\":[{\"dir\":true,\"path\":\"App.app\"},{\"dir\":true,\"path\":\"Development\"},{\"dir\":true,\"path\":\"Documents\"},{\"dir\":true,\"path\":\"Développement\"},{\"dir\":true,\"path\":\"Photos\"}],\"scanned\":38,\"truncated\":false}"
+    },
+    {
+      "label": "query ^.cache",
+      "kind": 2,
+      "json": "{\"complete\":true,\"matches\":[{\"dir\":true,\"marks\":[0,1,2,3,4,5],\"path\":\".cache\"},{\"dir\":true,\"marks\":[0,1,2,3,4,5],\"path\":\".cache/x\"},{\"dir\":true,\"marks\":[0,1,2,3,4,5],\"path\":\".cache/x/Development-notes\"},{\"dir\":false,\"marks\":[0,1,2,3,4,5],\"path\":\".cache/x/Development-notes/a\"}],\"scanned\":38,\"truncated\":false}"
+    },
+    {
+      "label": "query dev md",
+      "kind": 2,
+      "json": "{\"complete\":true,\"matches\":[{\"dir\":false,\"marks\":[15,16,17,27,28],\"path\":\"Development/pi/DEVELOPMENT.md\"},{\"dir\":false,\"marks\":[0,1,2,22,23],\"path\":\"Development/pi/README.md\"},{\"dir\":false,\"marks\":[4,10,11,12],\"path\":\"Documents/devel.txt\"},{\"dir\":false,\"marks\":[16,20,22,23,25],\"path\":\"Photos/database/DataModelVersion.plist\"}],\"scanned\":38,\"truncated\":false}"
+    },
+    {
+      "label": "query a\\ b",
+      "kind": 2,
+      "json": "{\"complete\":true,\"matches\":[{\"dir\":true,\"marks\":[0,1,2],\"path\":\"a b\"}],\"scanned\":38,\"truncated\":false}"
+    },
+    {
+      "label": "query c d",
+      "kind": 2,
+      "json": "{\"complete\":true,\"matches\":[{\"dir\":false,\"marks\":[4,6],\"path\":\"a b/c d\"},{\"dir\":true,\"marks\":[1,9],\"path\":\".cache/x/Development-notes\"},{\"dir\":true,\"marks\":[0,2],\"path\":\"Documents\"},{\"dir\":true,\"marks\":[0,2],\"path\":\"docs\"},{\"dir\":false,\"marks\":[4,14],\"path\":\"src/ChatViewModel.kt\"}],\"scanned\":38,\"truncated\":false}"
+    },
+    {
+      "label": "query link",
+      "kind": 2,
+      "json": "{\"complete\":true,\"matches\":[{\"dir\":false,\"marks\":[0,1,2,3],\"path\":\"link\"},{\"dir\":false,\"marks\":[9,12,13,18],\"path\":\"p2/docs/plugin-hooks.md\"}],\"scanned\":38,\"truncated\":false}"
+    },
+    {
+      "label": "query développement",
+      "kind": 2,
+      "json": "{\"complete\":true,\"matches\":[{\"dir\":true,\"marks\":[0,1,2,3,4,5,6,7,8,9,10,11,12],\"path\":\"Développement\"},{\"dir\":true,\"marks\":[0,1,2,3,4,5,6,7,8,9,10,11,12],\"path\":\"Développement/proj\"},{\"dir\":false,\"marks\":[0,1,2,3,4,5,6,7,8,9,10,11,12],\"path\":\"Développement/proj/x.md\"}],\"scanned\":38,\"truncated\":false}"
+    },
+    {
+      "label": "query developpement",
+      "kind": 2,
+      "json": "{\"complete\":true,\"matches\":[{\"dir\":false,\"marks\":[0,1,2,3,4,5,6,12,16,22,23,24,25],\"path\":\"Development/pi/DEVELOPMENT.md\"}],\"scanned\":38,\"truncated\":false}"
+    },
+    {
+      "label": "query   ",
+      "kind": 2,
+      "json": "{\"complete\":true,\"matches\":[{\"dir\":true,\"path\":\"App.app\"},{\"dir\":true,\"path\":\"Development\"},{\"dir\":true,\"path\":\"Documents\"},{\"dir\":true,\"path\":\"Développement\"},{\"dir\":true,\"path\":\"Photos\"}],\"scanned\":38,\"truncated\":false}"
+    },
+    {
+      "label": "query empty/",
+      "kind": 2,
+      "json": "{\"complete\":true,\"matches\":[],\"scanned\":38,\"truncated\":false}"
+    },
+    {
+      "label": "query zzz",
+      "kind": 2,
+      "json": "{\"complete\":true,\"matches\":[],\"scanned\":38,\"truncated\":false}"
+    },
+    {
+      "label": "limit 0",
+      "kind": 2,
+      "json": "{\"complete\":true,\"matches\":[{\"dir\":true,\"marks\":[0],\"path\":\"Development\"}],\"scanned\":38,\"truncated\":false}"
+    },
+    {
+      "label": "limit 1000",
+      "kind": 2,
+      "json": "{\"complete\":true,\"matches\":[{\"dir\":true,\"path\":\"a b\"},{\"dir\":true,\"path\":\"App.app\"},{\"dir\":true,\"path\":\"a😀b\"},{\"dir\":true,\"path\":\"Development\"},{\"dir\":true,\"path\":\"docs\"},{\"dir\":true,\"path\":\"Documents\"},{\"dir\":true,\"path\":\"Développement\"},{\"dir\":true,\"path\":\"empty\"},{\"dir\":true,\"path\":\"node_modules\"},{\"dir\":true,\"path\":\"p2\"},{\"dir\":true,\"path\":\"Photos\"},{\"dir\":true,\"path\":\"src\"},{\"dir\":true,\"path\":\"sub\"},{\"dir\":true,\"path\":\".cache\"},{\"dir\":false,\"path\":\"link\"},{\"dir\":false,\"path\":\".gitignore\"}],\"scanned\":38,\"truncated\":false}"
+    },
+    {
+      "label": "no limit",
+      "kind": 2,
+      "json": "{\"complete\":true,\"matches\":[{\"dir\":true,\"marks\":[0],\"path\":\"Development\"},{\"dir\":true,\"marks\":[0],\"path\":\"Documents\"},{\"dir\":true,\"marks\":[0],\"path\":\"Développement\"},{\"dir\":true,\"marks\":[0],\"path\":\"docs\"},{\"dir\":true,\"marks\":[7],\"path\":\"Photos/database\"},{\"dir\":false,\"marks\":[10],\"path\":\"Documents/devel.txt\"},{\"dir\":true,\"marks\":[3],\"path\":\"p2/docs\"},{\"dir\":false,\"marks\":[15],\"path\":\"Development/pi/DEVELOPMENT.md\"},{\"dir\":false,\"marks\":[16],\"path\":\"Photos/database/DataModelVersion.plist\"},{\"dir\":true,\"marks\":[9],\"path\":\".cache/x/Development-notes\"},{\"dir\":false,\"marks\":[6],\"path\":\"a b/c d\"},{\"dir\":false,\"marks\":[14],\"path\":\"src/ChatViewModel.kt\"},{\"dir\":false,\"marks\":[8],\"path\":\"a😀b/y.md\"},{\"dir\":true,\"marks\":[2],\"path\":\"node_modules\"}],\"scanned\":38,\"truncated\":false}"
+    },
+    {
+      "label": "deferred read",
+      "kind": 2,
+      "json": "{\"complete\":true,\"matches\":[{\"dir\":true,\"marks\":[0,1,2,3,4,5,6,7,8,9,10,11,12],\"path\":\"node_modules/left-pad\"}],\"scanned\":40,\"truncated\":false}"
+    },
+    {
+      "label": "deferred found",
+      "kind": 2,
+      "json": "{\"complete\":true,\"matches\":[{\"dir\":false,\"marks\":[22,23,24,25,26],\"path\":\"node_modules/left-pad/index.js\"}],\"scanned\":40,\"truncated\":false}"
+    },
+    {
+      "label": "bad limit",
+      "kind": 3,
+      "json": "{\"code\":\"EINVAL\",\"message\":\"invalid field limit\"}"
+    },
+    {
+      "label": "no query",
+      "kind": 3,
+      "json": "{\"code\":\"EINVAL\",\"message\":\"missing field query\"}"
+    },
+    {
+      "label": "fstat search",
+      "kind": 3,
+      "json": "{\"code\":\"EBADF\",\"message\":\"not a file handle\"}"
+    },
+    {
+      "label": "readdir search",
+      "kind": 3,
+      "json": "{\"code\":\"EBADF\",\"message\":\"not a directory handle\"}"
+    },
+    {
+      "label": "close",
+      "kind": 2,
+      "json": "{}"
+    },
+    {
+      "label": "query closed",
+      "kind": 3,
+      "json": "{\"code\":\"EBADF\",\"message\":\"not a search handle\"}"
+    },
+    {
+      "label": "no handle",
+      "kind": 3,
+      "json": "{\"code\":\"EINVAL\",\"message\":\"missing or invalid field handle\"}"
+    },
+    {
+      "label": "open file",
+      "kind": 2,
+      "json": "{\"handle\":2,\"info\":{\"dev\":0,\"ino\":0,\"kind\":\"file\",\"mtimeNsec\":0,\"mtimeSec\":0,\"name\":\"ChatViewModel.kt\",\"size\":0}}"
+    },
+    {
+      "label": "query file handle",
+      "kind": 3,
+      "json": "{\"code\":\"EBADF\",\"message\":\"not a search handle\"}"
+    },
+    {
+      "label": "bounded",
+      "kind": 2,
+      "json": "{\"handle\":3}"
+    },
+    {
+      "label": "bounded list",
+      "kind": 2,
+      "json": "{\"complete\":true,\"matches\":[{\"dir\":true,\"path\":\"App.app\"},{\"dir\":true,\"path\":\".cache\"},{\"dir\":false,\"path\":\".gitignore\"}],\"scanned\":3,\"truncated\":true}"
+    },
+    {
+      "label": "sub",
+      "kind": 2,
+      "json": "{\"handle\":4}"
+    },
+    {
+      "label": "sub list",
+      "kind": 2,
+      "json": "{\"complete\":true,\"matches\":[{\"dir\":false,\"path\":\"keep.log\"},{\"dir\":false,\"path\":\".gitignore\"}],\"scanned\":2,\"truncated\":false}"
+    },
+    {
+      "label": "ungitignored",
+      "kind": 2,
+      "json": "{\"handle\":5}"
+    },
+    {
+      "label": "ungitignored log",
+      "kind": 2,
+      "json": "{\"complete\":true,\"matches\":[{\"dir\":false,\"marks\":[9,10,11],\"path\":\"sub/drop.log\"},{\"dir\":false,\"marks\":[9,10,11],\"path\":\"sub/keep.log\"}],\"scanned\":45,\"truncated\":false}"
+    },
+    {
+      "label": "through link",
+      "kind": 2,
+      "json": "{\"handle\":6}"
+    },
+    {
+      "label": "missing",
+      "kind": 3,
+      "json": "{\"code\":\"ENOENT\",\"message\":\"ENOENT: no such file or directory, scandir '\u003croot\u003e/missing'\",\"path\":\"\u003croot\u003e/missing\",\"syscall\":\"scandir\"}"
+    },
+    {
+      "label": "file",
+      "kind": 3,
+      "json": "{\"code\":\"ENOTDIR\",\"message\":\"ENOTDIR: not a directory, scandir '\u003croot\u003e/src/ChatViewModel.kt'\",\"path\":\"\u003croot\u003e/src/ChatViewModel.kt\"}"
+    },
+    {
+      "label": "no path",
+      "kind": 3,
+      "json": "{\"code\":\"EINVAL\",\"message\":\"missing field path\"}"
+    },
+    {
+      "label": "bad exclude",
+      "kind": 3,
+      "json": "{\"code\":\"EINVAL\",\"message\":\"invalid field exclude\"}"
+    },
+    {
+      "label": "bad defer item",
+      "kind": 3,
+      "json": "{\"code\":\"EINVAL\",\"message\":\"invalid field defer\"}"
+    },
+    {
+      "label": "bad max",
+      "kind": 3,
+      "json": "{\"code\":\"EINVAL\",\"message\":\"invalid field maxEntries\"}"
+    },
+    {
+      "label": "float max",
+      "kind": 3,
+      "json": "{\"code\":\"EINVAL\",\"message\":\"invalid field maxEntries\"}"
+    },
+    {
+      "label": "null fields",
+      "kind": 2,
+      "json": "{\"handle\":7}"
+    }
+  ],
+  "search gitignore": [
+    {
+      "label": "open repo",
+      "kind": 2,
+      "json": "{\"handle\":1}"
+    },
+    {
+      "label": "repo list ",
+      "kind": 2,
+      "json": "{\"complete\":true,\"matches\":[{\"dir\":true,\"path\":\"docs\"},{\"dir\":true,\"path\":\"foo\"},{\"dir\":true,\"path\":\"mid\"},{\"dir\":true,\"path\":\"nested\"},{\"dir\":true,\"path\":\"sub\"},{\"dir\":true,\"path\":\"x\"},{\"dir\":true,\"path\":\".hidden\"},{\"dir\":false,\"path\":\"abbc.txt\"},{\"dir\":false,\"path\":\"dat.md\"},{\"dir\":false,\"path\":\"dironly\"},{\"dir\":false,\"path\":\"inner.txt\"},{\"dir\":false,\"path\":\"keep.log\"},{\"dir\":false,\"path\":\"l\"},{\"dir\":false,\"path\":\"xy.z\"},{\"dir\":false,\"path\":\"{x,y}.alt\"},{\"dir\":false,\"path\":\"éq\"},{\"dir\":false,\"path\":\".gitignore\"}],\"scanned\":33,\"truncated\":false}"
+    },
+    {
+      "label": "repo list sub/",
+      "kind": 2,
+      "json": "{\"complete\":true,\"matches\":[{\"dir\":true,\"marks\":[0,1,2,3],\"path\":\"sub/build\"},{\"dir\":false,\"marks\":[0,1,2,3],\"path\":\"sub/anchored-global\"},{\"dir\":false,\"marks\":[0,1,2,3],\"path\":\"sub/important.log\"},{\"dir\":false,\"marks\":[0,1,2,3],\"path\":\"sub/keep.txt\"},{\"dir\":false,\"marks\":[0,1,2,3],\"path\":\"sub/.dot\"},{\"dir\":false,\"marks\":[0,1,2,3],\"path\":\"sub/.gitignore\"}],\"scanned\":33,\"truncated\":false}"
+    },
+    {
+      "label": "repo list docs/",
+      "kind": 2,
+      "json": "{\"complete\":true,\"matches\":[{\"dir\":true,\"marks\":[0,1,2,3,4],\"path\":\"docs/a\"}],\"scanned\":33,\"truncated\":false}"
+    },
+    {
+      "label": "repo list docs/a/",
+      "kind": 2,
+      "json": "{\"complete\":true,\"matches\":[{\"dir\":false,\"marks\":[0,1,2,3,4,5,6],\"path\":\"docs/a/d.md\"}],\"scanned\":33,\"truncated\":false}"
+    },
+    {
+      "label": "repo list x/",
+      "kind": 2,
+      "json": "{\"complete\":true,\"matches\":[],\"scanned\":33,\"truncated\":false}"
+    },
+    {
+      "label": "repo list mid/a/",
+      "kind": 2,
+      "json": "{\"complete\":true,\"matches\":[{\"dir\":true,\"marks\":[0,1,2,3,4,5],\"path\":\"mid/a/b\"}],\"scanned\":33,\"truncated\":false}"
+    },
+    {
+      "label": "repo list foo/",
+      "kind": 2,
+      "json": "{\"complete\":true,\"matches\":[],\"scanned\":33,\"truncated\":false}"
+    },
+    {
+      "label": "repo list .hidden/",
+      "kind": 2,
+      "json": "{\"complete\":true,\"matches\":[{\"dir\":false,\"marks\":[0,1,2,3,4,5,6,7],\"path\":\".hidden/visible\"}],\"scanned\":33,\"truncated\":false}"
+    },
+    {
+      "label": "repo list nested/",
+      "kind": 2,
+      "json": "{\"complete\":true,\"matches\":[{\"dir\":false,\"marks\":[0,1,2,3,4,5,6],\"path\":\"nested/a.log\"},{\"dir\":false,\"marks\":[0,1,2,3,4,5,6],\"path\":\"nested/c.txt\"},{\"dir\":false,\"marks\":[0,1,2,3,4,5,6],\"path\":\"nested/.gitignore\"}],\"scanned\":33,\"truncated\":false}"
+    },
+    {
+      "label": "open repo/sub",
+      "kind": 2,
+      "json": "{\"handle\":2}"
+    },
+    {
+      "label": "repo/sub list ",
+      "kind": 2,
+      "json": "{\"complete\":true,\"matches\":[{\"dir\":true,\"path\":\"build\"},{\"dir\":false,\"path\":\"anchored-global\"},{\"dir\":false,\"path\":\"important.log\"},{\"dir\":false,\"path\":\"keep.txt\"},{\"dir\":false,\"path\":\".dot\"},{\"dir\":false,\"path\":\".gitignore\"}],\"scanned\":7,\"truncated\":false}"
+    },
+    {
+      "label": "repo/sub list sub/",
+      "kind": 2,
+      "json": "{\"complete\":true,\"matches\":[],\"scanned\":7,\"truncated\":false}"
+    },
+    {
+      "label": "repo/sub list docs/",
+      "kind": 2,
+      "json": "{\"complete\":true,\"matches\":[],\"scanned\":7,\"truncated\":false}"
+    },
+    {
+      "label": "repo/sub list docs/a/",
+      "kind": 2,
+      "json": "{\"complete\":true,\"matches\":[],\"scanned\":7,\"truncated\":false}"
+    },
+    {
+      "label": "repo/sub list x/",
+      "kind": 2,
+      "json": "{\"complete\":true,\"matches\":[],\"scanned\":7,\"truncated\":false}"
+    },
+    {
+      "label": "repo/sub list mid/a/",
+      "kind": 2,
+      "json": "{\"complete\":true,\"matches\":[],\"scanned\":7,\"truncated\":false}"
+    },
+    {
+      "label": "repo/sub list foo/",
+      "kind": 2,
+      "json": "{\"complete\":true,\"matches\":[],\"scanned\":7,\"truncated\":false}"
+    },
+    {
+      "label": "repo/sub list .hidden/",
+      "kind": 2,
+      "json": "{\"complete\":true,\"matches\":[],\"scanned\":7,\"truncated\":false}"
+    },
+    {
+      "label": "repo/sub list nested/",
+      "kind": 2,
+      "json": "{\"complete\":true,\"matches\":[],\"scanned\":7,\"truncated\":false}"
+    },
+    {
+      "label": "open repo/docs/a",
+      "kind": 2,
+      "json": "{\"handle\":3}"
+    },
+    {
+      "label": "repo/docs/a list ",
+      "kind": 2,
+      "json": "{\"complete\":true,\"matches\":[{\"dir\":false,\"path\":\"d.md\"}],\"scanned\":1,\"truncated\":false}"
+    },
+    {
+      "label": "repo/docs/a list sub/",
+      "kind": 2,
+      "json": "{\"complete\":true,\"matches\":[],\"scanned\":1,\"truncated\":false}"
+    },
+    {
+      "label": "repo/docs/a list docs/",
+      "kind": 2,
+      "json": "{\"complete\":true,\"matches\":[],\"scanned\":1,\"truncated\":false}"
+    },
+    {
+      "label": "repo/docs/a list docs/a/",
+      "kind": 2,
+      "json": "{\"complete\":true,\"matches\":[],\"scanned\":1,\"truncated\":false}"
+    },
+    {
+      "label": "repo/docs/a list x/",
+      "kind": 2,
+      "json": "{\"complete\":true,\"matches\":[],\"scanned\":1,\"truncated\":false}"
+    },
+    {
+      "label": "repo/docs/a list mid/a/",
+      "kind": 2,
+      "json": "{\"complete\":true,\"matches\":[],\"scanned\":1,\"truncated\":false}"
+    },
+    {
+      "label": "repo/docs/a list foo/",
+      "kind": 2,
+      "json": "{\"complete\":true,\"matches\":[],\"scanned\":1,\"truncated\":false}"
+    },
+    {
+      "label": "repo/docs/a list .hidden/",
+      "kind": 2,
+      "json": "{\"complete\":true,\"matches\":[],\"scanned\":1,\"truncated\":false}"
+    },
+    {
+      "label": "repo/docs/a list nested/",
+      "kind": 2,
+      "json": "{\"complete\":true,\"matches\":[],\"scanned\":1,\"truncated\":false}"
+    },
+    {
+      "label": "open repo/nested",
+      "kind": 2,
+      "json": "{\"handle\":4}"
+    },
+    {
+      "label": "repo/nested list ",
+      "kind": 2,
+      "json": "{\"complete\":true,\"matches\":[{\"dir\":false,\"path\":\"a.log\"},{\"dir\":false,\"path\":\"c.txt\"},{\"dir\":false,\"path\":\".gitignore\"}],\"scanned\":3,\"truncated\":false}"
+    },
+    {
+      "label": "repo/nested list sub/",
+      "kind": 2,
+      "json": "{\"complete\":true,\"matches\":[],\"scanned\":3,\"truncated\":false}"
+    },
+    {
+      "label": "repo/nested list docs/",
+      "kind": 2,
+      "json": "{\"complete\":true,\"matches\":[],\"scanned\":3,\"truncated\":false}"
+    },
+    {
+      "label": "repo/nested list docs/a/",
+      "kind": 2,
+      "json": "{\"complete\":true,\"matches\":[],\"scanned\":3,\"truncated\":false}"
+    },
+    {
+      "label": "repo/nested list x/",
+      "kind": 2,
+      "json": "{\"complete\":true,\"matches\":[],\"scanned\":3,\"truncated\":false}"
+    },
+    {
+      "label": "repo/nested list mid/a/",
+      "kind": 2,
+      "json": "{\"complete\":true,\"matches\":[],\"scanned\":3,\"truncated\":false}"
+    },
+    {
+      "label": "repo/nested list foo/",
+      "kind": 2,
+      "json": "{\"complete\":true,\"matches\":[],\"scanned\":3,\"truncated\":false}"
+    },
+    {
+      "label": "repo/nested list .hidden/",
+      "kind": 2,
+      "json": "{\"complete\":true,\"matches\":[],\"scanned\":3,\"truncated\":false}"
+    },
+    {
+      "label": "repo/nested list nested/",
+      "kind": 2,
+      "json": "{\"complete\":true,\"matches\":[],\"scanned\":3,\"truncated\":false}"
+    },
+    {
+      "label": "open plain",
+      "kind": 2,
+      "json": "{\"handle\":5}"
+    },
+    {
+      "label": "plain list ",
+      "kind": 2,
+      "json": "{\"complete\":true,\"matches\":[{\"dir\":false,\"path\":\"a.log\"},{\"dir\":false,\"path\":\"b.txt\"},{\"dir\":false,\"path\":\".gitignore\"}],\"scanned\":3,\"truncated\":false}"
+    },
+    {
+      "label": "plain list sub/",
+      "kind": 2,
+      "json": "{\"complete\":true,\"matches\":[],\"scanned\":3,\"truncated\":false}"
+    },
+    {
+      "label": "plain list docs/",
+      "kind": 2,
+      "json": "{\"complete\":true,\"matches\":[],\"scanned\":3,\"truncated\":false}"
+    },
+    {
+      "label": "plain list docs/a/",
+      "kind": 2,
+      "json": "{\"complete\":true,\"matches\":[],\"scanned\":3,\"truncated\":false}"
+    },
+    {
+      "label": "plain list x/",
+      "kind": 2,
+      "json": "{\"complete\":true,\"matches\":[],\"scanned\":3,\"truncated\":false}"
+    },
+    {
+      "label": "plain list mid/a/",
+      "kind": 2,
+      "json": "{\"complete\":true,\"matches\":[],\"scanned\":3,\"truncated\":false}"
+    },
+    {
+      "label": "plain list foo/",
+      "kind": 2,
+      "json": "{\"complete\":true,\"matches\":[],\"scanned\":3,\"truncated\":false}"
+    },
+    {
+      "label": "plain list .hidden/",
+      "kind": 2,
+      "json": "{\"complete\":true,\"matches\":[],\"scanned\":3,\"truncated\":false}"
+    },
+    {
+      "label": "plain list nested/",
+      "kind": 2,
+      "json": "{\"complete\":true,\"matches\":[],\"scanned\":3,\"truncated\":false}"
+    },
+    {
+      "label": "open worktree",
+      "kind": 2,
+      "json": "{\"handle\":6}"
+    },
+    {
+      "label": "worktree list ",
+      "kind": 2,
+      "json": "{\"complete\":true,\"matches\":[{\"dir\":false,\"path\":\"b.md\"},{\"dir\":false,\"path\":\"c.wt\"},{\"dir\":false,\"path\":\".gitignore\"}],\"scanned\":3,\"truncated\":false}"
+    },
+    {
+      "label": "worktree list sub/",
+      "kind": 2,
+      "json": "{\"complete\":true,\"matches\":[],\"scanned\":3,\"truncated\":false}"
+    },
+    {
+      "label": "worktree list docs/",
+      "kind": 2,
+      "json": "{\"complete\":true,\"matches\":[],\"scanned\":3,\"truncated\":false}"
+    },
+    {
+      "label": "worktree list docs/a/",
+      "kind": 2,
+      "json": "{\"complete\":true,\"matches\":[],\"scanned\":3,\"truncated\":false}"
+    },
+    {
+      "label": "worktree list x/",
+      "kind": 2,
+      "json": "{\"complete\":true,\"matches\":[],\"scanned\":3,\"truncated\":false}"
+    },
+    {
+      "label": "worktree list mid/a/",
+      "kind": 2,
+      "json": "{\"complete\":true,\"matches\":[],\"scanned\":3,\"truncated\":false}"
+    },
+    {
+      "label": "worktree list foo/",
+      "kind": 2,
+      "json": "{\"complete\":true,\"matches\":[],\"scanned\":3,\"truncated\":false}"
+    },
+    {
+      "label": "worktree list .hidden/",
+      "kind": 2,
+      "json": "{\"complete\":true,\"matches\":[],\"scanned\":3,\"truncated\":false}"
+    },
+    {
+      "label": "worktree list nested/",
+      "kind": 2,
+      "json": "{\"complete\":true,\"matches\":[],\"scanned\":3,\"truncated\":false}"
+    }
+  ],
   "signals": [
     {
       "label": "ignored in child",

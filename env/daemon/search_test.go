@@ -8,6 +8,7 @@ import (
 	"strings"
 	"testing"
 	"time"
+	"unicode/utf16"
 )
 
 // Upstream's tests of the search (packages/env/daemon/src/search.rs).
@@ -223,4 +224,57 @@ func TestSearchFailsOnMissingRootsAndFiles(t *testing.T) {
 	if _, fail := openSearch(object{"path": filepath.Join(root, "file")}); fail == nil || fail.code != "ENOTDIR" {
 		t.Errorf("file: %v", fail)
 	}
+}
+
+// searchMarked are the paths a query finds, each matched character in
+// brackets.
+func searchMarked(t *testing.T, s *fileSearch, query string, limit int) []string {
+	t.Helper()
+	out := []string{}
+	for _, match := range queryResult(t, s, query, limit)["matches"].([]any) {
+		m := parseJSON(marshal(match)).(object)
+		var marks []uint64
+		if list, ok := asArray(m["marks"]); ok {
+			for _, mark := range list {
+				n, _ := asU64(mark)
+				marks = append(marks, n)
+			}
+		}
+		var text strings.Builder
+		offset := uint64(0)
+		for _, r := range m["path"].(string) {
+			if slices.Contains(marks, offset) {
+				text.WriteString("[" + string(r) + "]")
+			} else {
+				text.WriteRune(r)
+			}
+			offset += uint64(len(utf16.Encode([]rune{r})))
+		}
+		out = append(out, text.String())
+	}
+	return out
+}
+
+func expectMarked(t *testing.T, s *fileSearch, query string, limit int, want ...string) {
+	t.Helper()
+	if got := searchMarked(t, s, query, limit); !reflect.DeepEqual(got, want) {
+		t.Errorf("query %q: %q, want %q", query, got, want)
+	}
+}
+
+func TestSearchMarksTheMatchedCharactersInUTF16Offsets(t *testing.T) {
+	s := openSettled(t, searchTree(t,
+		"src/ChatViewModel.kt",
+		"Développement/pi/x.md",
+		"docs/a/notes.md",
+		"a😀b/y.md",
+	), object{})
+	// Ranked by its name: the name's characters.
+	expectMarked(t, s, "vm", 1, "src/Chat[V]iew[M]odel.kt")
+	// A path query: the path's characters; the named folder is matched whole.
+	expectMarked(t, s, "dpx", 1, "[D]éveloppement/[p]i/[x].md")
+	// Offsets count UTF-16 units: the emoji takes two.
+	expectMarked(t, s, "by", 1, "a😀[b]/[y].md")
+	expectMarked(t, s, "docs/nts", 1, "[d][o][c][s][/]a/[n]o[t]e[s].md")
+	expectMarked(t, s, "docs/", 1, "[d][o][c][s][/]a")
 }

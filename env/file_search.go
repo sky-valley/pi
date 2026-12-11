@@ -35,6 +35,9 @@ type FileSearchMatch struct {
 	// Dir reports a directory; a symbolic link is not followed and counts
 	// as a file.
 	Dir bool `json:"dir"`
+	// Marks are the UTF-16 offsets into Path of the characters the query
+	// matched, ascending, for highlighting; nil for none.
+	Marks []int `json:"marks,omitempty"`
 }
 
 // FileSearchResult is the answer to a FileSearch query.

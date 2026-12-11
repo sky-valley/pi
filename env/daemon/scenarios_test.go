@@ -706,6 +706,113 @@ func scenarios() []scenario {
 				}
 			},
 		},
+		{
+			// Names are unique where a tie could fall to walk order, which
+			// four walkers make vary.
+			name: "search",
+			skip: linuxOnly,
+			run: func(r *recorder) {
+				writeFixture(t(r), r.root, map[string]string{
+					"Development/pi/README.md": "", "Development/pi/DEVELOPMENT.md": "", "Documents/devel.txt": "",
+					".cache/x/Development-notes/a": "", "src/ChatViewModel.kt": "", "Développement/proj/x.md": "",
+					"docs/a/notes.md": "", "a😀b/y.md": "", "node_modules/left-pad/index.js": "", "App.app/Contents/x": "",
+					"out/x.js": "", "sub/drop.log": "", "sub/keep.log": "", ".gitignore": "out/\n*.log\n",
+					"sub/.gitignore": "!keep.log\n", ".git/HEAD": "", "p2/plugins/w.ts": "", "p2/docs/plugin-hooks.md": "",
+					"Photos/database/DataModelVersion.plist": "", "empty/": "", "a b/c d": "",
+				})
+				symlink(t(r), "src", filepath.Join(r.root, "link"))
+				r.do("open", `{"op":"searchOpen","path":"%R","defer":["node_modules","*.app"]}`)
+				r.searchSettled("1")
+				for _, query := range []string{
+					"dev", "Development", "Dev", "vm", "VM", "ViewModel", "dpx", "by", "devpi", "docs/nts", "docs/", "", "readme",
+					"x.js", "log", "HEAD", "node", "index", "Contents", "p2/plug", "development/pi/", "dev/pi/readme",
+					"Development/pi/pkgs", "./src", "'dev", "^d", "md$", "!md", "^.cache", "dev md", "a\\ b", "c d", "link",
+					"développement", "developpement", "  ", "empty/", "zzz",
+				} {
+					q, _ := json.Marshal(query)
+					r.do("query "+query, `{"op":"searchQuery","handle":1,"query":`+string(q)+`,"limit":5}`)
+				}
+				r.do("limit 0", `{"op":"searchQuery","handle":1,"query":"d","limit":0}`)
+				r.do("limit 1000", `{"op":"searchQuery","handle":1,"query":"","limit":1000}`)
+				r.do("no limit", `{"op":"searchQuery","handle":1,"query":"d"}`)
+				// Naming a deferred directory reads it.
+				r.request(`{"op":"searchQuery","handle":1,"query":"node_modules/","limit":5}`, nil)
+				r.searchSettled("1")
+				r.do("deferred read", `{"op":"searchQuery","handle":1,"query":"node_modules/","limit":5}`)
+				r.do("deferred found", `{"op":"searchQuery","handle":1,"query":"index","limit":5}`)
+				r.do("bad limit", `{"op":"searchQuery","handle":1,"query":"d","limit":-1}`)
+				r.do("no query", `{"op":"searchQuery","handle":1}`)
+				r.do("fstat search", `{"op":"fstat","handle":1}`)
+				r.do("readdir search", `{"op":"readdir","handle":1,"max":3}`)
+				r.do("close", `{"op":"close","handle":1}`)
+				r.do("query closed", `{"op":"searchQuery","handle":1,"query":"d"}`)
+				r.do("no handle", `{"op":"searchQuery","query":"d"}`)
+				r.do("open file", `{"op":"open","path":"%R/src/ChatViewModel.kt","noFollow":true}`)
+				r.do("query file handle", `{"op":"searchQuery","handle":2,"query":"d"}`)
+				r.do("bounded", `{"op":"searchOpen","path":"%R","maxEntries":3,"gitignore":false,"exclude":["Documents"]}`)
+				r.searchSettled("3")
+				r.do("bounded list", `{"op":"searchQuery","handle":3,"query":"","limit":10}`)
+				r.do("sub", `{"op":"searchOpen","path":"%R/sub/"}`)
+				r.searchSettled("4")
+				r.do("sub list", `{"op":"searchQuery","handle":4,"query":"","limit":10}`)
+				r.do("ungitignored", `{"op":"searchOpen","path":"%R","gitignore":false}`)
+				r.searchSettled("5")
+				r.do("ungitignored log", `{"op":"searchQuery","handle":5,"query":"log","limit":10}`)
+				r.do("through link", `{"op":"searchOpen","path":"%R/link"}`)
+				r.do("missing", `{"op":"searchOpen","path":"%R/missing"}`)
+				r.do("file", `{"op":"searchOpen","path":"%R/src/ChatViewModel.kt"}`)
+				r.do("no path", `{"op":"searchOpen"}`)
+				r.do("bad exclude", `{"op":"searchOpen","path":"%R","exclude":"x"}`)
+				r.do("bad defer item", `{"op":"searchOpen","path":"%R","defer":[1]}`)
+				r.do("bad max", `{"op":"searchOpen","path":"%R","maxEntries":-1}`)
+				r.do("float max", `{"op":"searchOpen","path":"%R","maxEntries":1.5}`)
+				r.do("null fields", `{"op":"searchOpen","path":"%R","maxEntries":null,"exclude":null,"defer":null,"gitignore":null}`)
+			},
+		},
+		{
+			// The gitignore fixture, searched: git's precedence between the
+			// ignore files, listed directory by directory.
+			name: "search gitignore",
+			skip: linuxOnly,
+			run: func(r *recorder) {
+				fixture := map[string]string{}
+				for path, content := range gitignoreFixture {
+					content = strings.ReplaceAll(content, "GLOBAL", filepath.Join(r.root, "global-ignore"))
+					fixture[path] = strings.ReplaceAll(content, "GITDIR", filepath.Join(r.root, "gitdir"))
+				}
+				writeFixture(t(r), r.root, fixture)
+				handle := 0
+				for _, dir := range []string{"repo", "repo/sub", "repo/docs/a", "repo/nested", "plain", "worktree"} {
+					handle++
+					r.do("open "+dir, `{"op":"searchOpen","path":"%R/`+dir+`"}`)
+					r.searchSettled(strconv.Itoa(handle))
+					for _, sub := range []string{"", "sub/", "docs/", "docs/a/", "x/", "mid/a/", "foo/", ".hidden/", "nested/"} {
+						r.do(dir+" list "+sub, `{"op":"searchQuery","handle":`+strconv.Itoa(handle)+`,"query":"`+sub+`","limit":200}`)
+					}
+				}
+			},
+		},
+	}
+}
+
+// linuxOnly skips scenarios captured on Linux only so far.
+func linuxOnly() string {
+	if runtime.GOOS != "linux" {
+		return "captured on Linux only so far"
+	}
+	return ""
+}
+
+// searchSettled queries a search until its walk is complete, keeping no
+// replies.
+func (r *recorder) searchSettled(handle string) {
+	r.t.Helper()
+	deadline := time.Now().Add(10 * time.Second)
+	for !strings.Contains(string(r.request(`{"op":"searchQuery","handle":`+handle+`,"query":"","limit":1}`, nil)[0].JSON), `"complete":true`) {
+		if time.Now().After(deadline) {
+			r.t.Fatalf("search %s: the walk did not complete", handle)
+		}
+		time.Sleep(5 * time.Millisecond)
 	}
 }
 
