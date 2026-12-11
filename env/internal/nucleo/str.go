@@ -11,10 +11,13 @@ type Str struct {
 	chars []rune
 }
 
+// text is UTF-8 text, held either way.
+type text interface{ ~string | ~[]byte }
+
 // NewStr is Utf32Str::new: s as ASCII bytes if it is ASCII, else the first
 // character of each of its graphemes, unless all of those are ASCII (then its
 // bytes). buf is reused for the characters.
-func NewStr(s string, buf *[]rune) Str {
+func NewStr[S text](s S, buf *[]rune) Str {
 	if isASCII(s) {
 		return asciiStr(s, buf)
 	}
@@ -27,7 +30,7 @@ func NewStr(s string, buf *[]rune) Str {
 	return asciiStr(s, buf)
 }
 
-func asciiStr(s string, buf *[]rune) Str {
+func asciiStr[S text](s S, buf *[]rune) Str {
 	chars := (*buf)[:0]
 	for i := 0; i < len(s); i++ {
 		chars = append(chars, rune(s[i]))
@@ -39,7 +42,7 @@ func asciiStr(s string, buf *[]rune) Str {
 // Unicode is Utf32Str::Unicode: chars held as characters, ASCII or not.
 func Unicode(chars []rune) Str { return Str{chars: chars} }
 
-func isASCII(s string) bool {
+func isASCII[S text](s S) bool {
 	for i := 0; i < len(s); i++ {
 		if s[i] >= 0x80 {
 			return false

@@ -328,3 +328,28 @@ func TestSearchListingSkipsOnlyAnEntryWhoseKindIsUnreadable(t *testing.T) {
 		t.Errorf("listed %q, want %q (on past an lstat error, not past another)", got, want)
 	}
 }
+
+func TestSearchStartsFoldedLowersTheNameAsRustDoes(t *testing.T) {
+	// Characterization: İ lowers to i and a combining dot, either of which
+	// the folded query may end within.
+	for _, c := range []struct {
+		name, folded string
+		want         bool
+	}{
+		{"README.md", "read", true},
+		{"README.md", "readme.md", true},
+		{"RE", "rea", false},
+		{"İx", "i", true},
+		{"İx", "i̇x", true},
+		{"İx", "ix", false},
+		{"x", "", true},
+	} {
+		if got := startsFolded([]byte(c.name), []rune(c.folded)); got != c.want {
+			t.Errorf("startsFolded(%q, %q) = %v, want %v", c.name, c.folded, got, c.want)
+		}
+	}
+	name, folded := []byte("SearchResults.tsx"), []rune("searchres")
+	if allocs := testing.AllocsPerRun(100, func() { startsFolded(name, folded) }); allocs != 0 {
+		t.Errorf("startsFolded allocates %v times", allocs)
+	}
+}

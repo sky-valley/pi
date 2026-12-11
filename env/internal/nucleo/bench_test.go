@@ -23,3 +23,18 @@ func BenchmarkFuzzyPaths(b *testing.B) {
 		}
 	}
 }
+
+func TestNewStrTakesBytesWithoutCopyingThem(t *testing.T) {
+	path := []byte("src/components/search/SearchResults.tsx")
+	buf := make([]rune, 0, len(path))
+	allocs := testing.AllocsPerRun(100, func() { NewStr(path, &buf) })
+	if allocs != 0 {
+		t.Errorf("NewStr of ASCII bytes allocates %v times", allocs)
+	}
+	if got := NewStr(path, &buf).String(); got != string(path) {
+		t.Errorf("NewStr(%q) holds %q", path, got)
+	}
+	if got, want := NewStr([]byte("éx"), &buf), NewStr("éx", new([]rune)); got.String() != want.String() || got.IsASCII() != want.IsASCII() {
+		t.Errorf("NewStr of bytes holds %q (ASCII %v), of a string %q (ASCII %v)", got, got.IsASCII(), want, want.IsASCII())
+	}
+}

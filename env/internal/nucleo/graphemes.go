@@ -3,7 +3,6 @@ package nucleo
 import (
 	"cmp"
 	"slices"
-	"unicode/utf8"
 )
 
 // Extended grapheme clusters as unicode-segmentation 1.14.0 finds them, the
@@ -154,13 +153,11 @@ func isBoundary(chars []rune, cats []graphemeCat, i int) bool {
 
 // graphemes is nucleo's chars::graphemes: the first character of each
 // extended grapheme cluster of s (UTF-8).
-func graphemes(s string, out []rune) []rune {
+func graphemes[S text](s S, out []rune) []rune {
 	out = out[:0]
 	chars := make([]rune, 0, len(s))
-	for len(s) > 0 {
-		r, size := utf8.DecodeRuneInString(s)
+	for _, r := range string(s) {
 		chars = append(chars, r)
-		s = s[size:]
 	}
 	cats := make([]graphemeCat, len(chars))
 	for i, r := range chars {

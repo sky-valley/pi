@@ -1087,7 +1087,7 @@ const (
 )
 
 func (n *queryName) of(name []byte, buffer *[]rune, dir bool, matcher *nucleo.Matcher) (named, uint32) {
-	text := nucleo.NewStr(string(name), buffer)
+	text := nucleo.NewStr(name, buffer)
 	score16, ok := n.atom.Score(text, matcher)
 	if !ok {
 		return namedNo, 0
@@ -1113,17 +1113,19 @@ func (n *queryName) of(name []byte, buffer *[]rune, dir bool, matcher *nucleo.Ma
 // startsFolded reports whether name starts with folded (lower case) in any
 // case.
 func startsFolded(name []byte, folded []rune) bool {
-	var lowered []rune
 	for _, r := range string(name) {
-		lowered = appendLowercase(lowered, r)
-		if len(lowered) >= len(folded) {
-			break
+		var lower [2]rune
+		for _, c := range appendLowercase(lower[:0], r) {
+			if len(folded) == 0 {
+				return true
+			}
+			if c != folded[0] {
+				return false
+			}
+			folded = folded[1:]
 		}
 	}
-	if len(lowered) < len(folded) {
-		return false
-	}
-	return slices.Equal(lowered[:len(folded)], folded)
+	return len(folded) == 0
 }
 
 // appendLowercase appends Rust's char::to_lowercase of r: İ lowers to i and
@@ -1214,7 +1216,7 @@ func rank(c *corpus, scope uint32, text string, limit int) []rankedIndex {
 		candidate := ranked{cost: entry.cost, name: name, index: uint32(index)}
 		if !inherited {
 			path = c.pathInto(uint32(index), scope, path)
-			score, ok := query.pattern.Score(nucleo.NewStr(string(path), &buffer), matcher)
+			score, ok := query.pattern.Score(nucleo.NewStr(path, &buffer), matcher)
 			if !ok {
 				continue
 			}
