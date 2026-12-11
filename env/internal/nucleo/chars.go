@@ -1,5 +1,7 @@
 package nucleo
 
+//go:generate go run ./internal/gentables
+
 import (
 	"cmp"
 	"slices"
