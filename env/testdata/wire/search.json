@@ -1,0 +1,52 @@
+{
+	"frames": [
+		{
+			"type": 1,
+			"id": 1,
+			"json": "{\"protocol\":1,\"op\":\"hello\"}",
+			"payload": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+		},
+		{
+			"type": 1,
+			"id": 2,
+			"json": "{\"path\":\"<root>\",\"gitignore\":false,\"exclude\":[\"out\"],\"defer\":[\"node_modules\",\"*.app\"],\"maxEntries\":1000,\"op\":\"searchOpen\"}",
+			"payload": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+		},
+		{
+			"type": 1,
+			"id": 3,
+			"json": "{\"handle\":1,\"query\":\"dev\",\"limit\":5,\"op\":\"searchQuery\"}",
+			"payload": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+		},
+		{
+			"type": 1,
+			"id": 4,
+			"json": "{\"handle\":1,\"query\":\"src/\",\"op\":\"searchQuery\"}",
+			"payload": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+		},
+		{
+			"type": 1,
+			"id": 5,
+			"json": "{\"handle\":1,\"op\":\"close\"}",
+			"payload": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+		},
+		{
+			"type": 1,
+			"id": 6,
+			"json": "{\"path\":\"<root>/src\",\"op\":\"searchOpen\"}",
+			"payload": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+		},
+		{
+			"type": 1,
+			"id": 7,
+			"json": "{\"handle\":2,\"query\":\"ma\",\"limit\":0,\"op\":\"searchQuery\"}",
+			"payload": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+		},
+		{
+			"type": 1,
+			"id": 8,
+			"json": "{\"handle\":2,\"op\":\"close\"}",
+			"payload": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+		}
+	]
+}

@@ -78,9 +78,9 @@ func TestHelloReportsTheFeatures(t *testing.T) {
 	d := startDaemon(t, testedDaemon())
 	reply := d.request(`{"op":"hello","protocol":1}`, nil)
 	// Kept terminals need Unix.
-	want := `"features":["listFiles","process","fsyncdir","keptPty"]`
+	want := `"features":["listFiles","process","fsyncdir","search","keptPty"]`
 	if runtime.GOOS == "windows" {
-		want = `"features":["listFiles","process","fsyncdir"]`
+		want = `"features":["listFiles","process","fsyncdir","search"]`
 	}
 	if !strings.Contains(string(reply[0].JSON), want) {
 		t.Fatalf("hello: %s", reply[0].JSON)

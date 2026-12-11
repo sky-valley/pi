@@ -41,9 +41,10 @@ const (
 
 // features are operations added after protocol 1's first release; clients
 // check hello.features before using them. Kept terminals (keptPty) need Unix.
-var features = append([]string{"listFiles", "process", "fsyncdir"}, keptFeatures...)
+var features = append([]string{"listFiles", "process", "fsyncdir", "search"}, keptFeatures...)
 
-// handle is an open file or directory of the connection, valid until close.
+// handle is an open file, directory or search of the connection, valid
+// until close.
 type handle interface{ close() }
 
 // entry is a handle in the connection's table and its users: the table, until
@@ -166,6 +167,21 @@ func (s *server) insert(h handle) (uint64, *failure) {
 	return id, nil
 }
 
+// closeHandles lets go of every handle in the table, as the end of the
+// session does.
+func (s *server) closeHandles() {
+	s.mu.Lock()
+	entries := make([]*entry, 0, len(s.handles))
+	for id, e := range s.handles {
+		entries = append(entries, e)
+		delete(s.handles, id)
+	}
+	s.mu.Unlock()
+	for _, e := range entries {
+		s.release(e)
+	}
+}
+
 func (s *server) insertFile(f *os.File, path string) (uint64, *failure) {
 	id, fail := s.insert(&fileHandle{file: f, path: path})
 	if fail != nil {
@@ -275,6 +291,38 @@ func (s *server) run(id uint32, op string, json any, payload []byte, ctl *contro
 		return onPath(s.openDir)
 	case "readdir":
 		return s.readDir(json)
+	case "searchOpen":
+		search, fail := openSearch(json)
+		if fail != nil {
+			return nil, fail
+		}
+		handle, fail := s.insert(search)
+		if fail != nil {
+			search.close()
+			return nil, fail
+		}
+		return object{"handle": handle}, nil
+	case "searchQuery":
+		id, fail := number(json, "handle")
+		if fail != nil {
+			return nil, fail
+		}
+		// Held as a user, not under the table's lock, so a slow query holds
+		// up no other request on handles.
+		s.mu.Lock()
+		e := s.handles[id]
+		var search *fileSearch
+		if e != nil {
+			search, _ = e.handle.(*fileSearch)
+		}
+		if search == nil {
+			s.mu.Unlock()
+			return nil, newFailure("EBADF", "not a search handle")
+		}
+		e.users++
+		s.mu.Unlock()
+		defer s.release(e)
+		return search.query(json)
 	case "close":
 		id, fail := number(json, "handle")
 		if fail != nil {
@@ -751,8 +799,10 @@ func serve(token string, stdin io.Reader, stdout io.Writer) error {
 		}
 	}()
 	err := s.serveFrames(bufio.NewReaderSize(seenReader{stdin, lastSeen}, 1<<20))
-	// However input ended, the client is gone: stop everything it started.
+	// However input ended, the client is gone: stop everything it started,
+	// searches' walks included (the Rust daemon drops its handles).
 	s.running.killAll()
+	s.closeHandles()
 	out.close()
 	<-writerDone
 	return err

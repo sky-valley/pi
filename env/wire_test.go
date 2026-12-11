@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"reflect"
 	"regexp"
 	"runtime"
 	"strings"
@@ -201,4 +202,59 @@ func readWireFrames(stream []byte, root, tmpdir string) []wireFrame {
 		frames = append(frames, wireFrame{Type: kind, ID: id, JSON: text, Payload: hex.EncodeToString(sum[:])})
 	}
 	return frames
+}
+
+// TestSendsUpstreamsSearchFrames: testdata/wire/search.json holds the frames
+// upstream's TypeScript client (npm 1.9.1) sends for file searches
+// (search.mts); the Go client must send the same.
+func TestSendsUpstreamsSearchFrames(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("records the daemon's input with sh and tee")
+	}
+	data, err := os.ReadFile("testdata/wire/search.json")
+	mustDo(t, err)
+	var golden struct {
+		Frames []wireFrame `json:"frames"`
+	}
+	mustDo(t, json.Unmarshal(data, &golden))
+	if len(golden.Frames) == 0 {
+		t.Fatal("testdata/wire/search.json has no frames; recapture it with search.mts")
+	}
+	root, err := filepath.EvalSymlinks(tempDir(t, "pi-env-wire-"))
+	mustDo(t, err)
+	mustDo(t, os.Mkdir(filepath.Join(root, "src"), 0o755))
+	mustDo(t, os.WriteFile(filepath.Join(root, "src", "main.go"), nil, 0o644))
+	record := filepath.Join(tempDir(t, "pi-env-wire-record-"), "record.bin")
+	connection := NewConnection(ConnectionOptions{Command: []string{"sh", "-c", `r=$0 d=$1; shift; tee "$r" | exec "$d" "$@"`, record, testDaemon}})
+	defer connection.Close()
+	env := NewRemoteExecutionEnv(RemoteExecutionEnvOptions{Connection: connection, ID: "pi-env:wire", Cwd: root})
+	ctx := background()
+	info, err := connection.Info(ctx)
+	mustDo(t, err)
+	search, err := env.OpenFileSearch(ctx, ".", &FileSearchOptions{
+		Gitignore: new(false), Exclude: []string{"out"}, Defer: []string{"node_modules", "*.app"}, MaxEntries: new(int64(1000)),
+	})
+	mustDo(t, err)
+	_, err = search.Query(ctx, "dev", &FileSearchQueryOptions{Limit: new(int64(5))})
+	mustDo(t, err)
+	_, err = search.Query(ctx, "src/", nil)
+	mustDo(t, err)
+	mustDo(t, search.Close())
+	below, err := env.OpenFileSearch(ctx, "src", nil)
+	mustDo(t, err)
+	_, err = below.Query(ctx, "ma", &FileSearchQueryOptions{Limit: new(int64(0))})
+	mustDo(t, err)
+	mustDo(t, below.Close())
+	// Refused before anything is sent.
+	if _, err := env.OpenFileSearch(ctx, ".", &FileSearchOptions{MaxEntries: new(int64(0))}); err == nil {
+		t.Fatal("maxEntries 0 was accepted")
+	}
+	connection.Close()
+
+	stream, err := os.ReadFile(record)
+	mustDo(t, err)
+	frames := readWireFrames(stream, root, info.Tmpdir)
+	if !reflect.DeepEqual(frames, golden.Frames) {
+		t.Fatalf("frames:\n got %+v\nwant %+v", frames, golden.Frames)
+	}
 }

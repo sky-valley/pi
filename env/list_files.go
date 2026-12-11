@@ -128,23 +128,24 @@ func listFilesOver(ctx context.Context, connection *Connection, path string, opt
 type LocalExecutionEnvOptions struct {
 	// Cwd is the working directory; empty is the process's.
 	Cwd string
-	// Connection is a connection to this machine's daemon, for ListFiles:
+	// Connection is a connection to this machine's daemon, for ListFiles and
+	// OpenFileSearch:
 	// NewConnection(ConnectionOptions{Command: []string{daemonPath}}) with
 	// the path LocalDaemon returns.
 	Connection *Connection
 }
 
 // LocalExecutionEnv is the local environment (coding.LocalEnv) with
-// ListFiles through a pi-env daemon on the same machine, so local and remote
-// environments list files with the same code. The connection belongs to the
+// ListFiles and OpenFileSearch through a pi-env daemon on the same machine,
+// so local and remote environments list and search files with the same code. The connection belongs to the
 // caller, who closes it; several environments may share it.
 type LocalExecutionEnv struct {
 	*coding.LocalEnv
 	connection *Connection
 }
 
-// NewLocalExecutionEnv returns a local environment listing files through
-// options.Connection.
+// NewLocalExecutionEnv returns a local environment listing and searching
+// files through options.Connection.
 func NewLocalExecutionEnv(options LocalExecutionEnvOptions) *LocalExecutionEnv {
 	return &LocalExecutionEnv{LocalEnv: coding.NewLocalEnv(options.Cwd), connection: options.Connection}
 }
@@ -158,4 +159,13 @@ func (e *LocalExecutionEnv) ListFiles(ctx context.Context, path string, options 
 		return FileListing{}, err
 	}
 	return listFilesOver(ctx, e.connection, resolved, options)
+}
+
+// OpenFileSearch opens a fuzzy search below a directory through the daemon.
+func (e *LocalExecutionEnv) OpenFileSearch(ctx context.Context, path string, options *FileSearchOptions) (FileSearch, error) {
+	resolved, err := e.AbsolutePath(context.WithoutCancel(ctx), path)
+	if err != nil {
+		return nil, err
+	}
+	return openFileSearchOver(ctx, e.connection, resolved, options)
 }

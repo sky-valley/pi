@@ -1,0 +1,226 @@
+package daemon
+
+import (
+	"os"
+	"path/filepath"
+	"reflect"
+	"slices"
+	"strings"
+	"testing"
+	"time"
+)
+
+// Upstream's tests of the search (packages/env/daemon/src/search.rs).
+
+// searchTree is a directory of files (a path ending in "/" is a directory).
+func searchTree(t *testing.T, files ...string) string {
+	t.Helper()
+	root := t.TempDir()
+	for _, file := range files {
+		writeSearchFile(t, root, file, "")
+	}
+	return root
+}
+
+func writeSearchFile(t *testing.T, root, path, content string) {
+	t.Helper()
+	full := filepath.Join(root, filepath.FromSlash(path))
+	if strings.HasSuffix(path, "/") {
+		if err := os.MkdirAll(full, 0o755); err != nil {
+			t.Fatal(err)
+		}
+		return
+	}
+	if err := os.MkdirAll(filepath.Dir(full), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(full, []byte(content), 0o644); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// openSettled opens a search of root with one walker, so the order of reads
+// is the queue's, and waits for its walk.
+func openSettled(t *testing.T, root string, options object) *fileSearch {
+	t.Helper()
+	parsed, fail := searchOptionsFromJSON(parseJSON(marshal(options)))
+	if fail != nil {
+		t.Fatal(fail.message)
+	}
+	s := startSearch(root, parsed, 1)
+	t.Cleanup(s.close)
+	settle(t, s)
+	return s
+}
+
+func settle(t *testing.T, s *fileSearch) {
+	t.Helper()
+	started := time.Now()
+	for {
+		s.queueMu.Lock()
+		walkers := s.queue.walkers
+		s.queueMu.Unlock()
+		if walkers == 0 {
+			return
+		}
+		if time.Since(started) > 10*time.Second {
+			t.Fatal("the walk did not end")
+		}
+		time.Sleep(time.Millisecond)
+	}
+}
+
+func queryResult(t *testing.T, s *fileSearch, query string, limit int) object {
+	t.Helper()
+	result, fail := s.query(parseJSON(marshal(object{"query": query, "limit": limit})))
+	if fail != nil {
+		t.Fatalf("query %q: %s", query, fail.message)
+	}
+	return result
+}
+
+// searchPaths are the paths a query finds, directories with a trailing "/".
+func searchPaths(t *testing.T, s *fileSearch, query string, limit int) []string {
+	t.Helper()
+	out := []string{}
+	for _, match := range queryResult(t, s, query, limit)["matches"].([]any) {
+		m := match.(object)
+		path := m["path"].(string)
+		if m["dir"].(bool) {
+			path += "/"
+		}
+		out = append(out, path)
+	}
+	return out
+}
+
+func expectPaths(t *testing.T, s *fileSearch, query string, limit int, want ...string) {
+	t.Helper()
+	if want == nil {
+		want = []string{}
+	}
+	if got := searchPaths(t, s, query, limit); !reflect.DeepEqual(got, want) {
+		t.Errorf("query %q: %q, want %q", query, got, want)
+	}
+}
+
+func TestSearchAnExactFolderNameComesFirstThenFileNames(t *testing.T) {
+	root := searchTree(t,
+		".cache/x/Development-notes/a",
+		"Development/pi/README.md",
+		"Development/pi/DEVELOPMENT.md",
+		"Documents/devel.txt",
+	)
+	s := openSettled(t, root, object{})
+	found := searchPaths(t, s, "Development", 3)
+	if len(found) < 2 || found[0] != "Development/" || found[1] != "Development/pi/DEVELOPMENT.md" {
+		t.Errorf("Development: %q", found)
+	}
+}
+
+func TestSearchFileNamesOutrankManyFoldersOfTheSameName(t *testing.T) {
+	files := []string{"feature/src/ChatViewModel.kt", "viewmodel/build.gradle"}
+	for i := range 40 {
+		files = append(files, "parent-"+itoa(i)+"/viewmodel/")
+	}
+	s := openSettled(t, searchTree(t, files...), object{})
+	expectPaths(t, s, "ViewModel", 2, "viewmodel/", "feature/src/ChatViewModel.kt")
+	expectPaths(t, s, "VM", 1, "feature/src/ChatViewModel.kt")
+}
+
+func itoa(i int) string { return string(marshal(i)) }
+
+func TestSearchNamesTheQueryIsScatteredOverRankByTheirPath(t *testing.T) {
+	s := openSettled(t, searchTree(t, "Photos/database/DataModelVersion.plist", "Development/pi/x"), object{})
+	expectPaths(t, s, "devpi", 1, "Development/pi/")
+}
+
+func TestSearchDescendantsOfAMatchingFolderRankByTheirOwnName(t *testing.T) {
+	s := openSettled(t, searchTree(t,
+		"Development/a/b/c.txt",
+		"Development/a/notes.md",
+		"deep/x/y/README",
+		"docs/README.md",
+		"Development/a/development-notes.md",
+	), object{})
+	expectPaths(t, s, "Development", 10, "Development/", "Development/a/development-notes.md")
+	expectPaths(t, s, "readme", 10, "docs/README.md", "deep/x/y/README")
+}
+
+func TestSearchAFolderWhoseNameMatchesWellRanksWithSuchFiles(t *testing.T) {
+	s := openSettled(t, searchTree(t, "p2/docs/plugin-hooks.md", "p2/plugins/x/worker.ts"), object{})
+	expectPaths(t, s, "p2/plug", 1, "p2/plugins/")
+}
+
+func TestSearchANamedDirectoryScopesTheQueryAndListsItsEntries(t *testing.T) {
+	s := openSettled(t, searchTree(t,
+		"Development/pi/packages/tui/src/index.ts",
+		"Development/pi/README.md",
+		"Development/other/packages/x.ts",
+		"packages/root.ts",
+		"Development/.hidden",
+	), object{})
+	expectPaths(t, s, "Development/", 10, "Development/other/", "Development/pi/", "Development/.hidden")
+	expectPaths(t, s, "development/pi/pack", 1, "Development/pi/packages/")
+	// No directory of that name: the whole path is matched.
+	expectPaths(t, s, "dev/pi/readme", 1, "Development/pi/README.md")
+	// A directory found, the next segment not: the rest is matched below the
+	// one found.
+	expectPaths(t, s, "Development/pi/pkgs/tui", 1, "Development/pi/packages/tui/")
+	expectPaths(t, s, "", 2, "Development/", "packages/")
+}
+
+func TestSearchDeferredDirectoriesAreReadOnceAQueryNamesThem(t *testing.T) {
+	s := openSettled(t, searchTree(t, "node_modules/left-pad/index.js", "App.app/Contents/x", "src/a.ts"),
+		object{"defer": []any{"node_modules", "*.app"}})
+	expectPaths(t, s, "index", 5)
+	expectPaths(t, s, "node", 5, "node_modules/")
+	// Naming it reads it; the walk was over, so a walker starts again.
+	searchPaths(t, s, "node_modules/", 5)
+	settle(t, s)
+	expectPaths(t, s, "node_modules/", 5, "node_modules/left-pad/")
+	expectPaths(t, s, "index", 5, "node_modules/left-pad/index.js")
+	expectPaths(t, s, "Contents", 5)
+}
+
+func TestSearchHiddenDirectoriesAreReadAfterDeeperVisibleOnes(t *testing.T) {
+	s := openSettled(t, searchTree(t, ".cache/a/b/c", "x/y/z/w"), object{"maxEntries": 5})
+	s.corpusMu.RLock()
+	defer s.corpusMu.RUnlock()
+	var listed []string
+	for index := range s.corpus.entries {
+		listed = append(listed, s.corpus.path(uint32(index)))
+	}
+	if !s.corpus.truncated {
+		t.Error("not truncated")
+	}
+	if !slices.Contains(listed, "x/y/z") || slices.Contains(listed, ".cache/a/b") {
+		t.Errorf("listed %q", listed)
+	}
+}
+
+func TestSearchSkipsWhatGitIgnoresOnlyInWorkTrees(t *testing.T) {
+	root := searchTree(t, "keep.txt", "out/x.js", "sub/drop.log", "sub/keep.log")
+	writeSearchFile(t, root, ".gitignore", "out/\n*.log\n")
+	writeSearchFile(t, root, "sub/.gitignore", "!keep.log\n")
+	s := openSettled(t, root, object{})
+	expectPaths(t, s, "x.js", 5, "out/x.js")
+	writeSearchFile(t, root, ".git/HEAD", "ref: refs/heads/main\n")
+	s = openSettled(t, root, object{})
+	expectPaths(t, s, "x.js", 5)
+	expectPaths(t, s, "log", 5, "sub/keep.log")
+	expectPaths(t, s, "HEAD", 5)
+	// A subdirectory of a work tree applies the rules of its parents.
+	sub := openSettled(t, filepath.Join(root, "sub"), object{})
+	expectPaths(t, sub, "log", 5, "keep.log")
+}
+
+func TestSearchFailsOnMissingRootsAndFiles(t *testing.T) {
+	root := searchTree(t, "file")
+	if _, fail := openSearch(object{"path": filepath.Join(root, "missing")}); fail == nil || fail.code != "ENOENT" {
+		t.Errorf("missing: %v", fail)
+	}
+	if _, fail := openSearch(object{"path": filepath.Join(root, "file")}); fail == nil || fail.code != "ENOTDIR" {
+		t.Errorf("file: %v", fail)
+	}
+}

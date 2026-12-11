@@ -68,9 +68,9 @@ type RemoteExecutionEnvOptions struct {
 //
 // It implements coding.ExecutionEnv. The rest of Durable's ExecutionEnv,
 // which has no Go interface yet, is here as methods of the same names:
-// OpenBinaryReader, OpenDirReader, ListFiles, Watch, TruncateFile, FlushFile,
-// FlushDir, CreateDir, Remove, CreateTempDir, CreateTempFile, and Durable's
-// exec as RunShell and RunProgram.
+// OpenBinaryReader, OpenDirReader, ListFiles, OpenFileSearch, Watch,
+// TruncateFile, FlushFile, FlushDir, CreateDir, Remove, CreateTempDir,
+// CreateTempFile, and Durable's exec as RunShell and RunProgram.
 type RemoteExecutionEnv struct {
 	connection   *Connection
 	id           string
@@ -1100,6 +1100,16 @@ func (e *RemoteExecutionEnv) ListFiles(ctx context.Context, path string, options
 		return FileListing{}, toFileError(err, path)
 	}
 	return listFilesOver(ctx, e.connection, resolved, options)
+}
+
+// OpenFileSearch opens a fuzzy search below a directory through the daemon;
+// it fails with not_supported with a daemon released before searchOpen.
+func (e *RemoteExecutionEnv) OpenFileSearch(ctx context.Context, path string, options *FileSearchOptions) (FileSearch, error) {
+	resolved, err := e.resolve(ctx, path)
+	if err != nil {
+		return nil, toFileError(err, path)
+	}
+	return openFileSearchOver(ctx, e.connection, resolved, options)
 }
 
 func (e *RemoteExecutionEnv) openDir(resolved string) (*handle, error) {
