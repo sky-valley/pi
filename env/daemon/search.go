@@ -38,7 +38,6 @@ import (
 	"slices"
 	"strings"
 	"sync"
-	"sync/atomic"
 	"unicode"
 	"unicode/utf16"
 	"unicode/utf8"
@@ -241,19 +240,19 @@ type fileSearch struct {
 	options  searchOptions
 	corpusMu sync.RWMutex
 	corpus   corpus
-	// queueMu guards queue; the corpus is never locked inside it: a query
-	// holds the corpus while it locks the queue.
+	// queueMu guards queue and stopped; the corpus is never locked inside
+	// it: a query holds the corpus while it locks the queue.
 	queueMu sync.Mutex
 	queue   searchQueue
 	wake    *sync.Cond
-	stopped atomic.Bool
+	stopped bool
 }
 
 func (s *fileSearch) close() {
 	// Under the queue's lock, so no walker checks the flag and then misses
 	// the wake-up.
 	s.queueMu.Lock()
-	s.stopped.Store(true)
+	s.stopped = true
 	s.wake.Broadcast()
 	s.queueMu.Unlock()
 }
@@ -456,7 +455,7 @@ func (s *fileSearch) nextDir() *pendingDir {
 	s.queueMu.Lock()
 	defer s.queueMu.Unlock()
 	for {
-		if s.stopped.Load() {
+		if s.stopped {
 			s.queue.walkers--
 			return nil
 		}
