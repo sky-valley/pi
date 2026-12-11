@@ -19,8 +19,11 @@ type pathsFixture struct {
 		Home     string            `json:"home"`
 		Env      map[string]string `json:"env"`
 		Expect   struct {
-			Pi    map[string]string `json:"pi"`
-			Env   struct{ Data, State string }
+			Pi  map[string]string `json:"pi"`
+			Env struct {
+				Data  string `json:"data"`
+				State string `json:"state"`
+			} `json:"env"`
 			Tools string `json:"tools"`
 		} `json:"expect"`
 	} `json:"cases"`
