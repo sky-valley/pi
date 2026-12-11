@@ -87,6 +87,8 @@ func (c *Config) bonusFor(prev, class charClass) uint16 {
 // Matcher is not safe for concurrent use.
 type Matcher struct {
 	config Config
+	// slab is the optimal match's scratch memory (MatrixSlab).
+	slab matrix
 }
 
 // NewMatcher is Matcher::new.

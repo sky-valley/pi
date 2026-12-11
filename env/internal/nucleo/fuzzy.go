@@ -63,7 +63,18 @@ func matrixFits(haystackLen, needleLen, hSize int) bool {
 	return size <= matcherDataSize
 }
 
-// matrix is matrix.rs's MatcherDataView.
+// resize is s with n zero elements, reusing its memory when it fits.
+func resize[T any](s []T, n int) []T {
+	if cap(s) < n {
+		return make([]T, n)
+	}
+	s = s[:n]
+	clear(s)
+	return s
+}
+
+// matrix is matrix.rs's MatcherDataView; the Matcher's slab (MatrixSlab)
+// holds one, its slices reused by every match.
 type matrix struct {
 	haystack    []rune
 	bonus       []uint8
@@ -82,13 +93,12 @@ func (m *Matcher) fuzzyMatchOptimal(hASCII, nASCII bool, haystack, needle []rune
 		return m.fuzzyMatchGreedyImpl(hASCII, nASCII, haystack, needle, start, greedyEnd, indices)
 	}
 	width := end - start + 1 - len(needle)
-	mx := &matrix{
-		haystack:    append([]rune(nil), haystack[start:end]...),
-		bonus:       make([]uint8, end-start),
-		currentRow:  make([]scoreCell, width),
-		rowOffs:     make([]uint16, len(needle)),
-		matrixCells: make([]matrixCell, width*len(needle)),
-	}
+	mx := &m.slab
+	mx.haystack = append(mx.haystack[:0], haystack[start:end]...)
+	mx.bonus = resize(mx.bonus, end-start)
+	mx.currentRow = resize(mx.currentRow, width)
+	mx.rowOffs = resize(mx.rowOffs, len(needle))
+	mx.matrixCells = resize(mx.matrixCells, width*len(needle))
 	prevClass := m.config.initialCharClass
 	if start > 0 {
 		prevClass = m.config.class(hASCII, haystack[start-1])
