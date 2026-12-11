@@ -13,10 +13,10 @@ import (
 
 // System prompt construction, ported from pi
 // packages/coding-agent/src/core/system-prompt.ts (upstream 9e05370b2,
-// e4c75a732 and 9a71cb569). The prompt is a set of ordered, independently replaceable
-// sections that become the transcript's SystemMessage.Sections, or, when
-// forced, one opaque text that becomes its Content; BuildSystemPrompt renders
-// either the way the transcript replays it.
+// e4c75a732 and 9a71cb569). The prompt is a set of ordered, independently
+// replaceable sections that become the transcript's SystemMessage.Sections,
+// or, when forced, one opaque text that becomes its Content;
+// BuildSystemPrompt renders either the way the transcript replays it.
 
 // ContextFile is a project context file injected into the system prompt.
 type ContextFile struct {
@@ -215,9 +215,9 @@ func invalidSectionNameError(name string) error {
 // BuildSystemPromptSections builds the ordered, independently replaceable
 // sections of the structured system prompt (pi buildSystemPromptSections): the
 // untagged preamble, then for the default prompt tools, rules and docs, then
-// addendum, project_context, skills, model and cwd, then the custom Sections. Every
-// section but the preamble is wrapped in a tag of its name, so the model can
-// match later updates to it. These become SystemMessage.Sections in the
+// addendum, project_context, skills, model and cwd, then the custom Sections.
+// Every section but the preamble is wrapped in a tag of its name, so the model
+// can match later updates to it. These become SystemMessage.Sections in the
 // transcript. ForceSystemPrompt plays no part: a forced prompt has no sections
 // (BuildSystemPromptState).
 //
