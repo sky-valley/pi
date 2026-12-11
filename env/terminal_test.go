@@ -15,16 +15,36 @@ import (
 
 // Ported from upstream's packages/env/test/terminal.test.ts (d2e7d8b7c).
 
-// collector collects terminal output and waits for text in it.
+// collector collects terminal output with its offsets and waits for text in
+// it.
 type collector struct {
-	mu   sync.Mutex
-	data bytes.Buffer
+	mu      sync.Mutex
+	data    bytes.Buffer
+	offsets []int64
 }
 
 func (c *collector) onData(data []byte) {
 	c.mu.Lock()
 	c.data.Write(data)
 	c.mu.Unlock()
+}
+
+// onTerminal is a terminal's OnData.
+func (c *collector) onTerminal(data []byte, offset int64) {
+	c.mu.Lock()
+	c.data.Write(data)
+	c.offsets = append(c.offsets, offset)
+	c.mu.Unlock()
+}
+
+// firstOffset is the offset of the first chunk, -1 before one arrived.
+func (c *collector) firstOffset() int64 {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if len(c.offsets) == 0 {
+		return -1
+	}
+	return c.offsets[0]
 }
 
 func (c *collector) bytes() []byte {
@@ -67,7 +87,7 @@ func TestTerminalRunsAProgramWithInputResizingAndItsExitCode(t *testing.T) {
 	terminal, err := OpenTerminal(background(), connection, TerminalOptions{
 		Cwd: tempDir(t, "pi-env-terminal-"), Argv: []string{"/bin/sh"},
 		Env:  map[string]string{"PS1": "$ ", "TERM": "xterm-256color"},
-		Cols: 80, Rows: 24, OnData: output.onData,
+		Cols: 80, Rows: 24, OnData: output.onTerminal,
 	})
 	mustDo(t, err)
 	if terminal.PID <= 0 {
@@ -96,7 +116,7 @@ func TestTerminalReportsTheForegroundJobNotTheShellAtItsPrompt(t *testing.T) {
 		// the terminal.
 		Argv: []string{"/bin/sh", "-i"},
 		Env:  map[string]string{"PS1": "$ ", "TERM": "xterm-256color"},
-		Cols: 80, Rows: 24, OnData: output.onData,
+		Cols: 80, Rows: 24, OnData: output.onTerminal,
 	})
 	mustDo(t, err)
 	terminal.Write([]byte("echo READY\n"))
@@ -134,7 +154,7 @@ func TestTerminalDeliversRawBytesNotDecodedText(t *testing.T) {
 	output := &collector{}
 	terminal, err := OpenTerminal(background(), connection, TerminalOptions{
 		Cwd: tempDir(t, "pi-env-terminal-"), Argv: []string{"sh", "-c", `printf 'a\377b'`},
-		Cols: 80, Rows: 24, OnData: output.onData,
+		Cols: 80, Rows: 24, OnData: output.onTerminal,
 	})
 	mustDo(t, err)
 	if code, err := waitTerminal(t, terminal); err != nil || code != 0 {
@@ -145,13 +165,44 @@ func TestTerminalDeliversRawBytesNotDecodedText(t *testing.T) {
 	}
 }
 
+// TestTerminalCountsTheOffsetsOfUnkeptOutput: an unkept terminal's daemon
+// sends no offsets; the client counts them from 0 (upstream c4f758c56's
+// follow; Go-only test).
+func TestTerminalCountsTheOffsetsOfUnkeptOutput(t *testing.T) {
+	skipTerminalsOnWindows(t)
+	connection := newConnection(t)
+	var mu sync.Mutex
+	var next int64
+	var gaps []string
+	terminal, err := OpenTerminal(background(), connection, TerminalOptions{
+		Cwd: tempDir(t, "pi-env-terminal-"), Argv: []string{"sh", "-c", "echo one; sleep 0.2; echo two; sleep 0.2; echo three"},
+		Cols: 80, Rows: 24, OnData: func(data []byte, offset int64) {
+			mu.Lock()
+			defer mu.Unlock()
+			if offset != next {
+				gaps = append(gaps, fmt.Sprintf("chunk %q at %d, want %d", data, offset, next))
+			}
+			next = offset + int64(len(data))
+		},
+	})
+	mustDo(t, err)
+	if code, err := waitTerminal(t, terminal); err != nil || code != 0 {
+		t.Fatalf("exit %d, %v", code, err)
+	}
+	mu.Lock()
+	defer mu.Unlock()
+	if len(gaps) > 0 || next != int64(len("one\r\ntwo\r\nthree\r\n")) {
+		t.Fatalf("offsets: %v, end %d", gaps, next)
+	}
+}
+
 func TestTerminalKeepsInputInOrder(t *testing.T) {
 	skipTerminalsOnWindows(t)
 	connection := newConnection(t)
 	cwd := tempDir(t, "pi-env-terminal-")
 	terminal, err := OpenTerminal(background(), connection, TerminalOptions{
 		Cwd: cwd, Argv: []string{"sh", "-c", "head -c 40000 > input.txt"},
-		Cols: 80, Rows: 24, OnData: func([]byte) {},
+		Cols: 80, Rows: 24, OnData: func([]byte, int64) {},
 	})
 	mustDo(t, err)
 	var text strings.Builder
@@ -175,7 +226,7 @@ func TestTerminalKillsTheProgramOnClose(t *testing.T) {
 	connection := newConnection(t)
 	terminal, err := OpenTerminal(background(), connection, TerminalOptions{
 		Cwd: tempDir(t, "pi-env-terminal-"), Argv: []string{"sleep", "100"},
-		Cols: 80, Rows: 24, OnData: func([]byte) {},
+		Cols: 80, Rows: 24, OnData: func([]byte, int64) {},
 	})
 	mustDo(t, err)
 	terminal.Close()
@@ -188,7 +239,7 @@ func TestTerminalFailsToOpenInAMissingDirectory(t *testing.T) {
 	skipTerminalsOnWindows(t)
 	connection := newConnection(t)
 	_, err := OpenTerminal(background(), connection, TerminalOptions{
-		Cwd: filepath.Join(tempDir(t, "pi-env-terminal-"), "missing"), Cols: 80, Rows: 24, OnData: func([]byte) {},
+		Cwd: filepath.Join(tempDir(t, "pi-env-terminal-"), "missing"), Cols: 80, Rows: 24, OnData: func([]byte, int64) {},
 	})
 	var remote *RemoteError
 	if !errors.As(err, &remote) {
@@ -219,7 +270,7 @@ func TestTerminalSendsLargeInputInOrder(t *testing.T) {
 	}
 	terminal, err := OpenTerminal(background(), connection, TerminalOptions{
 		Cwd: cwd, Argv: []string{"sh", "-c", fmt.Sprintf("head -c %d > input.txt", text.Len())},
-		Cols: 80, Rows: 24, OnData: func([]byte) {},
+		Cols: 80, Rows: 24, OnData: func([]byte, int64) {},
 	})
 	mustDo(t, err)
 	terminal.Write([]byte(text.String()))

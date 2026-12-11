@@ -7,6 +7,7 @@ package daemon
 type terminal struct {
 	input *inputQueue
 	pid   int
+	kept  *attachment
 }
 
 func (t *terminal) setSize(uint16, uint16) error { return nil }

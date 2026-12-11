@@ -277,6 +277,17 @@ func asU64(v any) (uint64, bool) {
 	return u, err == nil
 }
 
+// asI64 is serde_json's as_i64: a number written as an integer that fits in
+// an i64.
+func asI64(v any) (int64, bool) {
+	n, ok := v.(json.Number)
+	if !ok {
+		return 0, false
+	}
+	i, err := strconv.ParseInt(string(n), 10, 64)
+	return i, err == nil
+}
+
 // asF64 is serde_json's as_f64: any number.
 func asF64(v any) (float64, bool) {
 	n, ok := v.(json.Number)

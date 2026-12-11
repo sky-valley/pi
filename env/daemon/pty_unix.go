@@ -17,13 +17,17 @@ import (
 const ptyExitGrace = 100 * time.Millisecond
 
 // terminal is what ptyWrite, ptyResize and ptyForeground reach: the terminal
-// of one running pty request.
+// of one running pty request, or an attachment to a kept terminal (pty with
+// keep, ptyAttach), whose holder does the work.
 type terminal struct {
 	input  *inputQueue
 	master *os.File
 	// pid is the program's process id, which is also its process group's (it
 	// leads the terminal's session).
 	pid int
+	// kept is set for an attachment to a kept terminal, which has nothing
+	// else.
+	kept *attachment
 }
 
 // withMaster runs call on the master's descriptor while it is open.

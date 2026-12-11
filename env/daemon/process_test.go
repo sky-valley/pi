@@ -77,7 +77,12 @@ func expectFrames(t *testing.T, what string, frames []frame.Frame, want string) 
 func TestHelloReportsTheFeatures(t *testing.T) {
 	d := startDaemon(t, testedDaemon())
 	reply := d.request(`{"op":"hello","protocol":1}`, nil)
-	if !strings.Contains(string(reply[0].JSON), `"features":["listFiles","process","fsyncdir"]`) {
+	// Kept terminals need Unix.
+	want := `"features":["listFiles","process","fsyncdir","keptPty"]`
+	if runtime.GOOS == "windows" {
+		want = `"features":["listFiles","process","fsyncdir"]`
+	}
+	if !strings.Contains(string(reply[0].JSON), want) {
 		t.Fatalf("hello: %s", reply[0].JSON)
 	}
 }

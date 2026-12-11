@@ -473,6 +473,302 @@
       "payload": "f.dot\u0000f.gitignore\u0000dbuild\u0000fbuild/y\u0000fimportant.log\u0000fkeep.txt\u0000"
     }
   ],
+  "kept terminals": [
+    {
+      "label": "keep without scope",
+      "kind": 3,
+      "json": "{\"code\":\"EINVAL\",\"message\":\"missing field scope\"}"
+    },
+    {
+      "label": "keep with a bad request",
+      "kind": 3,
+      "json": "{\"code\":\"EINVAL\",\"message\":\"cols must be between 1 and 4096\"}"
+    },
+    {
+      "label": "keep null",
+      "kind": 4,
+      "json": "{\"kind\":\"started\",\"pid\":0}"
+    },
+    {
+      "label": "keep null",
+      "kind": 2,
+      "json": "{\"exitCode\":0}"
+    },
+    {
+      "label": "list without scope",
+      "kind": 3,
+      "json": "{\"code\":\"EINVAL\",\"message\":\"missing field scope\"}"
+    },
+    {
+      "label": "list without a runtime folder",
+      "kind": 2,
+      "json": "{\"terminals\":[]}"
+    },
+    {
+      "label": "attach without scope",
+      "kind": 3,
+      "json": "{\"code\":\"EINVAL\",\"message\":\"missing field scope\"}"
+    },
+    {
+      "label": "attach without id",
+      "kind": 3,
+      "json": "{\"code\":\"EINVAL\",\"message\":\"missing field id\"}"
+    },
+    {
+      "label": "attach unknown",
+      "kind": 3,
+      "json": "{\"code\":\"ENOENT\",\"message\":\"no kept terminal with this id\"}"
+    },
+    {
+      "label": "close without id",
+      "kind": 3,
+      "json": "{\"code\":\"EINVAL\",\"message\":\"missing field id\"}"
+    },
+    {
+      "label": "close unknown",
+      "kind": 3,
+      "json": "{\"code\":\"ENOENT\",\"message\":\"no kept terminal with this id\"}"
+    },
+    {
+      "label": "missing cwd",
+      "kind": 3,
+      "json": "{\"code\":\"spawn_error\",\"message\":\"Working directory does not exist: \u003croot\u003e/missing\"}"
+    },
+    {
+      "label": "list after a failed start",
+      "kind": 2,
+      "json": "{\"terminals\":[]}"
+    },
+    {
+      "label": "ended",
+      "kind": 4,
+      "json": "{\"kept\":\"\u003cid\u003e\",\"kind\":\"started\",\"pid\":0}"
+    },
+    {
+      "label": "ended",
+      "kind": 4,
+      "json": "{\"kind\":\"output\",\"offset\":0}",
+      "payload": "hi"
+    },
+    {
+      "label": "ended",
+      "kind": 2,
+      "json": "{\"exitCode\":3}"
+    },
+    {
+      "label": "list",
+      "kind": 2,
+      "json": "{\"terminals\":[{\"cols\":80,\"end\":2,\"exitCode\":3,\"id\":\"\u003cid\u003e\",\"pid\":0,\"rows\":24,\"startedAt\":0,\"tag\":{\"a\":[2,\"x\"],\"b\":1}}]}"
+    },
+    {
+      "label": "list another scope",
+      "kind": 2,
+      "json": "{\"terminals\":[]}"
+    },
+    {
+      "label": "attach from the start",
+      "kind": 4,
+      "json": "{\"cols\":80,\"end\":2,\"from\":0,\"kind\":\"attached\",\"pid\":0,\"rows\":24,\"skipped\":0}"
+    },
+    {
+      "label": "attach from the start",
+      "kind": 4,
+      "json": "{\"kind\":\"output\",\"offset\":0}",
+      "payload": "hi"
+    },
+    {
+      "label": "attach from the start",
+      "kind": 2,
+      "json": "{\"exitCode\":3}"
+    },
+    {
+      "label": "attach from an offset",
+      "kind": 4,
+      "json": "{\"cols\":80,\"end\":2,\"from\":1,\"kind\":\"attached\",\"pid\":0,\"rows\":24,\"skipped\":0}"
+    },
+    {
+      "label": "attach from an offset",
+      "kind": 4,
+      "json": "{\"kind\":\"output\",\"offset\":1}",
+      "payload": "i"
+    },
+    {
+      "label": "attach from an offset",
+      "kind": 2,
+      "json": "{\"exitCode\":3}"
+    },
+    {
+      "label": "attach beyond the end",
+      "kind": 4,
+      "json": "{\"cols\":80,\"end\":2,\"from\":2,\"kind\":\"attached\",\"pid\":0,\"rows\":24,\"skipped\":0}"
+    },
+    {
+      "label": "attach beyond the end",
+      "kind": 2,
+      "json": "{\"exitCode\":3}"
+    },
+    {
+      "label": "attach without from",
+      "kind": 4,
+      "json": "{\"cols\":80,\"end\":2,\"from\":0,\"kind\":\"attached\",\"pid\":0,\"rows\":24,\"skipped\":0}"
+    },
+    {
+      "label": "attach without from",
+      "kind": 4,
+      "json": "{\"kind\":\"output\",\"offset\":0}",
+      "payload": "hi"
+    },
+    {
+      "label": "attach without from",
+      "kind": 2,
+      "json": "{\"exitCode\":3}"
+    },
+    {
+      "label": "attach in another scope",
+      "kind": 3,
+      "json": "{\"code\":\"ENOENT\",\"message\":\"no kept terminal with this id\"}"
+    },
+    {
+      "label": "close in another scope",
+      "kind": 3,
+      "json": "{\"code\":\"ENOENT\",\"message\":\"no kept terminal with this id\"}"
+    },
+    {
+      "label": "close",
+      "kind": 2,
+      "json": "{}"
+    },
+    {
+      "label": "list after close",
+      "kind": 2,
+      "json": "{\"terminals\":[]}"
+    },
+    {
+      "label": "close again",
+      "kind": 3,
+      "json": "{\"code\":\"ENOENT\",\"message\":\"no kept terminal with this id\"}"
+    },
+    {
+      "label": "live started",
+      "kind": 4,
+      "json": "{\"kept\":\"\u003cid\u003e\",\"kind\":\"started\",\"pid\":0}"
+    },
+    {
+      "label": "foreground",
+      "kind": 2,
+      "json": "{\"foreground\":null}"
+    },
+    {
+      "label": "resize",
+      "kind": 2,
+      "json": "{}"
+    },
+    {
+      "label": "resize too small",
+      "kind": 3,
+      "json": "{\"code\":\"EINVAL\",\"message\":\"cols must be between 1 and 4096\"}"
+    },
+    {
+      "label": "write",
+      "kind": 2,
+      "json": "{}"
+    },
+    {
+      "label": "live ended",
+      "kind": 2,
+      "json": "{\"exitCode\":5}"
+    },
+    {
+      "label": "write after the end",
+      "kind": 3,
+      "json": "{\"code\":\"EBADF\",\"message\":\"no running terminal with this id\"}"
+    },
+    {
+      "label": "list the ended",
+      "kind": 2,
+      "json": "{\"terminals\":[{\"cols\":91,\"end\":10,\"exitCode\":5,\"id\":\"\u003cid\u003e\",\"pid\":0,\"rows\":17,\"startedAt\":0,\"tag\":null}]}"
+    },
+    {
+      "label": "close the ended",
+      "kind": 2,
+      "json": "{}"
+    },
+    {
+      "label": "detach started {}",
+      "kind": 4,
+      "json": "{\"kept\":\"\u003cid\u003e\",\"kind\":\"started\",\"pid\":0}"
+    },
+    {
+      "label": "detached {}",
+      "kind": 3,
+      "json": "{\"code\":\"aborted\",\"message\":\"aborted\"}"
+    },
+    {
+      "label": "list the detached {}",
+      "kind": 2,
+      "json": "{\"terminals\":[{\"cols\":80,\"end\":0,\"exitCode\":null,\"id\":\"\u003cid\u003e\",\"pid\":0,\"rows\":24,\"startedAt\":0,\"tag\":null}]}"
+    },
+    {
+      "label": "attached {}",
+      "kind": 4,
+      "json": "{\"cols\":80,\"end\":0,\"from\":0,\"kind\":\"attached\",\"pid\":0,\"rows\":24,\"skipped\":0}"
+    },
+    {
+      "label": "attachment detached {}",
+      "kind": 3,
+      "json": "{\"code\":\"aborted\",\"message\":\"aborted\"}"
+    },
+    {
+      "label": "close the detached {}",
+      "kind": 2,
+      "json": "{}"
+    },
+    {
+      "label": "detach started {\"mode\":\"kill\"}",
+      "kind": 4,
+      "json": "{\"kept\":\"\u003cid\u003e\",\"kind\":\"started\",\"pid\":0}"
+    },
+    {
+      "label": "detached {\"mode\":\"kill\"}",
+      "kind": 3,
+      "json": "{\"code\":\"aborted\",\"message\":\"aborted\"}"
+    },
+    {
+      "label": "list the detached {\"mode\":\"kill\"}",
+      "kind": 2,
+      "json": "{\"terminals\":[{\"cols\":80,\"end\":0,\"exitCode\":null,\"id\":\"\u003cid\u003e\",\"pid\":0,\"rows\":24,\"startedAt\":0,\"tag\":null}]}"
+    },
+    {
+      "label": "attached {\"mode\":\"kill\"}",
+      "kind": 4,
+      "json": "{\"cols\":80,\"end\":0,\"from\":0,\"kind\":\"attached\",\"pid\":0,\"rows\":24,\"skipped\":0}"
+    },
+    {
+      "label": "attachment detached {\"mode\":\"kill\"}",
+      "kind": 3,
+      "json": "{\"code\":\"aborted\",\"message\":\"aborted\"}"
+    },
+    {
+      "label": "close the detached {\"mode\":\"kill\"}",
+      "kind": 2,
+      "json": "{}"
+    },
+    {
+      "label": "list in an open runtime folder",
+      "kind": 3,
+      "json": "{\"code\":\"EACCES\",\"message\":\"Refusing the kept terminals' folder \u003croot\u003e/pi-env-\u003cuid\u003e: it must be a directory owned by this user with mode 0700\",\"path\":\"\u003croot\u003e/pi-env-\u003cuid\u003e\"}"
+    },
+    {
+      "label": "keep in an open runtime folder",
+      "kind": 3,
+      "json": "{\"code\":\"EACCES\",\"message\":\"Refusing the kept terminals' folder \u003croot\u003e/pi-env-\u003cuid\u003e: it must be a directory owned by this user with mode 0700\",\"path\":\"\u003croot\u003e/pi-env-\u003cuid\u003e\"}"
+    },
+    {
+      "label": "attach in an open runtime folder",
+      "kind": 3,
+      "json": "{\"code\":\"EACCES\",\"message\":\"Refusing the kept terminals' folder \u003croot\u003e/pi-env-\u003cuid\u003e: it must be a directory owned by this user with mode 0700\",\"path\":\"\u003croot\u003e/pi-env-\u003cuid\u003e\"}"
+    }
+  ],
   "listFiles": [
     {
       "label": "default",

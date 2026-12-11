@@ -132,7 +132,7 @@ func TestSendsUpstreamsFrames(t *testing.T) {
 	<-killed
 	terminal, err := OpenTerminal(ctx, connection, TerminalOptions{
 		Cwd: root, Argv: []string{"sh", "-c", "read x; exit 0"}, Env: map[string]string{"TERM": "xterm"},
-		InheritEnv: new(true), Cols: 80, Rows: 24, OnData: func([]byte) {},
+		InheritEnv: new(true), Cols: 80, Rows: 24, OnData: func([]byte, int64) {},
 	})
 	mustDo(t, err)
 	terminal.Resize(100, 30)

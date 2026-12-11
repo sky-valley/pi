@@ -40,8 +40,8 @@ const (
 )
 
 // features are operations added after protocol 1's first release; clients
-// check hello.features before using them.
-var features = []string{"listFiles", "process", "fsyncdir"}
+// check hello.features before using them. Kept terminals (keptPty) need Unix.
+var features = append([]string{"listFiles", "process", "fsyncdir"}, keptFeatures...)
 
 // handle is an open file or directory of the connection, valid until close.
 type handle interface{ close() }
@@ -297,11 +297,20 @@ func (s *server) run(id uint32, op string, json any, payload []byte, ctl *contro
 	case "watch":
 		return runWatch(id, json, s.out, ctl)
 	case "pty":
+		if get(json, "keep") != nil {
+			return keptStart(id, json, s.out, ctl, s.terminals)
+		}
 		request, fail := ptyRequestFromJSON(json)
 		if fail != nil {
 			return nil, fail
 		}
 		return runPty(id, request, s.out, ctl, s.running, s.terminals)
+	case "ptyAttach":
+		return keptAttach(id, json, s.out, ctl, s.terminals)
+	case "ptyList":
+		return keptList(json)
+	case "ptyClose":
+		return keptClose(json)
 	case "process":
 		request, fail := processRequestFromJSON(json)
 		if fail != nil {
@@ -594,7 +603,7 @@ func (s *server) respond(id uint32, op string, json any, payload []byte, ctl *co
 	s.mu.Unlock()
 	// A command's result follows its output; large payloads do not hold up
 	// pings and small replies.
-	if op == "exec" || op == "pty" || op == "process" || len(reply.Payload) > controlPayload {
+	if op == "exec" || op == "pty" || op == "ptyAttach" || op == "process" || len(reply.Payload) > controlPayload {
 		s.out.sendBulk(reply, nil)
 	} else {
 		s.out.sendControl(reply)
@@ -617,7 +626,8 @@ func (s *server) serveFrames(input io.Reader) error {
 			switch op {
 			case "ptyWrite", "ptyResize", "ptyForeground", "processWrite", "processCloseStdin":
 				// Answered here, in arrival order: through the worker pool, two
-				// writes could swap.
+				// writes could swap. Neither result nor failure: a kept
+				// terminal's holder answers on its own.
 				var result object
 				var fail *failure
 				switch op {
@@ -630,7 +640,10 @@ func (s *server) serveFrames(input io.Reader) error {
 				case "processCloseStdin":
 					result, fail = processCloseStdin(s.processes, json)
 				default:
-					result, fail = ptyForeground(s.terminals, json)
+					result, fail = ptyForeground(s.terminals, json, request.ID)
+				}
+				if result == nil && fail == nil {
+					continue
 				}
 				if fail != nil {
 					s.out.sendControl(frame.Frame{Kind: frame.Error, ID: request.ID, JSON: marshal(fail.json())})
@@ -648,7 +661,7 @@ func (s *server) serveFrames(input io.Reader) error {
 			s.mu.Unlock()
 			respond := func() { s.respond(id, op, json, payload, ctl) }
 			switch op {
-			case "exec", "watch", "pty", "process":
+			case "exec", "watch", "pty", "ptyAttach", "process":
 				// Commands and watchers last; they get their own goroutines.
 				go respond()
 			case "writeChunk":
@@ -778,6 +791,8 @@ func Main(args []string) int {
 	case "--version":
 		fmt.Println("pi-env " + Version)
 		return 0
+	case "hold":
+		return hold(args[2:])
 	}
 	fmt.Fprintln(os.Stderr, usage)
 	return 2

@@ -1,0 +1,58 @@
+//go:build darwin || linux
+
+package daemon
+
+import (
+	"bytes"
+	"testing"
+)
+
+// Ported from upstream's unit tests in packages/env/daemon/src/kept/
+// (holder.rs, place.rs; c4f758c56).
+
+func TestTheRingKeepsTheLastBytesAtTheirOffsets(t *testing.T) {
+	var r ring
+	r.push(bytes.Repeat([]byte{1}, ringBytes-2))
+	r.push([]byte{2, 3, 4, 5})
+	if r.start != 2 || r.end() != ringBytes+2 {
+		t.Fatalf("start %d end %d, want 2 and %d", r.start, r.end(), ringBytes+2)
+	}
+	if got := r.read(ringBytes - 2); !bytes.Equal(got, []byte{2, 3, 4, 5}) {
+		t.Fatalf("tail %v", got)
+	}
+	if got := r.read(r.start); len(got) != outputChunk {
+		t.Fatalf("read %d bytes from the start, want %d", len(got), outputChunk)
+	}
+	// Beyond upstream's case: a push larger than the ring keeps its end, and
+	// reads across the wrap keep the order.
+	r.push(append(bytes.Repeat([]byte{6}, ringBytes), 7, 8))
+	if r.start != 2*ringBytes+4-ringBytes || r.end() != 2*ringBytes+4 {
+		t.Fatalf("start %d end %d after a large push", r.start, r.end())
+	}
+	if got := r.read(r.end() - 3); !bytes.Equal(got, []byte{6, 7, 8}) {
+		t.Fatalf("across the wrap %v", got)
+	}
+}
+
+func TestIDsAreShortAndNameNoPath(t *testing.T) {
+	id := newTerminalID()
+	if !validTerminalID(id) {
+		t.Fatalf("%q is not valid", id)
+	}
+	if validTerminalID("../aaaaaaaaaa") || validTerminalID("aaaaaaaaaaa") {
+		t.Fatal("a path or a short id is valid")
+	}
+	if newTerminalID() == id {
+		t.Fatal("two ids are the same")
+	}
+}
+
+func TestScopeNamesAreStableHex(t *testing.T) {
+	if scopeName("a") != scopeName("a") || scopeName("a") == scopeName("b") || len(scopeName("a")) != scopeNameLength {
+		t.Fatalf("%q %q", scopeName("a"), scopeName("b"))
+	}
+	// SHA-256 of "a".
+	if scopeName("a") != "ca978112ca1b" {
+		t.Fatalf("scope name %q", scopeName("a"))
+	}
+}

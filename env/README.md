@@ -62,6 +62,24 @@ and `PiFoldersOn(platform, env, home)` the family folders of Pi's tools per kind
 daemon: raw output, input, resizing and its exit code, for interactive terminals. `LocalDaemon()` is the daemon for
 this machine, for terminals without SSH. Terminals are not supported on Windows yet.
 
+With `Keep: &env.TerminalKeep{Scope: scope, Tag: tag}`, the program outlives the connection, as under `dtach`: a
+holder process on the machine keeps it and the last 4 MiB of its output. `ListTerminals(ctx, connection, scope)` lists a
+scope's kept terminals, `AttachTerminal(ctx, connection, env.AttachTerminalOptions{Scope, ID, From, OnData})` reattaches
+and replays the output from an offset (`OnData` gets each chunk's offset), `terminal.Detach()` ends an attachment and
+`CloseTerminal` (or `terminal.Close()`) kills the program. A daemon released before it, or on Windows, reports
+`not_supported` (`hello.features` lacks `keptPty`).
+
+```go
+terminal, err := env.OpenTerminal(ctx, connection, env.TerminalOptions{
+	Cwd: cwd, Cols: 80, Rows: 24, Keep: &env.TerminalKeep{Scope: "p4"}, OnData: onData,
+})
+// Later, from another connection:
+kept, err := env.ListTerminals(ctx, connection, "p4")
+again, err := env.AttachTerminal(ctx, connection, env.AttachTerminalOptions{
+	Scope: "p4", ID: kept[0].ID, From: seen, OnData: onData,
+})
+```
+
 `OpenProcess(ctx, connection, options)` runs a program with plain pipes, for programs that speak a protocol on stdin
 and stdout, such as an MCP server: `Write` and `CloseStdin` for its input, raw stdout and stderr bytes through
 `OnStdout` and `OnStderr`, `Close` to kill its process group, and `Wait` for its exit code. When the program exits,

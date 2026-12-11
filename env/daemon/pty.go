@@ -8,7 +8,7 @@ import (
 // pty: a program in a pseudo-terminal, for interactive terminals. Unlike
 // exec, output is the terminal's raw bytes, and the program reads input:
 // ptyWrite, ptyResize and ptyForeground address the running pty request by
-// its id.
+// its id. A pty with keep runs under a holder instead (kept*.go).
 
 // maxCells is the largest terminal size accepted, in cells.
 const maxCells = 4096
@@ -125,6 +125,9 @@ func ptyWrite(t *terminals, json any, payload []byte) (object, *failure) {
 	if fail != nil {
 		return nil, fail
 	}
+	if terminal.kept != nil {
+		return terminal.kept.write(payload)
+	}
 	if !terminal.input.push(input{data: payload}) {
 		return nil, newFailure("EBADF", "the terminal has ended")
 	}
@@ -145,6 +148,9 @@ func ptyResize(t *terminals, json any) (object, *failure) {
 	if fail != nil {
 		return nil, fail
 	}
+	if terminal.kept != nil {
+		return terminal.kept.resize(cols, rows)
+	}
 	if err := terminal.setSize(cols, rows); err != nil {
 		return nil, ioFailure(err, "ioctl", "pty")
 	}
@@ -154,11 +160,15 @@ func ptyResize(t *terminals, json any) (object, *failure) {
 // ptyForeground reports the process group in the terminal's foreground when it
 // is not the program's own: a job a shell started, such as an editor.
 // { foreground: null } while the program itself is in front (a shell at its
-// prompt).
-func ptyForeground(t *terminals, json any) (object, *failure) {
+// prompt). Neither, when the holder of a kept terminal answers request id
+// itself, later.
+func ptyForeground(t *terminals, json any, id uint32) (object, *failure) {
 	terminal, fail := t.find(json)
 	if fail != nil {
 		return nil, fail
+	}
+	if terminal.kept != nil {
+		return nil, terminal.kept.foreground(id)
 	}
 	group, supported, err := terminal.foreground()
 	if err != nil {

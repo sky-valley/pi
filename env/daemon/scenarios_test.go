@@ -1,6 +1,7 @@
 package daemon
 
 import (
+	"encoding/json"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -635,6 +636,15 @@ func scenarios() []scenario {
 			},
 		},
 		{
+			// Kept terminals live under the scenario's directory: the daemon's
+			// TMPDIR is its root (HOME's parent).
+			name:   "kept terminals",
+			skip:   needsPython,
+			launch: "os.environ['TMPDIR'] = os.path.dirname(os.environ['HOME'])",
+			clean:  []func(string) string{cleanKept},
+			run:    keptTerminals,
+		},
+		{
 			// Children get the default disposition of every signal and an empty
 			// signal mask, also when the daemon was started ignoring or blocking
 			// signals (libuv resets them all).
@@ -826,4 +836,121 @@ var gitignoreFixture = map[string]string{
 	"worktree/a.tmp":      "", "worktree/b.md": "", "worktree/c.wt": "",
 	"gitdir/commondir":    "../common\n",
 	"common/info/exclude": "*.wt\n",
+}
+
+var (
+	keptIDs      = regexp.MustCompile(`"(kept|id)":"[a-z2-7]{12}"`)
+	keptStarted  = regexp.MustCompile(`"startedAt":[0-9]+`)
+	runtimeOwner = regexp.MustCompile(`pi-env-[0-9]+`)
+)
+
+// cleanKept normalizes what differs between runs of kept terminals: their
+// ids, start times and the runtime folder's user.
+func cleanKept(s string) string {
+	s = keptIDs.ReplaceAllString(s, `"$1":"<id>"`)
+	s = keptStarted.ReplaceAllString(s, `"startedAt":0`)
+	return runtimeOwner.ReplaceAllString(s, "pi-env-<uid>")
+}
+
+// keptTerminals runs kept terminals: what pty with keep, ptyAttach, ptyList
+// and ptyClose refuse, a program that ended with its output kept and replayed
+// from offsets, input, resizing and the foreground through an attachment,
+// and a cancel that only detaches.
+func keptTerminals(r *recorder) {
+	t := r.t
+	keep := func(argv, keep string) string {
+		return `{"op":"pty","argv":` + argv + `,"cwd":"%R","env":{},"cols":80,"rows":24,"keep":` + keep + `}`
+	}
+	r.do("keep without scope", keep(`["true"]`, `{}`))
+	r.do("keep with a bad request", `{"op":"pty","argv":["true"],"cwd":"%R","env":{},"cols":0,"rows":24,"keep":{"scope":"s"}}`)
+	r.do("keep null", keep(`["true"]`, `null`))
+	r.do("list without scope", `{"op":"ptyList"}`)
+	r.do("list without a runtime folder", `{"op":"ptyList","scope":"s"}`)
+	r.do("attach without scope", `{"op":"ptyAttach","id":"aaaaaaaaaaaa"}`)
+	r.do("attach without id", `{"op":"ptyAttach","scope":"s"}`)
+	r.do("attach unknown", `{"op":"ptyAttach","scope":"s","id":"aaaaaaaaaaaa","from":0}`)
+	r.do("close without id", `{"op":"ptyClose","scope":"s"}`)
+	r.do("close unknown", `{"op":"ptyClose","scope":"s","id":"aaaaaaaaaaaa"}`)
+	r.do("missing cwd", `{"op":"pty","argv":["true"],"cwd":"%R/missing","env":{},"cols":80,"rows":24,"keep":{"scope":"s"}}`)
+	r.do("list after a failed start", `{"op":"ptyList","scope":"s"}`)
+
+	frames := r.do("ended", keep(`["sh","-c","printf hi; exit 3"]`, `{"scope":"s","tag":{"b":1,"a":[2,"x"]}}`))
+	var started struct {
+		Kept string `json:"kept"`
+	}
+	if err := json.Unmarshal(frames[0].JSON, &started); err != nil || started.Kept == "" {
+		t.Fatalf("no kept id in %s", frames[0].JSON)
+	}
+	id := started.Kept
+	r.do("list", `{"op":"ptyList","scope":"s"}`)
+	r.do("list another scope", `{"op":"ptyList","scope":"t"}`)
+	r.do("attach from the start", `{"op":"ptyAttach","scope":"s","id":"`+id+`","from":0}`)
+	r.do("attach from an offset", `{"op":"ptyAttach","scope":"s","id":"`+id+`","from":1}`)
+	r.do("attach beyond the end", `{"op":"ptyAttach","scope":"s","id":"`+id+`","from":99}`)
+	r.do("attach without from", `{"op":"ptyAttach","scope":"s","id":"`+id+`"}`)
+	r.do("attach in another scope", `{"op":"ptyAttach","scope":"t","id":"`+id+`","from":0}`)
+	r.do("close in another scope", `{"op":"ptyClose","scope":"t","id":"`+id+`"}`)
+	r.do("close", `{"op":"ptyClose","scope":"s","id":"`+id+`"}`)
+	r.do("list after close", `{"op":"ptyList","scope":"s"}`)
+	r.do("close again", `{"op":"ptyClose","scope":"s","id":"`+id+`"}`)
+
+	// Input, a resize and the foreground go to the holder through the
+	// attachment; their replies are recorded, not the terminal's echo.
+	request := r.start(strings.ReplaceAll(keep(`["sh","-c","read x; stty size; exit 5"]`, `{"scope":"s"}`), "%R", jsonEscape(r.root)), nil)
+	r.keep("live started", r.wait(request, func(f []frame.Frame) bool { return len(f) > 0 })[:1])
+	target := strconv.Itoa(int(request))
+	r.do("foreground", `{"op":"ptyForeground","target":`+target+`}`)
+	r.do("resize", `{"op":"ptyResize","target":`+target+`,"cols":91,"rows":17}`)
+	r.do("resize too small", `{"op":"ptyResize","target":`+target+`,"cols":0,"rows":17}`)
+	r.do("write", `{"op":"ptyWrite","target":`+target+`}`, []byte("x\n")...)
+	all := r.wait(request, finished)
+	var output []byte
+	for _, f := range all {
+		if f.Kind == frame.Event && strings.Contains(string(f.JSON), `"output"`) {
+			output = append(output, f.Payload...)
+		}
+	}
+	if !strings.Contains(string(output), "17 91") {
+		t.Errorf("the resize did not reach the program: %q", output)
+	}
+	r.keep("live ended", all[len(all)-1:])
+	r.do("write after the end", `{"op":"ptyWrite","target":`+target+`}`, []byte("x")...)
+	listed := r.request(`{"op":"ptyList","scope":"s"}`, nil)
+	r.keep("list the ended", listed)
+	var list struct {
+		Terminals []struct {
+			ID string `json:"id"`
+		} `json:"terminals"`
+	}
+	if err := json.Unmarshal(listed[0].JSON, &list); err != nil || len(list.Terminals) != 1 {
+		t.Fatalf("listing %s", listed[0].JSON)
+	}
+	r.do("close the ended", `{"op":"ptyClose","scope":"s","id":"`+list.Terminals[0].ID+`"}`)
+
+	// Cancelling, in either mode, only detaches.
+	for _, mode := range []string{`{}`, `{"mode":"kill"}`} {
+		request := r.start(strings.ReplaceAll(keep(`["sleep","30"]`, `{"scope":"s"}`), "%R", jsonEscape(r.root)), nil)
+		frames := r.wait(request, func(f []frame.Frame) bool { return len(f) > 0 })
+		r.keep("detach started "+mode, frames[:1])
+		if err := json.Unmarshal(frames[0].JSON, &started); err != nil {
+			t.Fatal(err)
+		}
+		r.send(frame.Cancel, request, []byte(mode), nil)
+		r.keep("detached "+mode, r.wait(request, finished)[1:])
+		r.do("list the detached "+mode, `{"op":"ptyList","scope":"s"}`)
+		attach := r.start(`{"op":"ptyAttach","scope":"s","id":"`+started.Kept+`","from":0}`, nil)
+		r.keep("attached "+mode, r.wait(attach, func(f []frame.Frame) bool { return len(f) > 0 })[:1])
+		r.send(frame.Cancel, attach, []byte(mode), nil)
+		r.keep("attachment detached "+mode, r.wait(attach, finished)[1:])
+		r.do("close the detached "+mode, `{"op":"ptyClose","scope":"s","id":"`+started.Kept+`"}`)
+	}
+
+	// A runtime folder others may enter is refused.
+	folder := filepath.Join(r.root, "pi-env-"+strconv.Itoa(os.Getuid()))
+	if err := os.Chmod(folder, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	r.do("list in an open runtime folder", `{"op":"ptyList","scope":"s"}`)
+	r.do("keep in an open runtime folder", keep(`["true"]`, `{"scope":"s"}`))
+	r.do("attach in an open runtime folder", `{"op":"ptyAttach","scope":"s","id":"aaaaaaaaaaaa"}`)
 }

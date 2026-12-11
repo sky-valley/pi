@@ -1,0 +1,82 @@
+{
+	"frames": [
+		{
+			"type": 1,
+			"id": 1,
+			"json": "{\"protocol\":1,\"op\":\"hello\"}",
+			"payload": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+		},
+		{
+			"type": 1,
+			"id": 2,
+			"json": "{\"cwd\":\"<root>\",\"argv\":[\"sh\",\"-c\",\"read x; exit 0\"],\"env\":{\"TERM\":\"xterm\"},\"inheritEnv\":true,\"cols\":80,\"rows\":24,\"keep\":{\"scope\":\"w\",\"tag\":{\"n\":1}},\"op\":\"pty\"}",
+			"payload": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+		},
+		{
+			"type": 1,
+			"id": 3,
+			"json": "{\"cols\":100,\"rows\":30,\"target\":2,\"op\":\"ptyResize\"}",
+			"payload": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+		},
+		{
+			"type": 1,
+			"id": 4,
+			"json": "{\"target\":2,\"op\":\"ptyForeground\"}",
+			"payload": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+		},
+		{
+			"type": 1,
+			"id": 5,
+			"json": "{\"target\":2,\"op\":\"ptyWrite\"}",
+			"payload": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22"
+		},
+		{
+			"type": 1,
+			"id": 6,
+			"json": "{\"scope\":\"w\",\"op\":\"ptyList\"}",
+			"payload": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+		},
+		{
+			"type": 1,
+			"id": 7,
+			"json": "{\"scope\":\"w\",\"id\":\"<kept>\",\"from\":1,\"op\":\"ptyAttach\"}",
+			"payload": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+		},
+		{
+			"type": 1,
+			"id": 8,
+			"json": "{\"cwd\":\"<root>\",\"argv\":[\"sleep\",\"5\"],\"cols\":80,\"rows\":24,\"keep\":{\"scope\":\"w\"},\"op\":\"pty\"}",
+			"payload": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+		},
+		{
+			"type": 1,
+			"id": 9,
+			"json": "{\"scope\":\"w\",\"id\":\"<kept>\",\"op\":\"ptyClose\"}",
+			"payload": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+		},
+		{
+			"type": 1,
+			"id": 10,
+			"json": "{\"cwd\":\"<root>\",\"argv\":[\"sleep\",\"5\"],\"cols\":80,\"rows\":24,\"keep\":{\"scope\":\"w\"},\"op\":\"pty\"}",
+			"payload": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+		},
+		{
+			"type": 5,
+			"id": 10,
+			"json": "{}",
+			"payload": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+		},
+		{
+			"type": 1,
+			"id": 11,
+			"json": "{\"scope\":\"w\",\"id\":\"<kept>\",\"op\":\"ptyClose\"}",
+			"payload": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+		},
+		{
+			"type": 1,
+			"id": 12,
+			"json": "{\"scope\":\"w\",\"id\":\"<kept>\",\"op\":\"ptyClose\"}",
+			"payload": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+		}
+	]
+}
