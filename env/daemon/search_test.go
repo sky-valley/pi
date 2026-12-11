@@ -292,3 +292,39 @@ func TestSearchMarksTheMatchedCharactersInUTF16Offsets(t *testing.T) {
 	expectMarked(t, s, "docs/nts", 1, "[d][o][c][s][/]a/[n]o[t]e[s].md")
 	expectMarked(t, s, "docs/", 1, "[d][o][c][s][/]a")
 }
+
+// batchedDir answers ReadDir with its batches in turn, each with its error.
+type batchedDir struct {
+	batches [][]os.DirEntry
+	errs    []error
+}
+
+func (d *batchedDir) ReadDir(int) ([]os.DirEntry, error) {
+	if len(d.batches) == 0 {
+		return nil, nil
+	}
+	batch, err := d.batches[0], d.errs[0]
+	d.batches, d.errs = d.batches[1:], d.errs[1:]
+	return batch, err
+}
+
+func TestSearchListingSkipsOnlyAnEntryWhoseKindIsUnreadable(t *testing.T) {
+	listed, err := os.ReadDir(searchTree(t, "a", "b", "c", "d"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	// os.File.ReadDir stops at an entry it cannot lstat; Rust lists the rest.
+	lstat := &os.PathError{Op: "lstat", Path: "x", Err: os.ErrPermission}
+	read := &os.PathError{Op: "readdirent", Path: "x", Err: os.ErrPermission}
+	dir := &batchedDir{
+		batches: [][]os.DirEntry{listed[:1], listed[1:3], listed[3:], listed[:1]},
+		errs:    []error{lstat, read, nil, nil},
+	}
+	var got []string
+	for _, entry := range readDirAll(dir) {
+		got = append(got, entry.Name())
+	}
+	if want := []string{"a", "b", "c"}; !slices.Equal(got, want) {
+		t.Errorf("listed %q, want %q (on past an lstat error, not past another)", got, want)
+	}
+}

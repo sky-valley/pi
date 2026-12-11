@@ -33,7 +33,9 @@ package daemon
 import (
 	"bytes"
 	"container/heap"
+	"errors"
 	"math"
+	"os"
 	"runtime"
 	"slices"
 	"strings"
@@ -488,7 +490,7 @@ func (s *fileSearch) read(pending *pendingDir) ([]found, *searchIgnores) {
 	if err != nil {
 		return nil, nil
 	}
-	listing, _ := f.ReadDir(-1)
+	listing := readDirAll(f)
 	f.Close()
 	// Names and kinds only, as the Rust daemon keeps them.
 	type child struct {
@@ -534,6 +536,28 @@ func (s *fileSearch) read(pending *pendingDir) ([]found, *searchIgnores) {
 	}
 	slices.SortFunc(entries, func(a, b found) int { return strings.Compare(a.name, b.name) })
 	return entries, ignores
+}
+
+// dirReader is the os.File method readDirAll reads with.
+type dirReader interface {
+	ReadDir(n int) ([]os.DirEntry, error)
+}
+
+// readDirAll is every entry of dir whose kind is known. The Rust daemon skips
+// an entry whose kind it cannot read (it lstats one the directory listing
+// does not type) and lists the rest; os.File.ReadDir instead stops there,
+// returning the entries before it and the lstat's error, and a further call
+// carries on after it. Any other error ends the listing, as it ends Rust's.
+func readDirAll(dir dirReader) []os.DirEntry {
+	var listing []os.DirEntry
+	for {
+		entries, err := dir.ReadDir(-1)
+		listing = append(listing, entries...)
+		var pathErr *os.PathError
+		if !errors.As(err, &pathErr) || pathErr.Op != "lstat" {
+			return listing
+		}
+	}
 }
 
 // deferredName reports whether a directory named name is deferred by
