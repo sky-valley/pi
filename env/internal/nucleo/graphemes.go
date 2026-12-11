@@ -1,7 +1,8 @@
 package nucleo
 
 import (
-	"sort"
+	"cmp"
+	"slices"
 	"unicode/utf8"
 )
 
@@ -48,7 +49,8 @@ func graphemeCategory(r rune) graphemeCat {
 		}
 		return gcControl
 	}
-	i := sort.Search(len(graphemeCategories), func(i int) bool { return graphemeCategories[i].hi >= r })
+	// The first range that does not end before r.
+	i, _ := slices.BinarySearchFunc(graphemeCategories[:], r, func(g graphemeRange, r rune) int { return cmp.Compare(g.hi, r) })
 	if i < len(graphemeCategories) && graphemeCategories[i].lo <= r {
 		return graphemeCategories[i].cat
 	}

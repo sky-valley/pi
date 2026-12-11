@@ -1,7 +1,9 @@
 package nucleo
 
 import (
-	"sort"
+	"cmp"
+	"slices"
+	"strings"
 	"unicode"
 )
 
@@ -37,14 +39,7 @@ func (c *Config) asciiClass(b byte) charClass {
 	return classNonWord
 }
 
-func (c *Config) isDelimiter(b byte) bool {
-	for _, d := range []byte(c.delimiterChars) {
-		if d == b {
-			return true
-		}
-	}
-	return false
-}
+func (c *Config) isDelimiter(b byte) bool { return strings.IndexByte(c.delimiterChars, b) >= 0 }
 
 // isASCIIWhitespace is u8::is_ascii_whitespace: no vertical tab.
 func isASCIIWhitespace(b byte) bool {
@@ -145,8 +140,7 @@ func isUpperCase(r rune) bool {
 }
 
 func foldIndex(r rune) (int, bool) {
-	i := sort.Search(len(caseFoldingSimple), func(i int) bool { return caseFoldingSimple[i][0] >= r })
-	return i, i < len(caseFoldingSimple) && caseFoldingSimple[i][0] == r
+	return slices.BinarySearchFunc(caseFoldingSimple[:], r, func(e [2]rune, r rune) int { return cmp.Compare(e[0], r) })
 }
 
 // normalizeTable is a dense table over one of normalize.rs's sparse lists,

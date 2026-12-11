@@ -1,5 +1,7 @@
 package nucleo
 
+import "slices"
+
 // Substring matching (exact.rs).
 
 // firstCharScore is the score of a match starting at i: its first
@@ -47,7 +49,7 @@ func (m *Matcher) substringMatch1ASCII(haystack []rune, c rune, indices *[]uint3
 		}
 	}
 	if maxScore == 0 {
-		return 0, none
+		return 0, false
 	}
 	if indices != nil {
 		*indices = append(*indices, uint32(maxPos))
@@ -101,7 +103,7 @@ func positions(haystack []rune, a, b rune) []int {
 func findIter(haystack, needle []rune) []int {
 	var out []int
 	for i := 0; i+len(needle) <= len(haystack); {
-		if equalRunes(haystack[i:i+len(needle)], needle) {
+		if slices.Equal(haystack[i:i+len(needle)], needle) {
 			out = append(out, i)
 			i += max(1, len(needle))
 			continue
@@ -130,19 +132,19 @@ func (m *Matcher) substringMatchASCII(haystack, needle []rune, indices *[]uint32
 			maxScore, maxPos = m.substringMatchASCIIWithPrefilter(haystack, needle, 1,
 				positions(haystack[:len(haystack)-len(needle)+1], needle[0], needle[0]-32))
 			if maxScore == 0 {
-				return 0, none
+				return 0, false
 			}
 		case 1:
 			maxScore, maxPos = m.substringMatchASCIIWithPrefilter(haystack, needle, 1,
 				positions(haystack[:len(haystack)-len(needle)+1], needle[0], needle[0]))
 			if maxScore == 0 {
-				return 0, none
+				return 0, false
 			}
 		default:
 			maxScore, maxPos = m.substringMatchASCIIWithPrefilter(haystack, needle, 1,
 				findIter(haystack[:len(haystack)-len(needle)+letter], needle))
 			if maxScore == 0 {
-				return 0, none
+				return 0, false
 			}
 		}
 	}
@@ -158,7 +160,7 @@ func (m *Matcher) substringMatchASCII(haystack, needle []rune, indices *[]uint32
 			}
 		}
 		if maxScore == 0 {
-			return 0, none
+			return 0, false
 		}
 	}
 	return m.calculateScore(true, true, haystack, needle, maxPos, maxPos+len(needle), indices), true
@@ -221,7 +223,7 @@ func (m *Matcher) substringMatchNonASCII(nASCII bool, haystack, needle []rune, s
 		}
 	}
 	if maxScore == 0 {
-		return 0, none
+		return 0, false
 	}
 	return m.calculateScore(false, nASCII, haystack, needle, start+maxPos, start+maxPos+len(needle), indices), true
 }

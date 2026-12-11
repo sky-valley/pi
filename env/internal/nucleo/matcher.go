@@ -7,7 +7,10 @@
 // Only the parts the search uses are exported; the algorithms are complete.
 package nucleo
 
-import "runtime"
+import (
+	"runtime"
+	"slices"
+)
 
 const (
 	scoreMatch          uint16 = 16
@@ -89,13 +92,10 @@ type Matcher struct {
 // NewMatcher is Matcher::new.
 func NewMatcher(config Config) *Matcher { return &Matcher{config: config} }
 
-// none is a failed match.
-const none = false
-
 // fuzzyMatch is Matcher::fuzzy_match / fuzzy_indices.
 func (m *Matcher) fuzzyMatch(haystack, needle Str, indices *[]uint32) (uint16, bool) {
 	if needle.Len() > haystack.Len() {
-		return 0, none
+		return 0, false
 	}
 	if needle.Len() == 0 {
 		return 0, true
@@ -111,7 +111,7 @@ func (m *Matcher) fuzzyMatch(haystack, needle Str, indices *[]uint32) (uint16, b
 		}
 		start, greedyEnd, end, ok := m.prefilterASCII(h, n, false)
 		if !ok {
-			return 0, none
+			return 0, false
 		}
 		if len(n) == end-start {
 			return m.calculateScore(true, true, h, n, start, greedyEnd, indices), true
@@ -119,18 +119,18 @@ func (m *Matcher) fuzzyMatch(haystack, needle Str, indices *[]uint32) (uint16, b
 		return m.fuzzyMatchOptimal(true, true, h, n, start, greedyEnd, end, indices)
 	case haystack.ascii:
 		// A purely ASCII haystack never matches a needle of characters.
-		return 0, none
+		return 0, false
 	}
 	if len(n) == 1 {
 		start, _, ok := m.prefilterNonASCII(h, needle, true)
 		if !ok {
-			return 0, none
+			return 0, false
 		}
 		return m.substringMatch1NonASCII(h, n[0], start, indices), true
 	}
 	start, end, ok := m.prefilterNonASCII(h, needle, false)
 	if !ok {
-		return 0, none
+		return 0, false
 	}
 	if len(n) == end-start {
 		return m.exactMatchImpl(haystack, needle, start, end, indices)
@@ -141,7 +141,7 @@ func (m *Matcher) fuzzyMatch(haystack, needle Str, indices *[]uint32) (uint16, b
 // fuzzyMatchGreedy is Matcher::fuzzy_match_greedy / fuzzy_indices_greedy.
 func (m *Matcher) fuzzyMatchGreedy(haystack, needle Str, indices *[]uint32) (uint16, bool) {
 	if needle.Len() > haystack.Len() {
-		return 0, none
+		return 0, false
 	}
 	if needle.Len() == 0 {
 		return 0, true
@@ -154,18 +154,18 @@ func (m *Matcher) fuzzyMatchGreedy(haystack, needle Str, indices *[]uint32) (uin
 	case haystack.ascii && needle.ascii:
 		start, greedyEnd, _, ok := m.prefilterASCII(h, n, true)
 		if !ok {
-			return 0, none
+			return 0, false
 		}
 		if len(n) == greedyEnd-start {
 			return m.calculateScore(true, true, h, n, start, greedyEnd, indices), true
 		}
 		return m.fuzzyMatchGreedyImpl(true, true, h, n, start, greedyEnd, indices)
 	case haystack.ascii:
-		return 0, none
+		return 0, false
 	}
 	start, _, ok := m.prefilterNonASCII(h, needle, true)
 	if !ok {
-		return 0, none
+		return 0, false
 	}
 	return m.fuzzyMatchGreedyImpl(false, needle.ascii, h, n, start, start+1, indices)
 }
@@ -173,7 +173,7 @@ func (m *Matcher) fuzzyMatchGreedy(haystack, needle Str, indices *[]uint32) (uin
 // substringMatch is Matcher::substring_match / substring_indices.
 func (m *Matcher) substringMatch(haystack, needle Str, indices *[]uint32) (uint16, bool) {
 	if needle.Len() > haystack.Len() {
-		return 0, none
+		return 0, false
 	}
 	if needle.Len() == 0 {
 		return 0, true
@@ -189,18 +189,18 @@ func (m *Matcher) substringMatch(haystack, needle Str, indices *[]uint32) (uint1
 		}
 		return m.substringMatchASCII(h, n, indices)
 	case haystack.ascii:
-		return 0, none
+		return 0, false
 	}
 	if len(n) == 1 {
 		start, _, ok := m.prefilterNonASCII(h, needle, true)
 		if !ok {
-			return 0, none
+			return 0, false
 		}
 		return m.substringMatch1NonASCII(h, n[0], start, indices), true
 	}
 	start, _, ok := m.prefilterNonASCII(h, needle, false)
 	if !ok {
-		return 0, none
+		return 0, false
 	}
 	return m.substringMatchNonASCII(needle.ascii, h, n, start, indices)
 }
@@ -218,7 +218,7 @@ func (m *Matcher) exactMatch(haystack, needle Str, indices *[]uint32) (uint16, b
 		trailing = haystack.trailingWhiteSpace()
 	}
 	if trailing == haystack.Len() {
-		return 0, none
+		return 0, false
 	}
 	return m.exactMatchImpl(haystack, needle, leading, haystack.Len()-trailing, indices)
 }
@@ -233,7 +233,7 @@ func (m *Matcher) prefixMatch(haystack, needle Str, indices *[]uint32) (uint16, 
 		leading = haystack.leadingWhiteSpace()
 	}
 	if haystack.Len()-leading < needle.Len() {
-		return 0, none
+		return 0, false
 	}
 	return m.exactMatchImpl(haystack, needle, leading, needle.Len()+leading, indices)
 }
@@ -248,7 +248,7 @@ func (m *Matcher) postfixMatch(haystack, needle Str, indices *[]uint32) (uint16,
 		trailing = haystack.trailingWhiteSpace()
 	}
 	if haystack.Len()-trailing < needle.Len() {
-		return 0, none
+		return 0, false
 	}
 	return m.exactMatchImpl(haystack, needle, haystack.Len()-needle.Len()-trailing, haystack.Len()-trailing, indices)
 }
@@ -257,37 +257,25 @@ func (m *Matcher) postfixMatch(haystack, needle Str, indices *[]uint32) (uint16,
 // haystack[start:end], characters compared normalized.
 func (m *Matcher) exactMatchImpl(haystack, needle Str, start, end int, indices *[]uint32) (uint16, bool) {
 	if needle.Len() != end-start {
-		return 0, none
+		return 0, false
 	}
 	if haystack.ascii && !needle.ascii {
-		return 0, none
+		return 0, false
 	}
 	h, n := haystack.chars, needle.chars
 	if haystack.ascii && !m.config.ignoreCase {
 		// Upstream compares the whole haystack here, not the range.
-		if !equalRunes(h, n) {
-			return 0, none
+		if !slices.Equal(h, n) {
+			return 0, false
 		}
 	} else {
 		for i := range n {
 			if m.config.normalizeChar(haystack.ascii, h[start+i]) != m.config.normalizeChar(needle.ascii, n[i]) {
-				return 0, none
+				return 0, false
 			}
 		}
 	}
 	return m.calculateScore(haystack.ascii, needle.ascii, h, n, start, end, indices), true
-}
-
-func equalRunes(a, b []rune) bool {
-	if len(a) != len(b) {
-		return false
-	}
-	for i := range a {
-		if a[i] != b[i] {
-			return false
-		}
-	}
-	return true
 }
 
 // calculateScore is Matcher::calculate_score: the score of the match that

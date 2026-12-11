@@ -94,7 +94,7 @@ func (m *Matcher) fuzzyMatchOptimal(hASCII, nASCII bool, haystack, needle []rune
 		prevClass = m.config.class(hASCII, haystack[start-1])
 	}
 	if !mx.setup(hASCII, indices != nil, needle, prevClass, &m.config, uint32(start)) {
-		return 0, none
+		return 0, false
 	}
 	matrixLen := mx.populateMatrix(indices != nil, needle)
 	lastRowOff := mx.rowOffs[len(needle)-1]
@@ -332,7 +332,7 @@ func (m *Matcher) fuzzyMatchGreedyImpl(hASCII, nASCII bool, haystack, needle []r
 				}
 			}
 			if !found {
-				return 0, none
+				return 0, false
 			}
 		}
 	}

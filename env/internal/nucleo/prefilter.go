@@ -1,12 +1,14 @@
 package nucleo
 
+import "slices"
+
 // findASCIIIgnoreCase is find_ascii_ignore_case: the first c, or its upper
 // case for a lower-case letter.
 func findASCIIIgnoreCase(c rune, haystack []rune) int {
 	if c >= 'a' && c <= 'z' {
-		return indexRune2(haystack, c, c-32)
+		return slices.IndexFunc(haystack, func(r rune) bool { return r == c || r == c-32 })
 	}
-	return indexRune(c, haystack)
+	return slices.Index(haystack, c)
 }
 
 func findASCIIIgnoreCaseRev(c rune, haystack []rune) int {
@@ -19,24 +21,6 @@ func findASCIIIgnoreCaseRev(c rune, haystack []rune) int {
 		return -1
 	}
 	return lastIndexRune(c, haystack)
-}
-
-func indexRune(c rune, s []rune) int {
-	for i, r := range s {
-		if r == c {
-			return i
-		}
-	}
-	return -1
-}
-
-func indexRune2(s []rune, a, b rune) int {
-	for i, r := range s {
-		if r == a || r == b {
-			return i
-		}
-	}
-	return -1
 }
 
 func lastIndexRune(c rune, s []rune) int {
@@ -52,7 +36,8 @@ func lastIndexRune(c rune, s []rune) int {
 // match can be, where a greedy match ends, and (unless onlyGreedy) the last
 // place the needle's last character occurs.
 func (m *Matcher) prefilterASCII(haystack, needle []rune, onlyGreedy bool) (start, greedyEnd, end int, ok bool) {
-	find, findRev := indexRune, lastIndexRune
+	find := func(c rune, s []rune) int { return slices.Index(s, c) }
+	findRev := lastIndexRune
 	if m.config.ignoreCase {
 		find, findRev = findASCIIIgnoreCase, findASCIIIgnoreCaseRev
 	}
@@ -84,13 +69,9 @@ func (m *Matcher) prefilterASCII(haystack, needle []rune, onlyGreedy bool) (star
 // prefilterNonASCII is Matcher::prefilter_non_ascii.
 func (m *Matcher) prefilterNonASCII(haystack []rune, needle Str, onlyGreedy bool) (start, end int, ok bool) {
 	needleChar := needle.chars[0]
-	start = -1
-	for i, c := range haystack[:len(haystack)-needle.Len()+1] {
-		if m.config.normalizeChar(false, c) == needleChar {
-			start = i
-			break
-		}
-	}
+	start = slices.IndexFunc(haystack[:len(haystack)-needle.Len()+1], func(c rune) bool {
+		return m.config.normalizeChar(false, c) == needleChar
+	})
 	if start < 0 {
 		return 0, 0, false
 	}
