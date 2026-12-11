@@ -21,10 +21,10 @@ import (
 // the request by the forced-prompt projection the constructor installs, so the
 // transcript keeps recording the structured sections (upstream 16292398a).
 // testdata/sessionprompt/capture.mts runs the real upstream Agent under
-// AgentSession's own members at 16292398a; these tests replay the same steps
+// AgentSession's own members at 9a71cb569; these tests replay the same steps
 // through a Session and compare what each request carries.
 
-const sessionPromptCaptureFile = "testdata/sessionprompt/sessionprompt-16292398a.json"
+const sessionPromptCaptureFile = "testdata/sessionprompt/sessionprompt-9a71cb569.json"
 
 type sessionPromptThen struct {
 	Model         string   `json:"model"`
@@ -319,7 +319,7 @@ func TestSessionSystemPromptBeforeTheFirstRun(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if want := expectedSessionPrompt(t, cwd); before != want {
+	if want := expectedSessionPrompt(t, cwd, reg.GetModel()); before != want {
 		t.Fatalf("SystemPrompt() before the first run:\n--- got ---\n%s\n--- want ---\n%s", before, want)
 	}
 	if declared := sess.Agent.State().SystemPrompt; declared != "" {

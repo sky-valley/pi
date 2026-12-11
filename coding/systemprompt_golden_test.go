@@ -15,10 +15,10 @@ import (
 // the Go port's inputs (ToolSnippets, the default tools' PromptGuidelines, and
 // fixture paths) to pi's buildSystemPrompt, buildSystemPromptSections,
 // buildSystemPromptState and diffSystemPromptSections under node and records
-// what they return. The current golden is a src capture at upstream 705d047cb;
-// capture.mts says how it was taken.
+// what they return. The current golden is the npm 1.9.1 build's (upstream
+// 9a71cb569's model section); capture.mts says how it was taken.
 
-const systemPromptCaptureFile = "testdata/systemprompt/systemprompt-705d047cb.json"
+const systemPromptCaptureFile = "testdata/systemprompt/systemprompt-1.9.1.json"
 
 // sectionPairs is a JS object written as [name, value] pairs, so its key order
 // survives JSON.
@@ -61,6 +61,7 @@ type promptCaptureInput struct {
 	PromptGuidelines   []string            `json:"promptGuidelines"`
 	AppendSystemPrompt string              `json:"appendSystemPrompt"`
 	Sections           sectionPairs        `json:"sections"`
+	Model              *SystemPromptModel  `json:"model"`
 	Cwd                string              `json:"cwd"`
 	ContextFiles       []struct {
 		Path    string `json:"path"`
@@ -86,6 +87,7 @@ func (in promptCaptureInput) options() BuildSystemPromptOptions {
 		ToolGuidelines:     in.ToolGuidelines,
 		PromptGuidelines:   in.PromptGuidelines,
 		AppendSystemPrompt: in.AppendSystemPrompt,
+		Model:              in.Model,
 		Cwd:                in.Cwd,
 		ReadmePath:         "/pkg/README.md",
 		DocsPath:           "/pkg/docs",
@@ -351,6 +353,23 @@ func TestBuildSystemPromptUpstreamCases(t *testing.T) {
 			t.Fatalf("custom prefix:\n%s", customPrompt)
 		}
 	})
+	// upstream 9a71cb569.
+	t.Run("names the model before the working directory, also with a custom prompt", func(t *testing.T) {
+		model := SystemPromptModel{ID: "qwen/qwen4-35b-a3b", Name: "Qwen4 35B A3B", Provider: "openrouter"}
+		prompt := mustBuildSystemPrompt(t, BuildSystemPromptOptions{Cwd: "/tmp", Model: &model, SelectedTools: []string{}})
+		if want := "<model>\nYou are powered by the model Qwen4 35B A3B (id: qwen/qwen4-35b-a3b, provider: openrouter).\n</model>\n\n<cwd>"; !strings.Contains(prompt, want) {
+			t.Fatalf("missing %q:\n%s", want, prompt)
+		}
+		named := model
+		named.Name = model.ID
+		custom := mustBuildSystemPrompt(t, BuildSystemPromptOptions{CustomPrompt: "You are Exact.", Cwd: "/tmp", Model: &named})
+		if want := "You are Exact.\n\n<model>\nYou are powered by the model qwen/qwen4-35b-a3b (provider: openrouter).\n</model>\n\n<cwd>\n/tmp\n</cwd>"; custom != want {
+			t.Fatalf("custom prompt = %q, want %q", custom, want)
+		}
+		if prompt := mustBuildSystemPrompt(t, BuildSystemPromptOptions{Cwd: "/tmp"}); strings.Contains(prompt, "<model>") {
+			t.Fatalf("model section without a model:\n%s", prompt)
+		}
+	})
 	t.Run("preserves an exact forced prompt without sections", func(t *testing.T) {
 		force := "exact"
 		if prompt := mustBuildSystemPrompt(t, BuildSystemPromptOptions{ForceSystemPrompt: &force, Cwd: "/tmp"}); prompt != "exact" {
@@ -535,6 +554,7 @@ func TestNormalizeBuildSystemPromptOptionsCopies(t *testing.T) {
 		Sections:         sectionsOf("a", "1"),
 		ContextFiles:     []ContextFile{{Path: "/a", Content: "c"}},
 		Skills:           []Skill{{Name: "s"}},
+		Model:            &SystemPromptModel{ID: "m", Name: "M", Provider: "p"},
 		Cwd:              "/proj",
 	}
 	out := NormalizeBuildSystemPromptOptions(in)
@@ -548,7 +568,8 @@ func TestNormalizeBuildSystemPromptOptionsCopies(t *testing.T) {
 	*in.Sections[0].Value = "changed"
 	in.ContextFiles[0].Content = "changed"
 	in.Skills[0].Name = "changed"
-	if out.HiddenTools[0] != "bash" || out.ToolSnippets["read"] != "r" || out.ToolGuidelines["read"][0] != "g" || out.PromptGuidelines[0] != "p" ||
+	in.Model.Name = "changed"
+	if out.Model.Name != "M" || out.HiddenTools[0] != "bash" || out.ToolSnippets["read"] != "r" || out.ToolGuidelines["read"][0] != "g" || out.PromptGuidelines[0] != "p" ||
 		*out.Sections[0].Value != "1" || out.ContextFiles[0].Content != "c" || out.Skills[0].Name != "s" {
 		t.Fatalf("normalized options alias the input: %+v", out)
 	}

@@ -1,5 +1,5 @@
 {
-	"sha": "16292398a",
+	"sha": "9a71cb569",
 	"sessions": [
 		{
 			"name": "continue-without-system-message",
@@ -81,6 +81,7 @@
 							"tools",
 							"rules",
 							"docs",
+							"model",
 							"cwd"
 						]
 					}
@@ -135,6 +136,7 @@
 						"tools",
 						"rules",
 						"docs",
+						"model",
 						"cwd"
 					]
 				},
@@ -200,6 +202,7 @@
 							"tools",
 							"rules",
 							"docs",
+							"model",
 							"cwd"
 						],
 						"toolsAdded": [
@@ -221,6 +224,7 @@
 							"tools",
 							"rules",
 							"docs",
+							"model",
 							"cwd"
 						],
 						"toolsAdded": [
@@ -248,6 +252,7 @@
 							"tools",
 							"rules",
 							"docs",
+							"model",
 							"cwd"
 						],
 						"toolsAdded": [
@@ -314,6 +319,7 @@
 						"tools",
 						"rules",
 						"docs",
+						"model",
 						"cwd"
 					],
 					"toolsAdded": [
@@ -407,6 +413,7 @@
 							"tools",
 							"rules",
 							"docs",
+							"model",
 							"cwd"
 						],
 						"toolsAdded": [
@@ -428,6 +435,7 @@
 							"tools",
 							"rules",
 							"docs",
+							"model",
 							"cwd"
 						],
 						"toolsAdded": [
@@ -455,6 +463,7 @@
 							"tools",
 							"rules",
 							"docs",
+							"model",
 							"cwd"
 						],
 						"toolsAdded": [
@@ -483,7 +492,8 @@
 						"role": "system",
 						"sections": [
 							"tools",
-							"rules"
+							"rules",
+							"model"
 						],
 						"toolsRemoved": [
 							"bash",
@@ -530,6 +540,7 @@
 						"tools",
 						"rules",
 						"docs",
+						"model",
 						"cwd"
 					],
 					"toolsAdded": [
@@ -558,7 +569,8 @@
 					"role": "system",
 					"sections": [
 						"tools",
-						"rules"
+						"rules",
+						"model"
 					],
 					"toolsRemoved": [
 						"bash",
@@ -604,6 +616,7 @@
 							"tools",
 							"rules",
 							"docs",
+							"model",
 							"cwd"
 						],
 						"toolsAdded": [
@@ -625,6 +638,7 @@
 							"tools",
 							"rules",
 							"docs",
+							"model",
 							"cwd"
 						],
 						"toolsAdded": [
@@ -675,6 +689,7 @@
 						"tools",
 						"rules",
 						"docs",
+						"model",
 						"cwd"
 					],
 					"toolsAdded": [
@@ -780,6 +795,7 @@
 							"tools",
 							"rules",
 							"docs",
+							"model",
 							"cwd"
 						],
 						"toolsAdded": [
@@ -807,6 +823,7 @@
 							"tools",
 							"rules",
 							"docs",
+							"model",
 							"cwd"
 						],
 						"toolsAdded": [
@@ -863,6 +880,7 @@
 						"tools",
 						"rules",
 						"docs",
+						"model",
 						"cwd"
 					],
 					"toolsAdded": [
@@ -939,6 +957,7 @@
 							"tools",
 							"rules",
 							"docs",
+							"model",
 							"cwd"
 						],
 						"toolsAdded": [
@@ -1010,6 +1029,7 @@
 							"tools",
 							"rules",
 							"docs",
+							"model",
 							"cwd"
 						],
 						"toolsAdded": [
@@ -1092,6 +1112,7 @@
 						"tools",
 						"rules",
 						"docs",
+						"model",
 						"cwd"
 					],
 					"toolsAdded": [
@@ -1270,6 +1291,7 @@
 						"tools",
 						"rules",
 						"docs",
+						"model",
 						"cwd"
 					],
 					"toolsAdded": [
@@ -1391,6 +1413,7 @@
 							"tools",
 							"rules",
 							"docs",
+							"model",
 							"cwd"
 						],
 						"toolsAdded": [
@@ -1423,6 +1446,7 @@
 							"tools",
 							"rules",
 							"docs",
+							"model",
 							"cwd"
 						],
 						"toolsAdded": [
@@ -1484,6 +1508,7 @@
 						"tools",
 						"rules",
 						"docs",
+						"model",
 						"cwd"
 					],
 					"toolsAdded": [

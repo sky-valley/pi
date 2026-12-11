@@ -12,7 +12,7 @@
 // goldens before it were src captures at e4c75a732/4259686d9, from before
 // any build shipped the sectioned prompt.
 //
-// systemprompt-705d047cb.json is a src capture: upstream 705d047cb tightened
+// systemprompt-705d047cb.json (since replaced) was a src capture: upstream 705d047cb tightened
 // the preamble, tools, docs and skills wording and the edit tool's guidelines
 // after 1.4.0 shipped. The package dir was a shim whose
 // dist/core/system-prompt.js re-exports
@@ -21,6 +21,11 @@
 // --experimental-strip-types over the 1.4.0 build's node_modules. The same
 // shim at 705d047cb^1 reproduces systemprompt-1.3.0.json byte for byte.
 // Re-verify against the first build that ships 705d047cb (the BUILD wins).
+//
+// systemprompt-1.9.1.json is the npm 1.9.1 build's, the first that ships
+// 705d047cb's wording and upstream 9a71cb569's model section: every case the
+// 705d047cb src capture held came out byte for byte the same, and the model-*
+// cases were added for 9a71cb569.
 //
 // Each build case calls buildSystemPrompt, buildSystemPromptSections and
 // buildSystemPromptState on its own, recording the value or the message it
@@ -249,6 +254,53 @@ const builds: Array<{ name: string; input: Input }> = [
 			cwd: "/proj",
 			skills: [demoSkill, hiddenSkill],
 		},
+	},
+	// system-prompt.test.ts 'names the model before the working directory, also with a
+	// custom prompt' (upstream 9a71cb569): the model section sits before cwd and the
+	// custom sections; a name equal to the id is not repeated.
+	{
+		name: "model-default-prompt",
+		input: {
+			selectedTools: [],
+			cwd: "/tmp",
+			contextFiles: [],
+			skills: [],
+			model: { id: "qwen/qwen4-35b-a3b", name: "Qwen4 35B A3B", provider: "openrouter" },
+		},
+	},
+	{
+		name: "model-custom-prompt-name-is-id",
+		input: {
+			customPrompt: "You are Exact.",
+			cwd: "/tmp",
+			model: { id: "qwen/qwen4-35b-a3b", name: "qwen/qwen4-35b-a3b", provider: "openrouter" },
+		},
+	},
+	{
+		name: "model-with-every-section",
+		input: {
+			selectedTools: ["read", "bash"],
+			toolSnippets,
+			toolGuidelines: defaultToolGuidelines,
+			appendSystemPrompt: "Appended.",
+			contextFiles: [agentsFile],
+			skills: [demoSkill],
+			sections: [
+				["plan_mode", "Plan only."],
+				["model", "Overridden model."],
+			],
+			cwd: "C:\\proj",
+			model: { id: "faux-1", name: "One", provider: "faux" },
+		},
+	},
+	{
+		name: "model-forced-prompt",
+		input: { forceSystemPrompt: "Exact.", cwd: "/tmp", model: { id: "m", name: "M", provider: "p" } },
+	},
+	{
+		// An empty name renders as given (no truthiness check on the parts).
+		name: "model-empty-strings",
+		input: { selectedTools: [], cwd: "/tmp", model: { id: "", name: "", provider: "" } },
 	},
 	{
 		name: "windows-cwd-and-context-files",

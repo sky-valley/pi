@@ -12,8 +12,8 @@ import (
 )
 
 // System prompt construction, ported from pi
-// packages/coding-agent/src/core/system-prompt.ts (upstream 9e05370b2 and
-// e4c75a732). The prompt is a set of ordered, independently replaceable
+// packages/coding-agent/src/core/system-prompt.ts (upstream 9e05370b2,
+// e4c75a732 and 9a71cb569). The prompt is a set of ordered, independently replaceable
 // sections that become the transcript's SystemMessage.Sections, or, when
 // forced, one opaque text that becomes its Content; BuildSystemPrompt renders
 // either the way the transcript replays it.
@@ -62,6 +62,10 @@ type BuildSystemPromptOptions struct {
 	// like a built-in one replaces its content in place; an empty or nil value
 	// adds nothing.
 	Sections ai.SystemSections
+	// Model is the model the prompt is sent to, rendered as the model section
+	// before cwd. A Session sets it from the model of the next request, so it
+	// follows model switches; nil adds no model section.
+	Model *SystemPromptModel
 	// Cwd is the working directory; backslashes render as forward slashes.
 	Cwd string
 	// ContextFiles are pre-loaded project context files.
@@ -74,6 +78,14 @@ type BuildSystemPromptOptions struct {
 	ReadmePath   string
 	DocsPath     string
 	ExamplesPath string
+}
+
+// SystemPromptModel is the identity of the model a system prompt is sent to
+// (pi SystemPromptModel, upstream 9a71cb569).
+type SystemPromptModel struct {
+	ID       string `json:"id"`
+	Name     string `json:"name"`
+	Provider string `json:"provider"`
 }
 
 // defaultPromptPreamble is the default prompt's untagged opening section.
@@ -115,6 +127,10 @@ func NormalizeBuildSystemPromptOptions(opts BuildSystemPromptOptions) BuildSyste
 			value = &content
 		}
 		out.Sections.Set(section.Name, value)
+	}
+	if opts.Model != nil {
+		model := *opts.Model
+		out.Model = &model
 	}
 	out.ContextFiles = append([]ContextFile{}, opts.ContextFiles...)
 	out.Skills = append([]Skill{}, opts.Skills...)
@@ -181,6 +197,15 @@ func buildRules(selectedTools []string, toolGuidelines map[string][]string, prom
 	return strings.Join(lines, "\n")
 }
 
+// renderModel is pi's renderModel: a name equal to the id is not repeated.
+func renderModel(model SystemPromptModel) string {
+	details := "id: " + model.ID + ", provider: " + model.Provider
+	if model.Name == model.ID {
+		details = "provider: " + model.Provider
+	}
+	return "You are powered by the model " + model.Name + " (" + details + ")."
+}
+
 // invalidSectionNameError is pi's "Invalid system prompt section name" throw,
 // with what a valid name looks like.
 func invalidSectionNameError(name string) error {
@@ -190,7 +215,7 @@ func invalidSectionNameError(name string) error {
 // BuildSystemPromptSections builds the ordered, independently replaceable
 // sections of the structured system prompt (pi buildSystemPromptSections): the
 // untagged preamble, then for the default prompt tools, rules and docs, then
-// addendum, project_context, skills and cwd, then the custom Sections. Every
+// addendum, project_context, skills, model and cwd, then the custom Sections. Every
 // section but the preamble is wrapped in a tag of its name, so the model can
 // match later updates to it. These become SystemMessage.Sections in the
 // transcript. ForceSystemPrompt plays no part: a forced prompt has no sections
@@ -258,6 +283,11 @@ func BuildSystemPromptSections(input BuildSystemPromptOptions) (ai.SystemSection
 		if skills := jstext.Trim(FormatSkillsForPromptWithTool(opts.Skills, skillFileReadTool)); skills != "" {
 			set("skills", skills)
 		}
+	}
+	// Some models (Qwen4) reason far less on agent turns when the prompt does
+	// not name them (upstream 9a71cb569).
+	if opts.Model != nil {
+		set("model", renderModel(*opts.Model))
 	}
 	set("cwd", strings.ReplaceAll(opts.Cwd, `\`, "/"))
 	for _, section := range customSections {

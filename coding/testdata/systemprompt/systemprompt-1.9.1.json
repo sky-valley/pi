@@ -1,5 +1,5 @@
 {
-	"version": "705d047cb",
+	"version": "1.9.1",
 	"objectPrototypeNames": [
 		"constructor",
 		"__defineGetter__",
@@ -1786,6 +1786,384 @@
 					[
 						"cwd",
 						"<cwd>\n/proj\n</cwd>"
+					]
+				]
+			}
+		},
+		{
+			"name": "model-default-prompt",
+			"input": {
+				"selectedTools": [],
+				"cwd": "/tmp",
+				"contextFiles": [],
+				"skills": [],
+				"model": {
+					"id": "qwen/qwen4-35b-a3b",
+					"name": "Qwen4 35B A3B",
+					"provider": "openrouter"
+				}
+			},
+			"prompt": "You are a coding assistant running inside pi, a coding agent harness. Help users inspect files, run commands, and modify code.\n\n<tools>\n(none)\n\nAdditional tools may be available.\n</tools>\n\n<rules>\n- Be concise in your responses\n- Show file paths clearly when working with files\n</rules>\n\n<docs>\nPi documentation (read only when the user asks about the harness itself, its SDK, extensions, themes, skills, or TUI):\n- Main documentation: /pkg/README.md\n- Additional docs: /pkg/docs\n- Examples: /pkg/examples (extensions, custom tools, SDK)\n- When reading pi docs or examples, resolve docs/... under Additional docs and examples/... under Examples, not the current working directory\n- When asked about: extensions (docs/extensions.md, examples/extensions/), themes (docs/themes.md), skills (docs/skills.md), prompt templates (docs/prompt-templates.md), TUI components (docs/tui.md), keybindings (docs/keybindings.md), SDK integrations (docs/sdk.md), custom providers (docs/custom-provider.md), adding models (docs/models.md), packages (docs/packages.md), environment variables (docs/environment-variables.md), MCP servers (docs/mcp.md), codemode scripts and non-LLM models such as classifiers and image models (docs/codemode.md)\n- Before implementing harness changes, read the relevant docs and examples in full, following related cross-references.\n</docs>\n\n<model>\nYou are powered by the model Qwen4 35B A3B (id: qwen/qwen4-35b-a3b, provider: openrouter).\n</model>\n\n<cwd>\n/tmp\n</cwd>",
+			"sections": [
+				[
+					"preamble",
+					"You are a coding assistant running inside pi, a coding agent harness. Help users inspect files, run commands, and modify code."
+				],
+				[
+					"tools",
+					"<tools>\n(none)\n\nAdditional tools may be available.\n</tools>"
+				],
+				[
+					"rules",
+					"<rules>\n- Be concise in your responses\n- Show file paths clearly when working with files\n</rules>"
+				],
+				[
+					"docs",
+					"<docs>\nPi documentation (read only when the user asks about the harness itself, its SDK, extensions, themes, skills, or TUI):\n- Main documentation: /pkg/README.md\n- Additional docs: /pkg/docs\n- Examples: /pkg/examples (extensions, custom tools, SDK)\n- When reading pi docs or examples, resolve docs/... under Additional docs and examples/... under Examples, not the current working directory\n- When asked about: extensions (docs/extensions.md, examples/extensions/), themes (docs/themes.md), skills (docs/skills.md), prompt templates (docs/prompt-templates.md), TUI components (docs/tui.md), keybindings (docs/keybindings.md), SDK integrations (docs/sdk.md), custom providers (docs/custom-provider.md), adding models (docs/models.md), packages (docs/packages.md), environment variables (docs/environment-variables.md), MCP servers (docs/mcp.md), codemode scripts and non-LLM models such as classifiers and image models (docs/codemode.md)\n- Before implementing harness changes, read the relevant docs and examples in full, following related cross-references.\n</docs>"
+				],
+				[
+					"model",
+					"<model>\nYou are powered by the model Qwen4 35B A3B (id: qwen/qwen4-35b-a3b, provider: openrouter).\n</model>"
+				],
+				[
+					"cwd",
+					"<cwd>\n/tmp\n</cwd>"
+				]
+			],
+			"state": {
+				"content": "",
+				"sections": [
+					[
+						"preamble",
+						"You are a coding assistant running inside pi, a coding agent harness. Help users inspect files, run commands, and modify code."
+					],
+					[
+						"tools",
+						"<tools>\n(none)\n\nAdditional tools may be available.\n</tools>"
+					],
+					[
+						"rules",
+						"<rules>\n- Be concise in your responses\n- Show file paths clearly when working with files\n</rules>"
+					],
+					[
+						"docs",
+						"<docs>\nPi documentation (read only when the user asks about the harness itself, its SDK, extensions, themes, skills, or TUI):\n- Main documentation: /pkg/README.md\n- Additional docs: /pkg/docs\n- Examples: /pkg/examples (extensions, custom tools, SDK)\n- When reading pi docs or examples, resolve docs/... under Additional docs and examples/... under Examples, not the current working directory\n- When asked about: extensions (docs/extensions.md, examples/extensions/), themes (docs/themes.md), skills (docs/skills.md), prompt templates (docs/prompt-templates.md), TUI components (docs/tui.md), keybindings (docs/keybindings.md), SDK integrations (docs/sdk.md), custom providers (docs/custom-provider.md), adding models (docs/models.md), packages (docs/packages.md), environment variables (docs/environment-variables.md), MCP servers (docs/mcp.md), codemode scripts and non-LLM models such as classifiers and image models (docs/codemode.md)\n- Before implementing harness changes, read the relevant docs and examples in full, following related cross-references.\n</docs>"
+					],
+					[
+						"model",
+						"<model>\nYou are powered by the model Qwen4 35B A3B (id: qwen/qwen4-35b-a3b, provider: openrouter).\n</model>"
+					],
+					[
+						"cwd",
+						"<cwd>\n/tmp\n</cwd>"
+					]
+				]
+			}
+		},
+		{
+			"name": "model-custom-prompt-name-is-id",
+			"input": {
+				"customPrompt": "You are Exact.",
+				"cwd": "/tmp",
+				"model": {
+					"id": "qwen/qwen4-35b-a3b",
+					"name": "qwen/qwen4-35b-a3b",
+					"provider": "openrouter"
+				}
+			},
+			"prompt": "You are Exact.\n\n<model>\nYou are powered by the model qwen/qwen4-35b-a3b (provider: openrouter).\n</model>\n\n<cwd>\n/tmp\n</cwd>",
+			"sections": [
+				[
+					"preamble",
+					"You are Exact."
+				],
+				[
+					"model",
+					"<model>\nYou are powered by the model qwen/qwen4-35b-a3b (provider: openrouter).\n</model>"
+				],
+				[
+					"cwd",
+					"<cwd>\n/tmp\n</cwd>"
+				]
+			],
+			"state": {
+				"content": "",
+				"sections": [
+					[
+						"preamble",
+						"You are Exact."
+					],
+					[
+						"model",
+						"<model>\nYou are powered by the model qwen/qwen4-35b-a3b (provider: openrouter).\n</model>"
+					],
+					[
+						"cwd",
+						"<cwd>\n/tmp\n</cwd>"
+					]
+				]
+			}
+		},
+		{
+			"name": "model-with-every-section",
+			"input": {
+				"selectedTools": [
+					"read",
+					"bash"
+				],
+				"toolSnippets": {
+					"read": "Read file contents",
+					"bash": "Execute bash commands (ls, grep, find, etc.)",
+					"powershell": "Execute PowerShell commands",
+					"edit": "Make precise file edits with exact text replacement, including multiple disjoint edits in one call",
+					"write": "Create or overwrite files",
+					"grep": "Search file contents for patterns (respects .gitignore)",
+					"find": "Find files by glob pattern (respects .gitignore)",
+					"ls": "List directory contents",
+					"web_fetch": "Fetch a web URL and return readable text"
+				},
+				"toolGuidelines": {
+					"read": [
+						"Use read to examine files instead of cat or sed."
+					],
+					"bash": [
+						"You can inspect PI_* environment variables for current model and session details."
+					],
+					"edit": [
+						"Use edit for targeted changes. Batch changes to one file in a single call.",
+						"Each edits[].oldText must exactly and uniquely match the original file. Keep matches short and non-overlapping; merge nearby changes without including large unchanged regions."
+					],
+					"write": [
+						"Use write only for new files or complete rewrites."
+					]
+				},
+				"appendSystemPrompt": "Appended.",
+				"contextFiles": [
+					{
+						"path": "/proj/AGENTS.md",
+						"content": "follow the rules"
+					}
+				],
+				"skills": [
+					{
+						"name": "demo",
+						"description": "d",
+						"filePath": "/proj/.pi/skills/demo/SKILL.md",
+						"disableModelInvocation": false
+					}
+				],
+				"sections": [
+					[
+						"plan_mode",
+						"Plan only."
+					],
+					[
+						"model",
+						"Overridden model."
+					]
+				],
+				"cwd": "C:\\proj",
+				"model": {
+					"id": "faux-1",
+					"name": "One",
+					"provider": "faux"
+				}
+			},
+			"prompt": "You are a coding assistant running inside pi, a coding agent harness. Help users inspect files, run commands, and modify code.\n\n<tools>\n- read: Read file contents\n- bash: Execute bash commands (ls, grep, find, etc.)\n\nAdditional tools may be available.\n</tools>\n\n<rules>\n- Use bash for file operations like ls, rg, find\n- Use read to examine files instead of cat or sed.\n- You can inspect PI_* environment variables for current model and session details.\n- Be concise in your responses\n- Show file paths clearly when working with files\n</rules>\n\n<docs>\nPi documentation (read only when the user asks about the harness itself, its SDK, extensions, themes, skills, or TUI):\n- Main documentation: /pkg/README.md\n- Additional docs: /pkg/docs\n- Examples: /pkg/examples (extensions, custom tools, SDK)\n- When reading pi docs or examples, resolve docs/... under Additional docs and examples/... under Examples, not the current working directory\n- When asked about: extensions (docs/extensions.md, examples/extensions/), themes (docs/themes.md), skills (docs/skills.md), prompt templates (docs/prompt-templates.md), TUI components (docs/tui.md), keybindings (docs/keybindings.md), SDK integrations (docs/sdk.md), custom providers (docs/custom-provider.md), adding models (docs/models.md), packages (docs/packages.md), environment variables (docs/environment-variables.md), MCP servers (docs/mcp.md), codemode scripts and non-LLM models such as classifiers and image models (docs/codemode.md)\n- Before implementing harness changes, read the relevant docs and examples in full, following related cross-references.\n</docs>\n\n<addendum>\nAppended.\n</addendum>\n\n<project_context>\nProject-specific instructions and guidelines:\n\n<project_instructions path=\"/proj/AGENTS.md\">\nfollow the rules\n</project_instructions>\n</project_context>\n\n<skills>\nThe following skills provide specialized instructions for specific tasks.\nUse the read tool to load a skill's file when the task matches its description.\nResolve relative paths against the skill's directory (parent of SKILL.md). Use absolute paths in tool calls.\n\n<available_skills>\n  <skill>\n    <name>demo</name>\n    <description>d</description>\n    <location>/proj/.pi/skills/demo/SKILL.md</location>\n  </skill>\n</available_skills>\n</skills>\n\n<model>\nOverridden model.\n</model>\n\n<cwd>\nC:/proj\n</cwd>\n\n<plan_mode>\nPlan only.\n</plan_mode>",
+			"sections": [
+				[
+					"preamble",
+					"You are a coding assistant running inside pi, a coding agent harness. Help users inspect files, run commands, and modify code."
+				],
+				[
+					"tools",
+					"<tools>\n- read: Read file contents\n- bash: Execute bash commands (ls, grep, find, etc.)\n\nAdditional tools may be available.\n</tools>"
+				],
+				[
+					"rules",
+					"<rules>\n- Use bash for file operations like ls, rg, find\n- Use read to examine files instead of cat or sed.\n- You can inspect PI_* environment variables for current model and session details.\n- Be concise in your responses\n- Show file paths clearly when working with files\n</rules>"
+				],
+				[
+					"docs",
+					"<docs>\nPi documentation (read only when the user asks about the harness itself, its SDK, extensions, themes, skills, or TUI):\n- Main documentation: /pkg/README.md\n- Additional docs: /pkg/docs\n- Examples: /pkg/examples (extensions, custom tools, SDK)\n- When reading pi docs or examples, resolve docs/... under Additional docs and examples/... under Examples, not the current working directory\n- When asked about: extensions (docs/extensions.md, examples/extensions/), themes (docs/themes.md), skills (docs/skills.md), prompt templates (docs/prompt-templates.md), TUI components (docs/tui.md), keybindings (docs/keybindings.md), SDK integrations (docs/sdk.md), custom providers (docs/custom-provider.md), adding models (docs/models.md), packages (docs/packages.md), environment variables (docs/environment-variables.md), MCP servers (docs/mcp.md), codemode scripts and non-LLM models such as classifiers and image models (docs/codemode.md)\n- Before implementing harness changes, read the relevant docs and examples in full, following related cross-references.\n</docs>"
+				],
+				[
+					"addendum",
+					"<addendum>\nAppended.\n</addendum>"
+				],
+				[
+					"project_context",
+					"<project_context>\nProject-specific instructions and guidelines:\n\n<project_instructions path=\"/proj/AGENTS.md\">\nfollow the rules\n</project_instructions>\n</project_context>"
+				],
+				[
+					"skills",
+					"<skills>\nThe following skills provide specialized instructions for specific tasks.\nUse the read tool to load a skill's file when the task matches its description.\nResolve relative paths against the skill's directory (parent of SKILL.md). Use absolute paths in tool calls.\n\n<available_skills>\n  <skill>\n    <name>demo</name>\n    <description>d</description>\n    <location>/proj/.pi/skills/demo/SKILL.md</location>\n  </skill>\n</available_skills>\n</skills>"
+				],
+				[
+					"model",
+					"<model>\nOverridden model.\n</model>"
+				],
+				[
+					"cwd",
+					"<cwd>\nC:/proj\n</cwd>"
+				],
+				[
+					"plan_mode",
+					"<plan_mode>\nPlan only.\n</plan_mode>"
+				]
+			],
+			"state": {
+				"content": "",
+				"sections": [
+					[
+						"preamble",
+						"You are a coding assistant running inside pi, a coding agent harness. Help users inspect files, run commands, and modify code."
+					],
+					[
+						"tools",
+						"<tools>\n- read: Read file contents\n- bash: Execute bash commands (ls, grep, find, etc.)\n\nAdditional tools may be available.\n</tools>"
+					],
+					[
+						"rules",
+						"<rules>\n- Use bash for file operations like ls, rg, find\n- Use read to examine files instead of cat or sed.\n- You can inspect PI_* environment variables for current model and session details.\n- Be concise in your responses\n- Show file paths clearly when working with files\n</rules>"
+					],
+					[
+						"docs",
+						"<docs>\nPi documentation (read only when the user asks about the harness itself, its SDK, extensions, themes, skills, or TUI):\n- Main documentation: /pkg/README.md\n- Additional docs: /pkg/docs\n- Examples: /pkg/examples (extensions, custom tools, SDK)\n- When reading pi docs or examples, resolve docs/... under Additional docs and examples/... under Examples, not the current working directory\n- When asked about: extensions (docs/extensions.md, examples/extensions/), themes (docs/themes.md), skills (docs/skills.md), prompt templates (docs/prompt-templates.md), TUI components (docs/tui.md), keybindings (docs/keybindings.md), SDK integrations (docs/sdk.md), custom providers (docs/custom-provider.md), adding models (docs/models.md), packages (docs/packages.md), environment variables (docs/environment-variables.md), MCP servers (docs/mcp.md), codemode scripts and non-LLM models such as classifiers and image models (docs/codemode.md)\n- Before implementing harness changes, read the relevant docs and examples in full, following related cross-references.\n</docs>"
+					],
+					[
+						"addendum",
+						"<addendum>\nAppended.\n</addendum>"
+					],
+					[
+						"project_context",
+						"<project_context>\nProject-specific instructions and guidelines:\n\n<project_instructions path=\"/proj/AGENTS.md\">\nfollow the rules\n</project_instructions>\n</project_context>"
+					],
+					[
+						"skills",
+						"<skills>\nThe following skills provide specialized instructions for specific tasks.\nUse the read tool to load a skill's file when the task matches its description.\nResolve relative paths against the skill's directory (parent of SKILL.md). Use absolute paths in tool calls.\n\n<available_skills>\n  <skill>\n    <name>demo</name>\n    <description>d</description>\n    <location>/proj/.pi/skills/demo/SKILL.md</location>\n  </skill>\n</available_skills>\n</skills>"
+					],
+					[
+						"model",
+						"<model>\nOverridden model.\n</model>"
+					],
+					[
+						"cwd",
+						"<cwd>\nC:/proj\n</cwd>"
+					],
+					[
+						"plan_mode",
+						"<plan_mode>\nPlan only.\n</plan_mode>"
+					]
+				]
+			}
+		},
+		{
+			"name": "model-forced-prompt",
+			"input": {
+				"forceSystemPrompt": "Exact.",
+				"cwd": "/tmp",
+				"model": {
+					"id": "m",
+					"name": "M",
+					"provider": "p"
+				}
+			},
+			"prompt": "Exact.",
+			"sections": [
+				[
+					"preamble",
+					"You are a coding assistant running inside pi, a coding agent harness. Help users inspect files, run commands, and modify code."
+				],
+				[
+					"tools",
+					"<tools>\n(none)\n\nAdditional tools may be available.\n</tools>"
+				],
+				[
+					"rules",
+					"<rules>\n- Use bash for file operations like ls, rg, find\n- Be concise in your responses\n- Show file paths clearly when working with files\n</rules>"
+				],
+				[
+					"docs",
+					"<docs>\nPi documentation (read only when the user asks about the harness itself, its SDK, extensions, themes, skills, or TUI):\n- Main documentation: /pkg/README.md\n- Additional docs: /pkg/docs\n- Examples: /pkg/examples (extensions, custom tools, SDK)\n- When reading pi docs or examples, resolve docs/... under Additional docs and examples/... under Examples, not the current working directory\n- When asked about: extensions (docs/extensions.md, examples/extensions/), themes (docs/themes.md), skills (docs/skills.md), prompt templates (docs/prompt-templates.md), TUI components (docs/tui.md), keybindings (docs/keybindings.md), SDK integrations (docs/sdk.md), custom providers (docs/custom-provider.md), adding models (docs/models.md), packages (docs/packages.md), environment variables (docs/environment-variables.md), MCP servers (docs/mcp.md), codemode scripts and non-LLM models such as classifiers and image models (docs/codemode.md)\n- Before implementing harness changes, read the relevant docs and examples in full, following related cross-references.\n</docs>"
+				],
+				[
+					"model",
+					"<model>\nYou are powered by the model M (id: m, provider: p).\n</model>"
+				],
+				[
+					"cwd",
+					"<cwd>\n/tmp\n</cwd>"
+				]
+			],
+			"state": {
+				"content": "Exact."
+			}
+		},
+		{
+			"name": "model-empty-strings",
+			"input": {
+				"selectedTools": [],
+				"cwd": "/tmp",
+				"model": {
+					"id": "",
+					"name": "",
+					"provider": ""
+				}
+			},
+			"prompt": "You are a coding assistant running inside pi, a coding agent harness. Help users inspect files, run commands, and modify code.\n\n<tools>\n(none)\n\nAdditional tools may be available.\n</tools>\n\n<rules>\n- Be concise in your responses\n- Show file paths clearly when working with files\n</rules>\n\n<docs>\nPi documentation (read only when the user asks about the harness itself, its SDK, extensions, themes, skills, or TUI):\n- Main documentation: /pkg/README.md\n- Additional docs: /pkg/docs\n- Examples: /pkg/examples (extensions, custom tools, SDK)\n- When reading pi docs or examples, resolve docs/... under Additional docs and examples/... under Examples, not the current working directory\n- When asked about: extensions (docs/extensions.md, examples/extensions/), themes (docs/themes.md), skills (docs/skills.md), prompt templates (docs/prompt-templates.md), TUI components (docs/tui.md), keybindings (docs/keybindings.md), SDK integrations (docs/sdk.md), custom providers (docs/custom-provider.md), adding models (docs/models.md), packages (docs/packages.md), environment variables (docs/environment-variables.md), MCP servers (docs/mcp.md), codemode scripts and non-LLM models such as classifiers and image models (docs/codemode.md)\n- Before implementing harness changes, read the relevant docs and examples in full, following related cross-references.\n</docs>\n\n<model>\nYou are powered by the model  (provider: ).\n</model>\n\n<cwd>\n/tmp\n</cwd>",
+			"sections": [
+				[
+					"preamble",
+					"You are a coding assistant running inside pi, a coding agent harness. Help users inspect files, run commands, and modify code."
+				],
+				[
+					"tools",
+					"<tools>\n(none)\n\nAdditional tools may be available.\n</tools>"
+				],
+				[
+					"rules",
+					"<rules>\n- Be concise in your responses\n- Show file paths clearly when working with files\n</rules>"
+				],
+				[
+					"docs",
+					"<docs>\nPi documentation (read only when the user asks about the harness itself, its SDK, extensions, themes, skills, or TUI):\n- Main documentation: /pkg/README.md\n- Additional docs: /pkg/docs\n- Examples: /pkg/examples (extensions, custom tools, SDK)\n- When reading pi docs or examples, resolve docs/... under Additional docs and examples/... under Examples, not the current working directory\n- When asked about: extensions (docs/extensions.md, examples/extensions/), themes (docs/themes.md), skills (docs/skills.md), prompt templates (docs/prompt-templates.md), TUI components (docs/tui.md), keybindings (docs/keybindings.md), SDK integrations (docs/sdk.md), custom providers (docs/custom-provider.md), adding models (docs/models.md), packages (docs/packages.md), environment variables (docs/environment-variables.md), MCP servers (docs/mcp.md), codemode scripts and non-LLM models such as classifiers and image models (docs/codemode.md)\n- Before implementing harness changes, read the relevant docs and examples in full, following related cross-references.\n</docs>"
+				],
+				[
+					"model",
+					"<model>\nYou are powered by the model  (provider: ).\n</model>"
+				],
+				[
+					"cwd",
+					"<cwd>\n/tmp\n</cwd>"
+				]
+			],
+			"state": {
+				"content": "",
+				"sections": [
+					[
+						"preamble",
+						"You are a coding assistant running inside pi, a coding agent harness. Help users inspect files, run commands, and modify code."
+					],
+					[
+						"tools",
+						"<tools>\n(none)\n\nAdditional tools may be available.\n</tools>"
+					],
+					[
+						"rules",
+						"<rules>\n- Be concise in your responses\n- Show file paths clearly when working with files\n</rules>"
+					],
+					[
+						"docs",
+						"<docs>\nPi documentation (read only when the user asks about the harness itself, its SDK, extensions, themes, skills, or TUI):\n- Main documentation: /pkg/README.md\n- Additional docs: /pkg/docs\n- Examples: /pkg/examples (extensions, custom tools, SDK)\n- When reading pi docs or examples, resolve docs/... under Additional docs and examples/... under Examples, not the current working directory\n- When asked about: extensions (docs/extensions.md, examples/extensions/), themes (docs/themes.md), skills (docs/skills.md), prompt templates (docs/prompt-templates.md), TUI components (docs/tui.md), keybindings (docs/keybindings.md), SDK integrations (docs/sdk.md), custom providers (docs/custom-provider.md), adding models (docs/models.md), packages (docs/packages.md), environment variables (docs/environment-variables.md), MCP servers (docs/mcp.md), codemode scripts and non-LLM models such as classifiers and image models (docs/codemode.md)\n- Before implementing harness changes, read the relevant docs and examples in full, following related cross-references.\n</docs>"
+					],
+					[
+						"model",
+						"<model>\nYou are powered by the model  (provider: ).\n</model>"
+					],
+					[
+						"cwd",
+						"<cwd>\n/tmp\n</cwd>"
 					]
 				]
 			}

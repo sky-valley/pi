@@ -456,7 +456,8 @@ type Session struct {
 	recMu sync.RWMutex
 	// systemPromptOptions are the normalized prompt inputs a prompt declares
 	// (pi AgentSession._baseSystemPromptOptions). They are fixed for the
-	// session: the tool loadout does not change after NewSession.
+	// session: the tool loadout does not change after NewSession. Their Model
+	// is unused: promptOptions fills it from the agent's model per build.
 	systemPromptOptions BuildSystemPromptOptions
 	// compactTransform is the compaction stage of the chain
 	// installTransformContext installs, filled by EnableCompaction. It is a slot
@@ -601,7 +602,22 @@ func (s *Session) History() []agent.AgentMessage { return s.Agent.State().Messag
 // available before the first Run, while Agent.State().SystemPrompt replays only
 // what the transcript has declared so far. The error is BuildSystemPrompt's.
 func (s *Session) SystemPrompt() (string, error) {
-	return BuildSystemPrompt(s.systemPromptOptions)
+	return BuildSystemPrompt(s.promptOptions())
+}
+
+// promptOptions are the session's prompt options with the model section
+// naming the model the next request goes to (pi AgentSession._promptModel,
+// upstream 9a71cb569): it is read from the agent's guarded state on every
+// build rather than fixed at NewSession, so a SetModel — or any other switch of
+// the agent's model — patches only the model section, and the cached prompt
+// head stays unchanged. A session without a model has no model section.
+func (s *Session) promptOptions() BuildSystemPromptOptions {
+	opts := s.systemPromptOptions
+	opts.Model = nil
+	if model := s.currentModel(); model != nil {
+		opts.Model = &SystemPromptModel{ID: model.ID, Name: model.Name, Provider: model.Provider}
+	}
+	return opts
 }
 
 // Reset clears the transcript and drops its compaction: a new transcript
@@ -957,7 +973,7 @@ func (s *Session) Run(ctx context.Context, prompt string, images ...ai.ImageCont
 // transcript, which keeps recording the structured sections. The request gets
 // the forced text from forcedPromptProjection instead.
 func (s *Session) systemPromptUpdate(messages []agent.AgentMessage) (ai.SystemMessage, bool, error) {
-	sections, err := BuildSystemPromptSections(s.systemPromptOptions)
+	sections, err := BuildSystemPromptSections(s.promptOptions())
 	if err != nil {
 		return ai.SystemMessage{}, false, err
 	}

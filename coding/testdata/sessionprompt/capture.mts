@@ -3,7 +3,7 @@
 // coding/session_next_turn_test.go.
 //
 //   node --experimental-strip-types capture.mts <extraction> <out.json> <sha>
-//   e.g. ... capture.mts <dir> sessionprompt-16292398a.json 16292398a
+//   e.g. ... capture.mts <dir> sessionprompt-9a71cb569.json 9a71cb569
 //
 // <extraction> holds packages/ai, packages/agent and packages/coding-agent at
 // <sha> (`git archive <sha> packages/ai packages/agent packages/coding-agent`
@@ -14,6 +14,19 @@
 // resolving to packages/{ai,agent}/src. The npm build 0.85.1 predates upstream
 // 9e05370b2 and e4c75a732, so these are src captures: re-verify them against
 // the first build that ships them (the BUILD wins).
+//
+// For sessionprompt-9a71cb569.json (upstream 9a71cb569's model section) the
+// node_modules was the npm 1.9.1 build's, packages/ai/src/providers/data its
+// pi-ai dist/providers/data, and each @earendil-works/{pi-ai,pi-agent-core}
+// a directory holding a `src` link and a package.json of
+// {"type":"module","exports":{".":"./src/index.ts","./*":"./src/*.ts"}}.
+// The members list gained _applyToolLoadout and the two exposure helpers it
+// calls (no extension tools: an empty _toolDefinitions, no _allowedTools, no
+// hidden declarations) and _promptModel; the faux model gained pi's default
+// name (its id). Run at 9a71cb569^1, the updated script reproduces
+// sessionprompt-16292398a.json byte for byte apart from the sha. 1.9.1 ships
+// 9a71cb569, but AgentSession does not import from the build under node, so
+// this stays a src capture.
 //
 // AgentSession itself does not import under node without the host's modules
 // (theme, export-html, tools/index), so the script runs the REAL upstream Agent
@@ -106,6 +119,12 @@ const members = [
 	"private _installAgentNextTurnRefresh(): void {",
 	"private _installAgentForcedPromptProjection(): void {",
 	"private _preparePromptAndToolLoadout(",
+	// Called by _preparePromptAndToolLoadout since #11495 and upstream c30840c2e.
+	"private _applyToolLoadout(toolNames: string[]): AgentTool[] {",
+	"private _isActivatable(name: string): boolean {",
+	"private _getToolExposure(name: string): ToolExposure {",
+	// Added by upstream 9a71cb569; absent at earlier shas.
+	...(agentSessionSource.includes("private _promptModel(") ? ["private _promptModel(): SystemPromptModel {"] : []),
 	"private _normalizePromptGuidelines(",
 	"getActiveToolNames(): string[] {",
 	"get systemPrompt(): string {",
@@ -170,7 +189,8 @@ function project(message: any) {
 	};
 }
 
-const fauxModel = (id: string) => ({ id, api: "faux", provider: "faux", reasoning: true });
+// pi's faux provider names a model after its id when no name is given.
+const fauxModel = (id: string) => ({ id, name: id, api: "faux", provider: "faux", reasoning: true });
 
 function createSession(requests: unknown[][], requestState: unknown[], replies: Reply[]) {
 	let session: any;
@@ -214,6 +234,11 @@ function createSession(requests: unknown[][], requestState: unknown[], replies: 
 		agent,
 		_toolRegistry: new Map(tools.map((tool) => [tool.name, tool])),
 		_runSystemPromptOptions: undefined,
+		// No extension tools: every tool is directly exposed and activatable, no
+		// prepareLoadout hook hides a declaration (_applyToolLoadout's inputs).
+		_toolDefinitions: new Map(),
+		_allowedTools: undefined,
+		_hiddenDeclarations: new Set(),
 		// _compactBeforeNextAssistantResponse: below the threshold it returns the context.
 		_compactBeforeNextAssistantResponse: async (context: unknown) => context,
 	});
@@ -226,6 +251,9 @@ function createSession(requests: unknown[][], requestState: unknown[], replies: 
 		customPrompt: undefined,
 		appendSystemPrompt: "",
 		selectedTools: session.getActiveToolNames(),
+		hiddenTools: [...session._hiddenDeclarations],
+		// Added by upstream 9a71cb569; earlier shas ignore it.
+		...(session._promptModel ? { model: session._promptModel() } : {}),
 		toolSnippets,
 		toolGuidelines,
 	});
