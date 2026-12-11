@@ -119,6 +119,20 @@ func TestSearchAnExactFolderNameComesFirstThenFileNames(t *testing.T) {
 	}
 }
 
+func TestSearchAShallowNameStartingWithTheQueryComesBeforeDeeperOnesNamedSo(t *testing.T) {
+	s := openSettled(t, searchTree(t,
+		"Development/pi/apps/p2/DEV.md",
+		"Development/other/src/dev.js",
+		"Documents/notes.txt",
+	), object{})
+	expectPaths(t, s, "Dev", 3, "Development/", "Development/other/src/dev.js", "Development/pi/apps/p2/DEV.md")
+}
+
+func TestSearchAtTheSameDepthANameThatIsTheQueryComesBeforeOneStartingWithIt(t *testing.T) {
+	s := openSettled(t, searchTree(t, "src/indexer.ts", "src/index.ts", "src/zindex.ts"), object{})
+	expectPaths(t, s, "index", 2, "src/index.ts", "src/indexer.ts")
+}
+
 func TestSearchFileNamesOutrankManyFoldersOfTheSameName(t *testing.T) {
 	files := []string{"feature/src/ChatViewModel.kt", "viewmodel/build.gradle"}
 	for i := range 40 {

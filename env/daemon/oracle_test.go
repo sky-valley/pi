@@ -30,8 +30,10 @@ import (
 //	go test ./daemon -run TestOracle -oracle=/path/to/rust/pi-env
 //
 // (the Rust daemon of @earendil-works/pi-env 1.9.0, from its npm bin/ or a
-// cargo build of upstream packages/env/daemon; the search scenarios come from
-// 1.9.1's, the first with searchOpen, captured with -run 'TestOracle/search').
+// cargo build of upstream packages/env/daemon; the search scenarios were
+// captured from 1.9.1's, the first with searchOpen, with -run
+// 'TestOracle/search', and recaptured from a cargo build at 3b8c1b768, whose
+// ranking changed one reply).
 
 var (
 	oracleBinary = flag.String("oracle", "", "capture testdata/oracle from this daemon binary (the Rust pi-env) instead of testing the Go one")

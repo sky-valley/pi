@@ -18,9 +18,13 @@ package daemon
 //
 // Ranking follows Codex's file search: nucleo's fzf-like score of the path;
 // above it entries whose name matches well; above those files named as the
-// query (README for readme, also README.md) and the shallowest folder named
-// so (more folders of that name would crowd out the files). Ties go to the
-// entry the walk found cheapest. An entry whose parent's path matches already
+// query (README for readme, also README.md) or starting with it (Development
+// for dev), and the shallowest folder named so (more folders of that name
+// would crowd out the files). In that top tier the shallower entry comes
+// first, then a name that is the query before one that only starts with it:
+// a person typing @dev means Development/ sooner than a DEV.md five folders
+// down. Other ties go to the entry the walk found cheapest. An entry whose
+// parent's path matches already
 // ranks by its own name only. A query passes the entries once, in walk order
 // (parents first), carrying each directory's progress through the query's
 // words to its entries; nucleo scores only the few entries whose own name
@@ -55,8 +59,9 @@ const (
 	// tier is above any score of one nucleo atom (a uint16): each tier of
 	// name matches outranks the tiers below it.
 	tier = math.MaxUint16 + 1
-	// exactScore is the score of entries named as the query: all equal, so
-	// the cheapest comes first.
+	// exactScore is the base of the top tier, entries named as the query or
+	// starting with it (top): above every other tier, also less the most a
+	// depth takes off.
 	exactScore = 3 * tier
 	// nameMatch is what a file name matching less well adds: one matched
 	// character's worth (nucleo's SCORE_MATCH), so it wins ties with the
@@ -948,8 +953,8 @@ func (b *best) offer(candidate ranked) {
 	}
 }
 
-// offerFolder takes a candidate scoring exactScore, so the cheapest such
-// folder is kept.
+// offerFolder takes a top-tier folder (top), so the best such folder is
+// kept: the shallowest.
 func (b *best) offerFolder(candidate ranked) {
 	if !b.hasFolder || candidate.compare(&b.folder) < 0 {
 		b.folder, b.hasFolder = candidate, true
@@ -993,6 +998,8 @@ type searchQuery struct {
 // queryName is the word names are matched against.
 type queryName struct {
 	atom *nucleo.Atom
+	// folded is the word in lower case, for the names that start with it.
+	folded []rune
 	// length: a name (or a name's stem) of this length that matches is the
 	// word itself.
 	length int
@@ -1009,8 +1016,13 @@ func newSearchQuery(pattern *nucleo.Pattern, text string, matcher *nucleo.Matche
 	if len(pattern.Atoms) == 1 && plainAtom(&pattern.Atoms[0]) && !strings.Contains(text, "/") {
 		atom := &pattern.Atoms[0]
 		perfect, _ := atom.Score(atom.NeedleText(), matcher)
+		var folded []rune
+		for _, c := range atom.NeedleText().Chars() {
+			folded = appendLowercase(folded, c)
+		}
 		q.name = &queryName{
 			atom:       atom,
+			folded:     folded,
 			length:     atom.NeedleText().Len(),
 			good:       uint32(perfect) * goodName[0] / goodName[1],
 			goodFolder: uint32(perfect) * goodFolderName[0] / goodFolderName[1],
@@ -1044,20 +1056,26 @@ const (
 	namedNo named = iota
 	// namedExact: the name, or its stem before the extension, is the word.
 	namedExact
+	// namedStarts: the name starts with the word, in any case.
+	namedStarts
 	// namedGood: at least queryName.good.
 	namedGood
 	namedWeak
 )
 
-func (n *queryName) of(name nucleo.Str, dir bool, matcher *nucleo.Matcher) (named, uint32) {
-	score16, ok := n.atom.Score(name, matcher)
+func (n *queryName) of(name []byte, buffer *[]rune, dir bool, matcher *nucleo.Matcher) (named, uint32) {
+	text := nucleo.NewStr(string(name), buffer)
+	score16, ok := n.atom.Score(text, matcher)
 	if !ok {
 		return namedNo, 0
 	}
 	score := uint32(score16)
-	stem := stemOf(name)
-	if name.Len() == n.length || stem.Len() == n.length && scores(n.atom, stem, matcher) {
+	stem := stemOf(text)
+	if text.Len() == n.length || stem.Len() == n.length && scores(n.atom, stem, matcher) {
 		return namedExact, score
+	}
+	if startsFolded(name, n.folded) {
+		return namedStarts, score
 	}
 	good := n.good
 	if dir {
@@ -1067,6 +1085,41 @@ func (n *queryName) of(name nucleo.Str, dir bool, matcher *nucleo.Matcher) (name
 		return namedGood, score
 	}
 	return namedWeak, score
+}
+
+// startsFolded reports whether name starts with folded (lower case) in any
+// case.
+func startsFolded(name []byte, folded []rune) bool {
+	var lowered []rune
+	for _, r := range string(name) {
+		lowered = appendLowercase(lowered, r)
+		if len(lowered) >= len(folded) {
+			break
+		}
+	}
+	if len(lowered) < len(folded) {
+		return false
+	}
+	return slices.Equal(lowered[:len(folded)], folded)
+}
+
+// appendLowercase appends Rust's char::to_lowercase of r: İ lowers to i and
+// a combining dot.
+func appendLowercase(out []rune, r rune) []rune {
+	if r == 'İ' {
+		return append(out, 'i', 0x307)
+	}
+	return append(out, unicode.ToLower(r))
+}
+
+// top is the score of a top-tier entry at cost: the shallower first, then a
+// name that is the word (exact) before one that starts with it.
+func top(cost uint8, exact bool) uint32 {
+	score := exactScore - 2*uint32(cost)
+	if exact {
+		score++
+	}
+	return score
 }
 
 func scores(atom *nucleo.Atom, haystack nucleo.Str, matcher *nucleo.Matcher) bool {
@@ -1146,17 +1199,20 @@ func rank(c *corpus, scope uint32, text string, limit int) []rankedIndex {
 		}
 		kind, score := namedNo, uint32(0)
 		if query.name != nil {
-			kind, score = query.name.of(nucleo.NewStr(string(name), &nameBuffer), entry.dir, matcher)
+			kind, score = query.name.of(name, &nameBuffer, entry.dir, matcher)
 		}
 		switch {
-		case kind == namedExact && entry.dir:
+		case (kind == namedExact || kind == namedStarts) && entry.dir:
 			// One folder of the word's name rises (the cheapest): more of
-			// them would push out the files named so.
+			// them would push out the files named so. The others keep their
+			// path's score.
 			folder := candidate
-			folder.score = exactScore
+			folder.score = top(entry.cost, kind == namedExact)
 			b.offerFolder(folder)
 		case kind == namedExact:
-			candidate.score = exactScore
+			candidate.score = top(entry.cost, true)
+		case kind == namedStarts:
+			candidate.score = top(entry.cost, false)
 		case kind == namedGood:
 			candidate.score = tier + score
 		case kind == namedWeak && !entry.dir && !inherited:
