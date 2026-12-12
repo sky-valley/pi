@@ -319,3 +319,19 @@ func TestWorktreeLoadsContextSymlinkedToTheMainRepo(t *testing.T) {
 		assertContents(t, contextPaths(LoadProjectContextFiles(worktreeSrc)), filepath.Join(worktree, "AGENTS.md"))
 	})
 }
+
+// Review fix for ef78485a9: the shadow check compares by platform casing as
+// pi's pathsEqual does, so a walked directory spelled in other casing than
+// git's (on Windows, when it cannot be resolved) still shadows.
+func TestShadowsComparesByPlatformCasing(t *testing.T) {
+	dir := filepath.Join(t.TempDir(), "Repo")
+	shadowed := filepath.Join(filepath.Dir(dir), "repo", "AGENTS.md")
+	simulateCaseInsensitivePaths(t, true)
+	if !shadows(dir, filepath.Join(dir, "AGENTS.md"), shadowed) {
+		t.Error("case-insensitive paths: Repo/AGENTS.md should shadow repo/AGENTS.md")
+	}
+	simulateCaseInsensitivePaths(t, false)
+	if shadows(dir, filepath.Join(dir, "AGENTS.md"), shadowed) {
+		t.Error("case-sensitive paths: Repo/AGENTS.md must not shadow repo/AGENTS.md")
+	}
+}

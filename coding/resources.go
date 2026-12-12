@@ -194,6 +194,14 @@ func worktreeNestedIn(mainRepoRoot, worktreeRoot string) bool {
 	return isPathWithin(mainRepoRoot, worktreeRoot) && !pathsEqual(worktreeRoot, mainRepoRoot)
 }
 
+// shadows reports whether the context file found in dir is the shadowed
+// main-repo copy: the walked directory's real path plus the file's name,
+// compared by platform casing (pi pathsEqual, resource-loader.ts at
+// ef78485a9).
+func shadows(dir, file, shadowed string) bool {
+	return pathsEqual(filepath.Join(canonicalizePath(dir), filepath.Base(file)), shadowed)
+}
+
 func findShadowedContextFile(cwd string) (string, bool) {
 	gp, ok := findGitPaths(cwd)
 	if !ok {
@@ -210,7 +218,7 @@ func findShadowedContextFile(cwd string) (string, bool) {
 	// (proj/.bare + proj/main) it is just the directory holding .bare, which
 	// tracks nothing; a submodule's gitdir has no commondir, so it lands under
 	// .git/modules.
-	if canonicalizePath(filepath.Join(mainRepoRoot, ".git")) != commonGitDir {
+	if !pathsEqual(canonicalizePath(filepath.Join(mainRepoRoot, ".git")), commonGitDir) {
 		return "", false
 	}
 	// Selection must go through loadContextFileFromDir, not a cheaper
@@ -256,7 +264,7 @@ func LoadProjectContextFiles(cwd string) []ContextFile {
 	current := cwd
 	for {
 		if cf, ok := loadContextFileFromDir(current); ok &&
-			!(hasShadowed && filepath.Join(canonicalizePath(current), filepath.Base(cf.Path)) == shadowed) {
+			!(hasShadowed && shadows(current, cf.Path, shadowed)) {
 			if key := resourcePathKey(cf.Path); !seen[key] {
 				ancestors = append([]ContextFile{cf}, ancestors...)
 				seen[key] = true
