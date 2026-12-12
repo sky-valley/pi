@@ -128,12 +128,6 @@ func follow(id uint32, conn *os.File, request object, kept string, out *output, 
 	if first.Kind == frame.Error {
 		return nil, remoteFailure(parseRequestJSON(first.JSON))
 	}
-	event := parseRequestJSON(first.JSON)
-	if kept != "" {
-		event = object{"kind": "started", "pid": get(event, "pid"), "kept": kept}
-	}
-	out.sendControl(frame.Frame{Kind: frame.Event, ID: id, JSON: marshal(event)})
-
 	// Cancelling (either mode) detaches: shutting the socket down ends the
 	// reads below.
 	stop := new(atomic.Bool)
@@ -162,6 +156,14 @@ func follow(id uint32, conn *os.File, request object, kept string, out *output, 
 	}()
 	attached := &attachment{toHolder: toHolder}
 	terms.add(id, &terminal{kept: attached})
+	// Reachable by ptyWrite and the rest before the client learns of it (as
+	// pty is): input sent right after started or attached would otherwise
+	// find no terminal and be dropped.
+	event := parseRequestJSON(first.JSON)
+	if kept != "" {
+		event = object{"kind": "started", "pid": get(event, "pid"), "kept": kept}
+	}
+	out.sendControl(frame.Frame{Kind: frame.Event, ID: id, JSON: marshal(event)})
 
 	// Like a full pipe: reading from the holder waits while the link is
 	// behind; the holder skips ahead if it must.
