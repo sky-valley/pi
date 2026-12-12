@@ -15,10 +15,10 @@ import (
 // the Go port's inputs (ToolSnippets, the default tools' PromptGuidelines, and
 // fixture paths) to pi's buildSystemPrompt, buildSystemPromptSections,
 // buildSystemPromptState and diffSystemPromptSections under node and records
-// what they return. The current golden is the npm 1.9.1 build's (upstream
+// what they return. The current golden is the npm 1.10.0 build's (upstream
 // 9a71cb569's model section); capture.mts says how it was taken.
 
-const systemPromptCaptureFile = "testdata/systemprompt/systemprompt-1.9.1.json"
+const systemPromptCaptureFile = "testdata/systemprompt/systemprompt-1.10.0.json"
 
 // sectionPairs is a JS object written as [name, value] pairs, so its key order
 // survives JSON.

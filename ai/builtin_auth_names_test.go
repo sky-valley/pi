@@ -37,9 +37,9 @@ var builtinAuthDebt = map[string]string{
 
 // TestBuiltinAPIKeyAuthNamesMatchPi: each built-in provider's api-key auth
 // carries pi's display name, and its login asks pi's prompts
-// (testdata/builtin-auth, capture.mjs against npm 1.9.1).
+// (testdata/builtin-auth, capture.mjs against npm 1.10.0).
 func TestBuiltinAPIKeyAuthNamesMatchPi(t *testing.T) {
-	data, err := os.ReadFile("testdata/builtin-auth/builtin-auth-1.9.1.json")
+	data, err := os.ReadFile("testdata/builtin-auth/builtin-auth-1.10.0.json")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -102,7 +102,7 @@ func TestBuiltinAPIKeyAuthNamesMatchPi(t *testing.T) {
 // (upstream e456b5e5d), since googleAiUltraProvider needs the app's own
 // Google client, while compat's GetProviders and GetModels still list it.
 func TestBuiltinModelsProvidersMatchPi(t *testing.T) {
-	data, err := os.ReadFile("testdata/builtin-auth/builtin-auth-1.9.1.json")
+	data, err := os.ReadFile("testdata/builtin-auth/builtin-auth-1.10.0.json")
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -2,7 +2,7 @@
 // behind TestCalculateCostMatchesPi in package ai.
 //
 //   node capture.mjs <pi npm dir> <out.json>
-//   e.g. node capture.mjs ~/.cache/pi-npm/1.9.1 calculate-cost-1.9.1.json
+//   e.g. node capture.mjs ~/.cache/pi-npm/1.10.0 calculate-cost-1.10.0.json
 //
 // The capture is from the PUBLISHED build (dist/models.js and the catalog in
 // dist/models.generated.js), which is what the goldens in this repo come from.

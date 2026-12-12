@@ -2,7 +2,7 @@
 // coding/resolve_reference_test.go.
 //
 //   node capture.mjs <pi npm dir> <out.json>
-//   e.g. node capture.mjs <npm>/1.9.1 modelresolver-1.9.1.json
+//   e.g. node capture.mjs <npm>/1.10.0 modelresolver-1.10.0.json
 //
 // From the published build (pi-coding-agent 1.3.0 was the first that ships
 // upstream d7f7e0dfe; 1.9.0 the first that ships 93b64ba7f's model ranks,

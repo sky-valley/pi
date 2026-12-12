@@ -25,7 +25,8 @@
 // systemprompt-1.9.1.json is the npm 1.9.1 build's, the first that ships
 // 705d047cb's wording and upstream 9a71cb569's model section: every case the
 // 705d047cb src capture held came out byte for byte the same, and the model-*
-// cases were added for 9a71cb569.
+// cases were added for 9a71cb569. systemprompt-1.10.0.json replaces it: the
+// npm 1.10.0 build's, the same as 1.9.1's but for the version.
 //
 // Each build case calls buildSystemPrompt, buildSystemPromptSections and
 // buildSystemPromptState on its own, recording the value or the message it

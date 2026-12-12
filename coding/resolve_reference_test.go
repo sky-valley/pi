@@ -10,7 +10,7 @@ import (
 	"github.com/sky-valley/pi/ai"
 )
 
-// modelResolverCapture is testdata/modelresolver: pi-coding-agent 1.9.1's
+// modelResolverCapture is testdata/modelresolver: pi-coding-agent 1.10.0's
 // resolveModelReference and resolveCliModel (upstream d7f7e0dfe, with
 // 93b64ba7f's model ranks) over model-resolver.test.ts's catalogs and cases,
 // plus edge cases.
@@ -67,7 +67,7 @@ type modelResolverCapture struct {
 
 func loadModelResolverCapture(t *testing.T) modelResolverCapture {
 	t.Helper()
-	data, err := os.ReadFile("testdata/modelresolver/modelresolver-1.9.1.json")
+	data, err := os.ReadFile("testdata/modelresolver/modelresolver-1.10.0.json")
 	if err != nil {
 		t.Fatal(err)
 	}
