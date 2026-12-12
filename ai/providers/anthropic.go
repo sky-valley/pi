@@ -121,6 +121,55 @@ type AnthropicOptions struct {
 	ThinkingDisplay      string // summarized|omitted
 	InterleavedThinking  *bool
 	ToolChoice           any
+	// ClaudeCodeToolNames, with an OAuth token (Claude Pro/Max), sends tools
+	// under Claude Code's names (bash as Bash, read as Read, ...), so the
+	// model sees those names; tool calls in the reply are mapped back to the
+	// request's tool names. nil means true (pi's `claudeCodeToolNames !==
+	// false`). The Claude Code system line and the OAuth headers do not
+	// depend on it.
+	ClaudeCodeToolNames *bool
+}
+
+// claudeCodeToolNames reports whether a request renames its tools to Claude
+// Code's: only with an OAuth token, and unless the option turns it off.
+func (o *AnthropicOptions) claudeCodeToolNames(oauth bool) bool {
+	return oauth && (o == nil || o.ClaudeCodeToolNames == nil || *o.ClaudeCodeToolNames)
+}
+
+// AnthropicMessagesSettings are the options AnthropicMessagesStreams applies
+// to every request (pi AnthropicMessagesSettings); a request's own options win.
+type AnthropicMessagesSettings struct {
+	// ClaudeCodeToolNames is AnthropicOptions.ClaudeCodeToolNames for every
+	// request, e.g. a pointer to false to keep tool names under OAuth.
+	ClaudeCodeToolNames *bool
+}
+
+// applyTo fills the options a request left unset from the settings (pi's
+// `{ ...settings, ...options }`).
+func (s AnthropicMessagesSettings) applyTo(o *AnthropicOptions) {
+	if o.ClaudeCodeToolNames == nil {
+		o.ClaudeCodeToolNames = s.ClaudeCodeToolNames
+	}
+}
+
+// AnthropicMessagesStreams is the anthropic-messages api with settings
+// applied to every request (pi anthropicMessagesStreams, and
+// anthropicMessagesApi(settings), which only defers loading it). Its streams
+// go into ai.CreateProvider like the built-in ones.
+func AnthropicMessagesStreams(settings AnthropicMessagesSettings) ai.ProviderStreams {
+	return ai.ProviderStreams{
+		Stream: func(ctx context.Context, model *ai.Model, req ai.TranscriptContext, opts *ai.StreamOptions) *ai.AssistantMessageEventStream {
+			aopts := &AnthropicOptions{}
+			if opts != nil {
+				aopts.StreamOptions = *opts
+			}
+			settings.applyTo(aopts)
+			return StreamAnthropic(ctx, model, req, aopts)
+		},
+		StreamSimple: func(ctx context.Context, model *ai.Model, req ai.TranscriptContext, opts *ai.SimpleStreamOptions) *ai.AssistantMessageEventStream {
+			return streamSimpleAnthropic(ctx, model, req, settings, opts)
+		},
+	}
 }
 
 // AnthropicCompat holds resolved Anthropic-messages compatibility flags.
@@ -416,6 +465,12 @@ func anthropicRequestAuth(model *ai.Model, apiKey, authToken string, headers ai.
 // timestamp. The full Stream path fails inside its own output object, as pi's
 // stream does.
 func StreamSimpleAnthropic(ctx context.Context, model *ai.Model, req ai.TranscriptContext, opts *ai.SimpleStreamOptions) *ai.AssistantMessageEventStream {
+	return streamSimpleAnthropic(ctx, model, req, AnthropicMessagesSettings{}, opts)
+}
+
+// streamSimpleAnthropic is pi's streamSimpleWith: StreamSimpleAnthropic with
+// settings applied, which the unified options cannot override.
+func streamSimpleAnthropic(ctx context.Context, model *ai.Model, req ai.TranscriptContext, settings AnthropicMessagesSettings, opts *ai.SimpleStreamOptions) *ai.AssistantMessageEventStream {
 	var base ai.StreamOptions
 	if opts != nil {
 		base = opts.StreamOptions
@@ -428,6 +483,7 @@ func StreamSimpleAnthropic(ctx context.Context, model *ai.Model, req ai.Transcri
 	baseMaxTokens := ai.ClampMaxTokensToContext(model, req, ai.SimpleMaxTokensDefault(model, opts))
 	base.MaxTokens = &baseMaxTokens
 	aopts := AnthropicOptions{StreamOptions: base}
+	settings.applyTo(&aopts)
 	if opts != nil {
 		// The unified option carries only pi's "auto"/"none"; buildParams wraps a
 		// bare string as {type: ...}, which is the shape those two need.
@@ -617,6 +673,7 @@ func StreamAnthropic(ctx context.Context, model *ai.Model, req ai.TranscriptCont
 		oauth := authToken == "" &&
 			model.Provider != "github-copilot" &&
 			isOAuthToken(apiKey)
+		claudeCodeToolNames := opts.claudeCodeToolNames(oauth)
 
 		// threadSessionID is the session whose requests may use message threads,
 		// "" when threads do not apply: they need a session id, prompt caching
@@ -1050,7 +1107,7 @@ func StreamAnthropic(ctx context.Context, model *ai.Model, req ai.TranscriptCont
 				case "tool_use":
 					id, _ := rawString(block["id"])
 					name, _ := rawString(block["name"])
-					if oauth {
+					if claudeCodeToolNames {
 						if name, err = claudeCodeNameOf(block["name"], currentTools); err != nil {
 							return err
 						}
@@ -1251,7 +1308,7 @@ func StreamAnthropic(ctx context.Context, model *ai.Model, req ai.TranscriptCont
 		// still fails it here, as pi's read of its `.type` throws.
 		materialize()
 		if thread != nil {
-			anthropicThreads.record(model, thread, params, output, oauth, compat.allowEmptySignature)
+			anthropicThreads.record(model, thread, params, output, claudeCodeToolNames, compat.allowEmptySignature)
 		}
 		if err := appendAnthropicInputTransformationsDiagnostic(output, inputTransformations); err != nil {
 			fail(err)
@@ -1653,6 +1710,7 @@ func buildAnthropicParams(model *ai.Model, req ai.TranscriptContext, oauth bool,
 	}
 	_, cc := getCacheControl(model, retention, env)
 	compat := getAnthropicCompat(model)
+	claudeCodeToolNames := opts.claudeCodeToolNames(oauth)
 
 	maxTokens := model.MaxTokens
 	if opts != nil && opts.MaxTokens != nil {
@@ -1690,7 +1748,7 @@ func buildAnthropicParams(model *ai.Model, req ai.TranscriptContext, oauth bool,
 	// whether any strict:"prefer" tool came out strict.
 	hasPreferredStrictTools := false
 	convertToolDefinitions := func(tools []ai.Tool, toolCC *cacheControl) ([]map[string]any, error) {
-		definitions, err := convertAnthropicTools(tools, oauth, compat.supportsEagerToolInputStreaming, compat.supportsStrictTools, toolCC, disablePreferredStrictTools)
+		definitions, err := convertAnthropicTools(tools, claudeCodeToolNames, compat.supportsEagerToolInputStreaming, compat.supportsStrictTools, toolCC, disablePreferredStrictTools)
 		if err != nil {
 			return nil, err
 		}
@@ -1729,7 +1787,7 @@ func buildAnthropicParams(model *ai.Model, req ai.TranscriptContext, oauth bool,
 		managedProvider = model.Provider
 	}
 	messages, assistantLevels, err := convertAnthropicMessages(
-		conversationMessages, oauth, cc, compat.allowEmptySignature, managedProvider, inlineDefinitions)
+		conversationMessages, claudeCodeToolNames, cc, compat.allowEmptySignature, managedProvider, inlineDefinitions)
 	if err != nil {
 		return anthropicParams{}, err
 	}
@@ -1949,11 +2007,11 @@ func isAnthropicStrictUnsupportedKeyword(key string, value any) bool {
 // convertAnthropicTools is pi's convertTools. disablePreferredStrictTools sends
 // every strict:"prefer" tool non-strict without resolving it (the strict-tool
 // fallback, upstream d4d53612b).
-func convertAnthropicTools(tools []ai.Tool, oauth, eager, supportsStrictTools bool, cc *cacheControl, disablePreferredStrictTools bool) ([]map[string]any, error) {
+func convertAnthropicTools(tools []ai.Tool, claudeCodeToolNames, eager, supportsStrictTools bool, cc *cacheControl, disablePreferredStrictTools bool) ([]map[string]any, error) {
 	out := make([]map[string]any, len(tools))
 	for i, t := range tools {
 		name := t.Name
-		if oauth {
+		if claudeCodeToolNames {
 			name = toClaudeCodeName(name)
 		}
 		strict := false
@@ -2065,7 +2123,7 @@ func convertAnthropicTools(tools []ai.Tool, oauth, eager, supportsStrictTools bo
 // convertToolDefinitions is set — pi's converter for the inline definitions,
 // nil when tool changes are not native. Its error (a tool that requires strict
 // sampling it cannot have) fails the request.
-func convertAnthropicMessages(transformed []ai.Message, oauth bool, cc *cacheControl, allowEmptySig bool, managedProvider string, convertToolDefinitions func([]ai.Tool) ([]map[string]any, error)) ([]map[string]any, map[int]string, error) {
+func convertAnthropicMessages(transformed []ai.Message, claudeCodeToolNames bool, cc *cacheControl, allowEmptySig bool, managedProvider string, convertToolDefinitions func([]ai.Tool) ([]map[string]any, error)) ([]map[string]any, map[int]string, error) {
 	// Seeded non-nil, like pi's `const params: MessageParam[] = []`: a transcript
 	// that converts to nothing must still marshal as `[]`, and a nil slice would
 	// marshal as `null`.
@@ -2089,7 +2147,7 @@ func convertAnthropicMessages(transformed []ai.Message, oauth bool, cc *cacheCon
 		pendingSystemMessages = nil
 	}
 	toolReference := func(name string) map[string]any {
-		if oauth {
+		if claudeCodeToolNames {
 			name = toClaudeCodeName(name)
 		}
 		return map[string]any{"type": "tool_reference", "name": name}
@@ -2143,7 +2201,7 @@ func convertAnthropicMessages(transformed []ai.Message, oauth bool, cc *cacheCon
 			}
 			params = append(params, map[string]any{"role": "user", "content": blocks})
 		} else if am, ok := asAssistantMsg(m); ok {
-			blocks := convertAssistantBlocks(am, oauth, allowEmptySig)
+			blocks := convertAssistantBlocks(am, claudeCodeToolNames, allowEmptySig)
 			if len(blocks) == 0 {
 				continue
 			}
@@ -2231,7 +2289,7 @@ func convertUserBlocks(content ai.ContentList) []any {
 	return blocks
 }
 
-func convertAssistantBlocks(am *ai.AssistantMessage, oauth, allowEmptySig bool) []any {
+func convertAssistantBlocks(am *ai.AssistantMessage, claudeCodeToolNames, allowEmptySig bool) []any {
 	var blocks []any
 	for _, b := range am.Content {
 		switch v := b.(type) {
@@ -2265,7 +2323,7 @@ func convertAssistantBlocks(am *ai.AssistantMessage, oauth, allowEmptySig bool) 
 			}
 		case ai.ToolCall:
 			name := v.Name
-			if oauth {
+			if claudeCodeToolNames {
 				name = toClaudeCodeName(name)
 			}
 			blocks = append(blocks, map[string]any{"type": "tool_use", "id": v.ID, "name": name, "input": orEmptyArguments(v)})
@@ -2859,15 +2917,10 @@ func RegisterAnthropic() {
 
 // anthropicApiProvider is the anthropic-messages api's built-in implementation.
 func anthropicApiProvider() ai.ApiProvider {
+	streams := AnthropicMessagesStreams(AnthropicMessagesSettings{})
 	return ai.ApiProvider{
-		Api: ai.APIAnthropicMessages,
-		Stream: func(ctx context.Context, model *ai.Model, req ai.TranscriptContext, opts *ai.StreamOptions) *ai.AssistantMessageEventStream {
-			aopts := &AnthropicOptions{}
-			if opts != nil {
-				aopts.StreamOptions = *opts
-			}
-			return StreamAnthropic(ctx, model, req, aopts)
-		},
-		StreamSimple: StreamSimpleAnthropic,
+		Api:          ai.APIAnthropicMessages,
+		Stream:       streams.Stream,
+		StreamSimple: streams.StreamSimple,
 	}
 }

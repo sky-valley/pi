@@ -278,7 +278,7 @@ func (s *anthropicThreadStore) prepare(model *ai.Model, sessionID string, params
 // record is pi's recordThreadReply: it notes where the session's next request
 // can continue — after output, the clean reply to thread, whose full request
 // was params.
-func (s *anthropicThreadStore) record(model *ai.Model, thread *anthropicThreadRequest, params map[string]any, output *ai.AssistantMessage, oauth, allowEmptySignature bool) {
+func (s *anthropicThreadStore) record(model *ai.Model, thread *anthropicThreadRequest, params map[string]any, output *ai.AssistantMessage, claudeCodeToolNames, allowEmptySignature bool) {
 	// The response model is set only when another model answered, such as a
 	// server-side fallback; the server does not store those replies, so they
 	// cannot be continued.
@@ -293,7 +293,7 @@ func (s *anthropicThreadStore) record(model *ai.Model, thread *anthropicThreadRe
 	// the assistant message (transformMessages adds placeholder results for
 	// trailing tool calls).
 	converted, _, err := convertAnthropicMessages(
-		transformMessages([]ai.Message{output}, model, normalizeToolCallID), oauth, nil, allowEmptySignature, "", nil)
+		transformMessages([]ai.Message{output}, model, normalizeToolCallID), claudeCodeToolNames, nil, allowEmptySignature, "", nil)
 	if err != nil {
 		return
 	}

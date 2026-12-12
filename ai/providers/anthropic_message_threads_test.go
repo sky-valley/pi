@@ -870,6 +870,24 @@ func TestAnthropicThreadMatchesClaudeCodeToolNamesWithOAuth(t *testing.T) {
 	wantThread(t, "next", h.sent()[1], threadContinue("msg_oauth"))
 }
 
+// With an OAuth token and the tool names kept, the recorded reply carries the
+// names the request sent, so the next turn continues the thread (upstream
+// 4377bdf8c: recordThreadReply converts with claudeCodeToolNames).
+func TestAnthropicThreadKeepsToolNamesWithOAuthWhenAsked(t *testing.T) {
+	h := newThreadHarness(t)
+	h.push(func(r threadWireRequest) *http.Response {
+		return threadReply(r, threadReplySpec{id: "msg_oauth", toolCalls: []threadToolCall{{"toolu_1", "read", map[string]any{"value": "x"}}}})
+	})
+	off := false
+	oauth := func(o *AnthropicOptions) { o.APIKey, o.ClaudeCodeToolNames = "sk-ant-oat-test", &off }
+	tools := []ai.Tool{threadTool("read")}
+	messages := []ai.Message{threadUser("read it")}
+	h.say(t, &messages, threadTurn{tools: tools, options: oauth})
+	messages = append(messages, threadToolResult("toolu_1", "read"))
+	h.say(t, &messages, threadTurn{tools: tools, options: oauth})
+	wantThread(t, "next", h.sent()[1], threadContinue("msg_oauth"))
+}
+
 func TestAnthropicThreadDisableContinuationKeepsConversationThread(t *testing.T) {
 	h := newThreadHarness(t)
 	messages := []ai.Message{threadUser("first")}
