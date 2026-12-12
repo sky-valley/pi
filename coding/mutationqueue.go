@@ -36,13 +36,15 @@ func mutationQueueKey(path string) (string, error) {
 	}
 	// Follow symlinks so two paths to the same file share a lock. Missing paths
 	// (file not created yet) fall back to the absolute path; any other realpath
-	// error propagates like pi's getMutationQueueKey.
+	// error propagates like pi's getMutationQueueKey. Both fold platform casing:
+	// a missing file has no real path, so on Windows `a.txt` and `A.txt` would
+	// otherwise get separate queues for one file (upstream ef78485a9).
 	real, err := filepath.EvalSymlinks(abs)
 	if err == nil {
-		return real, nil
+		return pathComparisonKey(real), nil
 	}
 	if isMissingPathError(err) {
-		return abs, nil
+		return pathComparisonKey(abs), nil
 	}
 	return "", err
 }

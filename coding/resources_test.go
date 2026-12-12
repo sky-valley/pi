@@ -4,6 +4,7 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"runtime"
 	"strings"
 	"testing"
 )
@@ -298,5 +299,89 @@ func TestFindNodePackageDir(t *testing.T) {
 				t.Fatalf("findNodePackageDir(%q) = %q, want %q", start, got, want)
 			}
 		})
+	}
+}
+
+// symlinkOrSkip creates a symlink, skipping the test where the platform does
+// not allow it (Windows without developer mode).
+func symlinkOrSkip(t *testing.T, target, link string) {
+	t.Helper()
+	if err := os.MkdirAll(filepath.Dir(link), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(target, link); err != nil {
+		t.Skipf("symlinks unavailable: %v", err)
+	}
+}
+
+// Upstream ef78485a9 (#12534): context files dedupe by real path, so a global
+// AGENTS.md reached through a symlinked agent dir that names an ancestor loads
+// once, under the path found first.
+func TestContextFileGlobalLoadedOnceThroughSymlinkedAgentDir(t *testing.T) {
+	home := isolatedHome(t)
+	agentDir := filepath.Join(home, ConfigDirName, "agent")
+	sharedDir := filepath.Join(t.TempDir(), "shared")
+	projectDir := filepath.Join(sharedDir, "project")
+	writeFile(t, filepath.Join(sharedDir, "AGENTS.md"), "shared instructions")
+	if err := os.MkdirAll(projectDir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	symlinkOrSkip(t, sharedDir, agentDir)
+
+	got := contextPaths(LoadProjectContextFiles(projectDir))
+	if want := []string{filepath.Join(agentDir, "AGENTS.md")}; !reflect.DeepEqual(got, want) {
+		t.Fatalf("got %q, want %q", got, want)
+	}
+}
+
+// Upstream ef78485a9 (#8116): an ancestor AGENTS.md that symlinks to the
+// global file is the same file and loads once.
+func TestContextFileAncestorSymlinkToGlobalLoadedOnce(t *testing.T) {
+	home := isolatedHome(t)
+	agentDir := filepath.Join(home, ConfigDirName, "agent")
+	cwd := t.TempDir()
+	writeFile(t, filepath.Join(agentDir, "AGENTS.md"), "global instructions")
+	symlinkOrSkip(t, filepath.Join(agentDir, "AGENTS.md"), filepath.Join(cwd, "AGENTS.md"))
+
+	got := contextPaths(LoadProjectContextFiles(cwd))
+	if want := []string{filepath.Join(agentDir, "AGENTS.md")}; !reflect.DeepEqual(got, want) {
+		t.Fatalf("got %q, want %q", got, want)
+	}
+}
+
+// Upstream ef78485a9 (#13004): on Windows the agent dir can differ from disk
+// only in casing (`C:\Temp\demo` vs `C:\Temp\Demo`) and still name an
+// ancestor's file. Needs a case-insensitive filesystem, so Windows only, as
+// upstream gates it.
+func TestContextFileGlobalLoadedOnceAcrossCasing(t *testing.T) {
+	if runtime.GOOS != "windows" {
+		t.Skip("needs a case-insensitive filesystem")
+	}
+	tmp := t.TempDir()
+	demoDir := filepath.Join(tmp, "Demo")
+	projectDir := filepath.Join(demoDir, ConfigDirName, "agent", "proj")
+	writeFile(t, filepath.Join(demoDir, ConfigDirName, "agent", "AGENTS.md"), "demo instructions")
+	if err := os.MkdirAll(projectDir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	// The agent dir is derived from the home dir; name it in other casing.
+	t.Setenv("HOME", filepath.Join(tmp, "demo"))
+	t.Setenv("USERPROFILE", filepath.Join(tmp, "demo"))
+
+	assertContents(t, contextContents(LoadProjectContextFiles(projectDir)), "demo instructions")
+}
+
+// Upstream ef78485a9: dedupe is by file identity, not content.
+func TestContextFileDistinctFilesWithIdenticalContentKept(t *testing.T) {
+	home := isolatedHome(t)
+	agentDir := filepath.Join(home, ConfigDirName, "agent")
+	cwd := t.TempDir()
+	writeFile(t, filepath.Join(agentDir, "AGENTS.md"), "same instructions")
+	writeFile(t, filepath.Join(cwd, "AGENTS.md"), "same instructions")
+
+	got := contextPaths(LoadProjectContextFiles(cwd))
+	want := []string{filepath.Join(agentDir, "AGENTS.md"), filepath.Join(cwd, "AGENTS.md")}
+	if !reflect.DeepEqual(got, want) {
+		t.Fatalf("got %q, want %q", got, want)
 	}
 }

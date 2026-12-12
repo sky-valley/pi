@@ -231,6 +231,10 @@ func LoadProjectContextFiles(cwd string) []ContextFile {
 	agentDir := AgentDir()
 
 	var files []ContextFile
+	// Keyed by real path and platform casing: the agent dir can name an
+	// ancestor's file through a symlink or, on Windows, in other casing
+	// (`C:\Temp\demo` vs `C:\Temp\Demo`), and one file must be injected only
+	// once. The path found first is the one displayed (upstream ef78485a9).
 	seen := map[string]bool{}
 
 	// An absent agent dir (no home) contributes no GLOBAL context file. Without
@@ -238,7 +242,7 @@ func LoadProjectContextFiles(cwd string) []ContextFile {
 	// repository's own file — as though it were the user's global one.
 	if gc, ok := loadContextFileFromDir(agentDir); ok && agentDir != "" {
 		files = append(files, gc)
-		seen[gc.Path] = true
+		seen[resourcePathKey(gc.Path)] = true
 	}
 
 	// A nested linked worktree's context file shadows the main repo's copy of
@@ -252,10 +256,11 @@ func LoadProjectContextFiles(cwd string) []ContextFile {
 	current := cwd
 	for {
 		if cf, ok := loadContextFileFromDir(current); ok &&
-			!(hasShadowed && filepath.Join(canonicalizePath(current), filepath.Base(cf.Path)) == shadowed) &&
-			!seen[cf.Path] {
-			ancestors = append([]ContextFile{cf}, ancestors...)
-			seen[cf.Path] = true
+			!(hasShadowed && filepath.Join(canonicalizePath(current), filepath.Base(cf.Path)) == shadowed) {
+			if key := resourcePathKey(cf.Path); !seen[key] {
+				ancestors = append([]ContextFile{cf}, ancestors...)
+				seen[key] = true
+			}
 		}
 		parent := filepath.Dir(current)
 		if parent == current {

@@ -32,6 +32,15 @@ func pathComparisonKey(path string) string {
 	return resolved
 }
 
+// resourcePathKey is pi's getResourcePathKey (core/source-info.ts): the key
+// that dedupes resource files by identity, so one file reached through a
+// symlink or, on Windows, in other casing counts once. pi passes synthetic
+// paths (`<builtin:...>`) through unchanged; this port has no synthetic
+// resource paths, so every path is canonicalized.
+func resourcePathKey(path string) string {
+	return pathComparisonKey(canonicalizePath(path))
+}
+
 // pathsEqual reports whether two paths name the same location by their
 // pathComparisonKey (pi pathsEqual).
 func pathsEqual(left, right string) bool {

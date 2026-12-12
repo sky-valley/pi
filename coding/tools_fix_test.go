@@ -1006,3 +1006,45 @@ func TestGetShellConfigCustomShellPath(t *testing.T) {
 		t.Fatalf("error\n got: %q\nwant: %q", got, want)
 	}
 }
+
+// Upstream ef78485a9 file-mutation-queue.test.ts "on Windows": a file that does
+// not exist yet has no real path, so its queue key must still fold casing or
+// `new.txt` and `NEW.txt` get separate queues for one file.
+func TestMutationQueueMissingFileSharesQueueAcrossCasing(t *testing.T) {
+	dir := t.TempDir()
+	simulateCaseInsensitivePaths(t, true)
+
+	var (
+		mu    sync.Mutex
+		order []string
+	)
+	record := func(s string) {
+		mu.Lock()
+		order = append(order, s)
+		mu.Unlock()
+	}
+	lowerStarted := make(chan struct{})
+	upperDone := make(chan struct{})
+	go func() {
+		defer close(upperDone)
+		<-lowerStarted
+		withFileMutationQueue(filepath.Join(dir, "NEW.txt"), func() (int, error) {
+			record("upper:start")
+			record("upper:end")
+			return 0, nil
+		})
+	}()
+	withFileMutationQueue(filepath.Join(dir, "new.txt"), func() (int, error) {
+		record("lower:start")
+		close(lowerStarted)
+		time.Sleep(30 * time.Millisecond)
+		record("lower:end")
+		return 0, nil
+	})
+	<-upperDone
+
+	want := []string{"lower:start", "lower:end", "upper:start", "upper:end"}
+	if !reflect.DeepEqual(order, want) {
+		t.Fatalf("order = %q, want %q", order, want)
+	}
+}
