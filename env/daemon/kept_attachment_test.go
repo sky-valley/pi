@@ -6,6 +6,7 @@ import (
 	"bufio"
 	"encoding/json"
 	"os"
+	"sync"
 	"testing"
 	"time"
 
@@ -30,12 +31,8 @@ func TestKeptAttachmentIsRegisteredBeforeItsEventGoesOut(t *testing.T) {
 	// Holding the output's lock stalls follow the moment it sends its event:
 	// the attachment must already be registered by then.
 	out.mu.Lock()
-	locked := true
-	defer func() {
-		if locked {
-			out.mu.Unlock()
-		}
-	}()
+	unlock := sync.OnceFunc(out.mu.Unlock)
+	defer unlock()
 	done := make(chan struct{})
 	go func() {
 		defer close(done)
@@ -56,8 +53,7 @@ func TestKeptAttachmentIsRegisteredBeforeItsEventGoesOut(t *testing.T) {
 			break
 		}
 	}
-	out.mu.Unlock()
-	locked = false
+	unlock()
 	holder.Close()
 	<-done
 	if !registered {
