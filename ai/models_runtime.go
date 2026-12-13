@@ -1515,6 +1515,11 @@ func (m *modelsImpl) Login(
 	if login == nil {
 		return nil, newModelsError(ErrAuth, p.Name()+" does not support "+string(authType)+" login", nil)
 	}
+	// The interaction reaches the flow as the app's own value, so a flow's
+	// type assertion for AuthRedirectCatcher sees the app's catcher (pi binds
+	// catchRedirect into the spread interaction, upstream a777bd5ff). A
+	// future wrapper here must forward it.
+	//
 	// pi races the login operation itself (models.ts:558), not the store
 	// mutation that follows it: a provider login flow that ignores its signal
 	// must not hold an aborted caller.

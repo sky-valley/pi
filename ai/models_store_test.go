@@ -39,3 +39,19 @@ func TestModelsStoreEntryEtagRoundTrip(t *testing.T) {
 		t.Errorf("Etag = %q, want %q", got.Etag, `"abc123"`)
 	}
 }
+
+// TestModelsStoreEntrySourceRoundTrip locks that the store preserves the
+// catalog's source verbatim across Write/Read (upstream a777bd5ff).
+func TestModelsStoreEntrySourceRoundTrip(t *testing.T) {
+	store := NewInMemoryModelsStore()
+	if err := store.Write(context.Background(), "p", ModelsStoreEntry{Source: "https://gateway.example"}); err != nil {
+		t.Fatalf("write: %v", err)
+	}
+	got, err := store.Read(context.Background(), "p")
+	if err != nil || got == nil {
+		t.Fatalf("read: %+v (err %v)", got, err)
+	}
+	if got.Source != "https://gateway.example" {
+		t.Errorf("Source = %q, want %q", got.Source, "https://gateway.example")
+	}
+}

@@ -159,6 +159,11 @@ type AuthPrompt struct {
 	Message     string
 	Placeholder string
 	Options     []AuthSelectOption // select only
+	// Default (select only) is the option an app may pick without asking (one
+	// of Options' ids), e.g. a browser login over a headless one; a CLI may
+	// preselect it. Apps that ignore it ask as before. "" names none (pi
+	// `default?`, upstream a777bd5ff).
+	Default string
 }
 
 // AuthEvent is a login progress event (info / auth_url / device_code /
@@ -198,6 +203,68 @@ type AuthEvent struct {
 	Links                []AuthInfoLink // info only
 }
 
+// AuthRedirectAcceptsType names which addresses a login flow can send the
+// browser back to (pi AuthRedirectAccepts["type"], upstream a777bd5ff).
+type AuthRedirectAcceptsType string
+
+const (
+	// AuthRedirectExact accepts only URI, e.g.
+	// http://localhost:1455/auth/callback registered for OpenAI Codex.
+	AuthRedirectExact AuthRedirectAcceptsType = "exact"
+	// AuthRedirectLoopback accepts any http://localhost or http://127.0.0.1
+	// address with an explicit port; with Path, only that path.
+	AuthRedirectLoopback AuthRedirectAcceptsType = "loopback"
+	// AuthRedirectAny accepts any https address, or a loopback address as for
+	// AuthRedirectLoopback.
+	AuthRedirectAny AuthRedirectAcceptsType = "any"
+)
+
+// AuthRedirectAccepts is the addresses a login flow can send the browser back
+// to, as its provider accepts them (pi AuthRedirectAccepts).
+type AuthRedirectAccepts struct {
+	Type AuthRedirectAcceptsType
+	URI  string // exact only
+	Path string // loopback only; "" accepts any path
+}
+
+// AuthRedirectRequest is a login flow's request to the app to catch the
+// browser's redirect for it (pi AuthRedirectRequest). pi's required `signal`
+// is the context passed to CatchRedirect beside it.
+type AuthRedirectRequest struct {
+	Accepts AuthRedirectAccepts
+	// State is the `state` the redirect carries; "" when the provider sends
+	// none. The app catches only a redirect with this state; the flow checks
+	// it again.
+	State string
+}
+
+// AuthRedirect is a redirect the app catches for a login flow (pi
+// AuthRedirect).
+type AuthRedirect struct {
+	// URI is the address the flow puts into the authorization request; one of
+	// the request's Accepts.
+	URI string
+	// Wait returns the full address the browser reached (with code and state,
+	// or error), as a pasted redirect URL would give it. It fails when the app
+	// can no longer catch it; the login then fails.
+	Wait func() (string, error)
+}
+
+// AuthRedirectCatcher is pi's optional AuthInteraction.catchRedirect member
+// (upstream a777bd5ff): an AuthInteraction that also implements it catches
+// the browser's redirect for a browser sign-in itself, e.g. on its own web
+// server when the browser cannot reach the flow's loopback listener. A login
+// flow discovers it by type assertion on the interaction it was handed.
+//
+// CatchRedirect answers (nil, nil) when it cannot for this request; the flow
+// then listens itself, as without this interface. Pasting the redirect URL
+// stays possible either way. ctx is done once the flow no longer waits for
+// the redirect (it arrived, the code was pasted, the login failed or was
+// cancelled): stop catching.
+type AuthRedirectCatcher interface {
+	CatchRedirect(ctx context.Context, request AuthRedirectRequest) (*AuthRedirect, error)
+}
+
 // AuthInteraction serves both api-key and OAuth login flows (pi
 // AuthInteraction; renamed upstream from AuthLoginCallbacks in ff28097a).
 // Prompt returns the entered/selected string (select returns the option id) or
@@ -208,6 +275,10 @@ type AuthEvent struct {
 // cancellation on the context.Context that accompanies the interaction, so the
 // interaction type itself is unchanged and every provider Login receives a
 // non-nil ctx — pi's "always a concrete signal" guarantee.
+//
+// pi's optional catchRedirect member is the separate AuthRedirectCatcher
+// interface; Models.Login hands the interaction to the provider unwrapped, so
+// a flow's type assertion for it sees the app's own value.
 type AuthInteraction interface {
 	Prompt(prompt AuthPrompt) (string, error)
 	Notify(event AuthEvent)

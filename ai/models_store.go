@@ -32,6 +32,11 @@ type ModelsStoreEntry struct {
 	// (pi etag?, upstream b1c444d9). Latent in the SDK: consumed by hosts that
 	// revalidate remote catalogs against their last-seen ETag.
 	Etag string `json:"etag,omitempty"`
+	// Source is where the provider fetched the catalog from, for a provider
+	// whose source can change between runs (Radius: its gateway's origin);
+	// "" when unset (pi source?, upstream a777bd5ff). Stored verbatim; the
+	// provider ignores a catalog of another source.
+	Source string `json:"source,omitempty"`
 }
 
 // ModelsStore is persistent model-catalog storage keyed by provider id. Apps
@@ -70,9 +75,7 @@ func (s *InMemoryModelsStore) Read(ctx context.Context, providerID string) (*Mod
 	if !ok {
 		return nil, nil
 	}
-	out := ModelsStoreEntry{Models: make([]*Model, len(stored.Models)), LastModified: stored.LastModified, CheckedAt: stored.CheckedAt, Etag: stored.Etag}
-	copy(out.Models, stored.Models)
-	return &out, nil
+	return stored.clone(), nil
 }
 
 // Write stores the entry for a provider, replacing any previous one.
@@ -82,9 +85,7 @@ func (s *InMemoryModelsStore) Write(ctx context.Context, providerID string, entr
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	stored := ModelsStoreEntry{Models: make([]*Model, len(entry.Models)), LastModified: entry.LastModified, CheckedAt: entry.CheckedAt, Etag: entry.Etag}
-	copy(stored.Models, entry.Models)
-	s.entries[providerID] = stored
+	s.entries[providerID] = *entry.clone()
 	return nil
 }
 

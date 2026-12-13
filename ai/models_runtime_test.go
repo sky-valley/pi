@@ -653,6 +653,63 @@ func TestModelsLoginForwardsLoginOptions(t *testing.T) {
 	}
 }
 
+// redirectCatchingInteraction is an app interaction that also catches the
+// browser's redirect (pi's class AppInteraction with a catchRedirect method).
+type redirectCatchingInteraction struct {
+	fakeInteraction
+	requests []AuthRedirectRequest
+}
+
+func (a *redirectCatchingInteraction) CatchRedirect(_ context.Context, request AuthRedirectRequest) (*AuthRedirect, error) {
+	a.requests = append(a.requests, request)
+	return nil, nil
+}
+
+// Upstream a777bd5ff: "forwards the app's redirect catcher to the login flow,
+// bound to the interaction". Characterization: Go's Login already hands the
+// interaction to the flow unwrapped; this locks that a flow's type assertion
+// for AuthRedirectCatcher reaches the app's catcher, and finds none on an
+// interaction without one.
+func TestModelsLoginForwardsRedirectCatcher(t *testing.T) {
+	var seen []bool
+	m := modelsWithEnv(nil, &CreateModelsOptions{Credentials: NewInMemoryCredentialStore()})
+	m.SetProvider(CreateProvider(CreateProviderOptions{
+		ID: "p1",
+		Auth: ProviderAuth{OAuth: &OAuthAuth{
+			Login: func(ctx context.Context, interaction AuthInteraction, _ *LoginOptions) (*Credential, error) {
+				catcher, ok := interaction.(AuthRedirectCatcher)
+				seen = append(seen, ok)
+				if ok {
+					if _, err := catcher.CatchRedirect(ctx, AuthRedirectRequest{Accepts: AuthRedirectAccepts{Type: AuthRedirectLoopback}}); err != nil {
+						return nil, err
+					}
+				}
+				return &Credential{Type: CredentialOAuth, Access: "a", Refresh: "r", Expires: time.Now().Add(time.Minute).UnixMilli()}, nil
+			},
+		}},
+		API: stubAPI(),
+	}))
+
+	app := &redirectCatchingInteraction{fakeInteraction: fakeInteraction{answer: "unused"}}
+	if _, err := m.Login(context.Background(), "p1", CredentialOAuth, app, nil); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := m.Login(context.Background(), "p1", CredentialOAuth, fakeInteraction{answer: "unused"}, nil); err != nil {
+		t.Fatal(err)
+	}
+
+	accepts := make([]AuthRedirectAccepts, len(app.requests))
+	for i, request := range app.requests {
+		accepts[i] = request.Accepts
+	}
+	if !reflect.DeepEqual(accepts, []AuthRedirectAccepts{{Type: AuthRedirectLoopback}}) {
+		t.Errorf("caught requests accept %+v, want one loopback", accepts)
+	}
+	if !reflect.DeepEqual(seen, []bool{true, false}) {
+		t.Errorf("flow saw a catcher %v, want [true false]", seen)
+	}
+}
+
 // TestModelsLoginLogout mirrors pi "runs provider login and logout through
 // the credential store".
 func TestModelsLoginLogout(t *testing.T) {
