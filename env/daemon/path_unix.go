@@ -2,7 +2,10 @@
 
 package daemon
 
-import "strings"
+import (
+	"slices"
+	"strings"
+)
 
 // Rust's Path operations on Unix, which differ from path/filepath's: a path's
 // "." components and repeated or trailing separators are not components, and
@@ -101,3 +104,24 @@ func stripPathPrefix(prefix, path string) (string, bool) {
 // normalizeCandidate is globset's normalize_path: nothing to do where "/" is
 // the only separator.
 func normalizeCandidate(path string) string { return path }
+
+// samePath is Path's ==: equal components, so repeated or trailing separators
+// and non-leading "." components do not count; ".." stays.
+func samePath(a, b string) bool { return slices.Equal(pathComponents(a), pathComponents(b)) }
+
+// pathComponents is Rust's Path::components on Unix, as strings: a leading
+// "/" (RootDir) or a leading "." (CurDir), then the normal components.
+func pathComponents(path string) []string {
+	var out []string
+	if strings.HasPrefix(path, "/") {
+		out = append(out, "/")
+	} else if path == "." || strings.HasPrefix(path, "./") {
+		out = append(out, ".")
+	}
+	for part := range strings.SplitSeq(path, "/") {
+		if part != "" && part != "." {
+			out = append(out, part)
+		}
+	}
+	return out
+}

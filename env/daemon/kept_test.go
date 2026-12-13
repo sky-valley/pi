@@ -8,6 +8,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
 )
@@ -105,5 +106,29 @@ func TestTheHolderBindsOnlyInItsScopesFolder(t *testing.T) {
 	want := `{"error":{"code":"EINVAL","message":"wrong folder for the terminal's scope"}}` + "\n"
 	if line != want {
 		t.Fatalf("answered %q, want %q", line, want)
+	}
+}
+
+// Rust compares the holder's folder with its scope's as Paths, component by
+// component (holder.rs at 60d7d03d7), so a folder spelled with a trailing or
+// doubled separator, or a "." component, is still the scope's.
+func TestTheHolderTakesItsScopesFolderInAnySpelling(t *testing.T) {
+	request := `{"op":"pty","argv":["true"],"cwd":"/","cols":80,"rows":24,"keep":{"scope":"s"}}`
+	runtime := "pi-env-" + strconv.Itoa(os.Getuid())
+	for _, spell := range []func(tmpdir string) string{
+		func(tmpdir string) string { return tmpdir + "/" + runtime + "/" + scopeName("s") + "/" },
+		func(tmpdir string) string { return tmpdir + "//" + runtime + "/./" + scopeName("s") },
+	} {
+		// Short, so the misspelled socket path stays under sun_path's limit.
+		tmpdir, err := os.MkdirTemp("", "pk")
+		if err != nil {
+			t.Fatal(err)
+		}
+		t.Cleanup(func() { _ = os.RemoveAll(tmpdir) })
+		folder := spell(tmpdir)
+		line, _ := runHolder(t, tmpdir, folder, newTerminalID(), request)
+		if !strings.HasPrefix(line, `{"pid":`) {
+			t.Errorf("holder in %q answered %q, want a pid", folder, line)
+		}
 	}
 }

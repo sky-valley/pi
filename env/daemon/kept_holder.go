@@ -302,7 +302,8 @@ func listenHolder(folder, id, scope string) (*holderListener, *failure) {
 		if !ok {
 			continue
 		}
-		if checked != folder {
+		// Rust compares the two as Paths, by component.
+		if !samePath(checked, folder) {
 			return nil, newFailure("EINVAL", "wrong folder for the terminal's scope")
 		}
 		_ = removeFile(draft)
