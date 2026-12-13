@@ -146,7 +146,9 @@ func (t *RemoteTerminal) Resize(cols, rows int) {
 
 // Close kills the program and everything in its session. A kept terminal is
 // closed for good (CloseTerminal): Wait then returns the killed program's
-// exit code once its output was delivered.
+// exit code once its output was delivered. Close does not wait for
+// confirmation; for teardown, call CloseTerminal before closing the
+// connection.
 func (t *RemoteTerminal) Close() {
 	if t.Kept == "" {
 		t.abort()

@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"runtime"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -282,6 +283,76 @@ func TestKeptTerminalsKeepAnEndedProgramsExitCodeAndOutputUntilClosed(t *testing
 	}
 }
 
+// holderPID is the pid of the holder of the scope's only terminal, from its
+// metadata file.
+func holderPID(t *testing.T, place *keptPlace, id string) int {
+	t.Helper()
+	folder := filepath.Join(place.tmpdir, "pi-env-"+strconv.Itoa(os.Getuid()))
+	scopes, err := os.ReadDir(folder)
+	mustDo(t, err)
+	data, err := os.ReadFile(filepath.Join(folder, scopes[0].Name(), id+".json"))
+	mustDo(t, err)
+	var metadata struct {
+		Holder int `json:"holder"`
+	}
+	mustDo(t, json.Unmarshal(data, &metadata))
+	return metadata.Holder
+}
+
+// heldTerminals counts the pseudo-terminal masters process pid holds open.
+func heldTerminals(t *testing.T, pid int) int {
+	t.Helper()
+	fds := "/proc/" + strconv.Itoa(pid) + "/fd"
+	entries, err := os.ReadDir(fds)
+	mustDo(t, err)
+	held := 0
+	for _, entry := range entries {
+		if target, err := os.Readlink(filepath.Join(fds, entry.Name())); err == nil && target == "/dev/ptmx" {
+			held++
+		}
+	}
+	return held
+}
+
+// Upstream 60d7d03d7: once the program ended only replay is needed, so the
+// holder lets go of the pseudo-terminal; its output and exit code stay.
+func TestKeptTerminalsReleaseThePseudoTerminalOnceTheProgramEnded(t *testing.T) {
+	if runtime.GOOS != "linux" {
+		t.Skip("reads the holder's descriptors from /proc")
+	}
+	place := newKeptPlace(t, "")
+	connection := connectTo(t, place)
+	terminal, err := OpenTerminal(background(), connection, keptOptions(place, "s", []string{"/bin/sh", "-c", "read line; echo bye; exit 7"}, ignoreData, nil))
+	mustDo(t, err)
+	holder := holderPID(t, place, terminal.Kept)
+	if held := heldTerminals(t, holder); held != 1 {
+		t.Fatalf("the holder of a running program holds %d terminals, want 1", held)
+	}
+	terminal.Write([]byte("\n"))
+	if code, err := waitTerminal(t, terminal); err != nil || code != 7 {
+		t.Fatalf("exit %d, %v", code, err)
+	}
+	until(t, func() int { return heldTerminals(t, holder) }, func(held int) bool { return held == 0 })
+	if _, err := terminal.Foreground(background()); errorCode(err) != "EBADF" {
+		t.Fatalf("foreground of an ended terminal: %v", err)
+	}
+	output := &collector{}
+	attached, err := AttachTerminal(background(), connection, AttachTerminalOptions{Scope: "s", ID: terminal.Kept, OnData: output.onTerminal})
+	mustDo(t, err)
+	// Input and a resize after the end are ignored.
+	attached.Write([]byte("ignored\n"))
+	attached.Resize(100, 30)
+	if code, err := waitTerminal(t, attached); err != nil || code != 7 {
+		t.Fatalf("attachment's exit %d, %v", code, err)
+	}
+	if !strings.HasSuffix(output.text(), "bye\r\n") {
+		t.Fatalf("replay %q", output.text())
+	}
+	if terminals := list(t, connection, "s"); len(terminals) != 1 || terminals[0].Cols != 80 || terminals[0].ExitCode == nil || *terminals[0].ExitCode != 7 {
+		t.Fatalf("listed %+v", terminals)
+	}
+}
+
 func TestKeptTerminalsCloseKillsTheProgramAndItsBackgroundJobs(t *testing.T) {
 	place := newKeptPlace(t, "")
 	connection := connectTo(t, place)
@@ -303,6 +374,49 @@ func TestKeptTerminalsCloseKillsTheProgramAndItsBackgroundJobs(t *testing.T) {
 	until(t, func() bool { return alive(job) || alive(terminal.PID) }, func(running bool) bool { return !running })
 	if terminals := list(t, connection, "s"); len(terminals) != 0 {
 		t.Fatalf("after close: %+v", terminals)
+	}
+}
+
+func TestKeptTerminalsRemoveAScopeFolderOnlyAfterItsLastCloseEvenAsAnotherDaemonOpensInIt(t *testing.T) {
+	place := newKeptPlace(t, "")
+	first := connectTo(t, place)
+	second := connectTo(t, place)
+	root := filepath.Join(place.tmpdir, "pi-env-"+strconv.Itoa(os.Getuid()))
+	open := func(connection *Connection) (*RemoteTerminal, error) {
+		return OpenTerminal(background(), connection, keptOptions(place, "s", []string{"/bin/sh"}, ignoreData, nil))
+	}
+	ids := func(connection *Connection) []string {
+		var ids []string
+		for _, terminal := range list(t, connection, "s") {
+			ids = append(ids, terminal.ID)
+		}
+		return ids
+	}
+	active, err := open(first)
+	mustDo(t, err)
+	next, err := open(second)
+	mustDo(t, err)
+	mustDo(t, CloseTerminal(background(), first, "s", active.Kept))
+	if got := ids(first); !slices.Equal(got, []string{next.Kept}) {
+		t.Fatalf("listed %v, want [%s]", got, next.Kept)
+	}
+	// An open racing the close of the scope's last terminal.
+	var last *RemoteTerminal
+	var openErr, closeErr error
+	var wg sync.WaitGroup
+	wg.Go(func() { last, openErr = open(first) })
+	wg.Go(func() { closeErr = CloseTerminal(background(), second, "s", next.Kept) })
+	wg.Wait()
+	mustDo(t, openErr)
+	mustDo(t, closeErr)
+	if got := ids(second); !slices.Equal(got, []string{last.Kept}) {
+		t.Fatalf("listed %v, want [%s]", got, last.Kept)
+	}
+	mustDo(t, CloseTerminal(background(), first, "s", last.Kept))
+	entries, err := os.ReadDir(root)
+	mustDo(t, err)
+	if len(entries) != 0 {
+		t.Fatalf("%s still holds %v", root, entries)
 	}
 }
 

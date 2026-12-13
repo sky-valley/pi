@@ -31,17 +31,23 @@ const (
 	scopeNameLength = 12
 )
 
-// scopeFolder is the folder of scope's kept terminals: with create, it and
-// the runtime folder are created (mode 0700) if missing; without, ok is false
-// when it does not exist. Either folder existing but not a directory of this
-// user closed to others fails with EACCES.
-//
-// The runtime folder is <tmpdir>/pi-env-<uid>, never XDG_RUNTIME_DIR:
+// runtimeFolder is <tmpdir>/pi-env-<uid>, never XDG_RUNTIME_DIR:
 // systemd-logind removes that folder when the user's last session ends (an
 // SSH connection dropping), and the next connection would not find the
-// holders that outlived it.
+// holders.
+func runtimeFolder() string { return joinPath(tmpdir(), "pi-env-"+strconv.Itoa(os.Getuid())) }
+
+// scopePath is the path alone, for the holder's arguments; check both
+// folders before using them (scopeFolder).
+func scopePath(scope string) string { return joinPath(runtimeFolder(), scopeName(scope)) }
+
+// scopeFolder is the private folder of scope's kept terminals; ok is false
+// when it is missing. A holder creates it and the runtime folder (mode 0700,
+// create) just before binding; another holder may remove the empty folder
+// before it is seen. Either folder existing but not a directory of this user
+// closed to others fails with EACCES.
 func scopeFolder(scope string, create bool) (folder string, ok bool, fail *failure) {
-	root := joinPath(tmpdir(), "pi-env-"+strconv.Itoa(os.Getuid()))
+	root := runtimeFolder()
 	if ok, fail := privateFolder(root, create); !ok || fail != nil {
 		return "", false, fail
 	}
@@ -72,7 +78,7 @@ func privateFolder(path string, create bool) (bool, *failure) {
 	}
 	var st unix.Stat_t
 	if err := retry(func() error { return unix.Lstat(path, &st) }); err != nil {
-		if !create && err == unix.ENOENT {
+		if err == unix.ENOENT {
 			return false, nil
 		}
 		return false, ioFailure(err, "lstat", path)
@@ -122,11 +128,14 @@ func socketDraft(folder, id string) string { return joinPath(folder, id+".bind")
 // place.
 func metadataDraft(folder, id string) string { return joinPath(folder, id+".temp") }
 
-// removeTerminalFiles removes a terminal's files.
+// removeTerminalFiles removes a terminal's files, then its folder: only the
+// last holder's removal succeeds, and a new holder whose bind loses the race
+// with it retries (listenHolder).
 func removeTerminalFiles(folder, id string) {
 	for _, path := range []string{socketPath(folder, id), metadataPath(folder, id), socketDraft(folder, id), metadataDraft(folder, id)} {
 		_ = removeFile(path)
 	}
+	_ = retry(func() error { return unix.Rmdir(folder) })
 }
 
 // terminalIDs are the ids of the terminals with files in folder, sorted.

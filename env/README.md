@@ -66,8 +66,10 @@ With `Keep: &env.TerminalKeep{Scope: scope, Tag: tag}`, the program outlives the
 holder process on the machine keeps it and the last 4 MiB of its output. `ListTerminals(ctx, connection, scope)` lists a
 scope's kept terminals, `AttachTerminal(ctx, connection, env.AttachTerminalOptions{Scope, ID, From, OnData})` reattaches
 and replays the output from an offset (`OnData` gets each chunk's offset), `terminal.Detach()` ends an attachment and
-`CloseTerminal` (or `terminal.Close()`) kills the program. A daemon released before it, or on Windows, reports
-`not_supported` (`hello.features` lacks `keptPty`).
+`CloseTerminal` (or `terminal.Close()`) kills the program. When discarding a scope, stop opening terminals in it, then
+call `CloseTerminal(ctx, connection, scope, id)` for each listed terminal, including ended ones. Closing the connection
+only detaches. A daemon released before kept terminals, or on Windows, reports `not_supported` (`hello.features` lacks
+`keptPty`).
 
 ```go
 terminal, err := env.OpenTerminal(ctx, connection, env.TerminalOptions{

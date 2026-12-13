@@ -187,8 +187,8 @@ type Transport interface {
 	// Write sends bytes to the daemon: frames, as on its stdin. Writes come
 	// one at a time, in order; a write that blocks holds only those after it.
 	Write(p []byte) (int, error)
-	// Close ends the stream; the daemon then kills everything it started
-	// for it, as on stdin EOF. It must end a Write in progress, and it may be
+	// Close ends the stream, as on stdin EOF: kept terminals detach, other
+	// programs stop. It must end a Write in progress, and it may be
 	// called from within a TransportEvents method. It returns once the stream
 	// is gone (a daemon's process exited, say): Connection.Close waits for it.
 	Close() error
@@ -440,9 +440,9 @@ func requestJSON(op string, fields any) ([]byte, error) {
 	return out, nil
 }
 
-// Close stops the daemon; it kills everything it started. It returns once a
-// start in progress stopped (the context of CommandFunc and Transport ends)
-// and every transport the connection opened is gone, as far as its Close
+// Close stops the daemon. Kept terminals detach; CloseTerminal ends them.
+// It returns once a start in progress stopped (the context of CommandFunc
+// and Transport ends) and every transport is gone, as far as its Close
 // tells.
 func (c *Connection) Close() {
 	c.mu.Lock()

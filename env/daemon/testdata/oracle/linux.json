@@ -761,7 +761,7 @@
     {
       "label": "keep in an open runtime folder",
       "kind": 3,
-      "json": "{\"code\":\"EACCES\",\"message\":\"Refusing the kept terminals' folder \u003croot\u003e/pi-env-\u003cuid\u003e: it must be a directory owned by this user with mode 0700\",\"path\":\"\u003croot\u003e/pi-env-\u003cuid\u003e\"}"
+      "json": "{\"code\":\"EACCES\",\"message\":\"Refusing the kept terminals' folder \u003croot\u003e/pi-env-\u003cuid\u003e: it must be a directory owned by this user with mode 0700\"}"
     },
     {
       "label": "attach in an open runtime folder",

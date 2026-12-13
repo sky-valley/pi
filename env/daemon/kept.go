@@ -56,13 +56,7 @@ func keptStart(id uint32, json any, out *output, ctl *control, terms *terminals)
 	if fail != nil {
 		return nil, fail
 	}
-	folder, ok, fail := scopeFolder(scope, true)
-	if fail != nil {
-		return nil, fail
-	}
-	if !ok {
-		return nil, unknownKept()
-	}
+	folder := scopePath(scope)
 	terminal := newTerminalID()
 	if fail := checkSocketPath(socketPath(folder, terminal)); fail != nil {
 		return nil, fail

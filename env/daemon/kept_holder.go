@@ -90,9 +90,8 @@ type holder struct {
 	tag               any
 	pid               int
 	startedAt         uint64
-	term              *terminal
-	// stop stops the reader of the program's output once the end is
-	// recorded.
+	// stop stops the reader and the writer of the program's terminal once
+	// the end is recorded.
 	stop       *atomic.Bool
 	registered registration
 
@@ -100,10 +99,12 @@ type holder struct {
 	ring ring
 	cols uint16
 	rows uint16
-	// exitCode is the exit code, once exited: the program ended and its
-	// output was collected.
+	// running is the program's terminal (its master and input) while it
+	// runs, nil once it ended and its output was collected: replay needs
+	// neither a pseudo-terminal nor a goroutine waiting for input.
+	running *terminal
+	// exitCode is the exit code once running is nil.
 	exitCode int64
-	exited   bool
 	// sending counts the attachments still sending output.
 	sending int
 	closing bool
@@ -157,6 +158,9 @@ func hold(args []string) int {
 		return 2
 	}
 	folder, id := args[0], args[1]
+	if !validTerminalID(id) {
+		return 2
+	}
 	request, _ := io.ReadAll(os.Stdin)
 	// Without a terminal of its own the holder gets no hangup anyway; this
 	// keeps one sent to it by mistake from ending every kept program. Caught,
@@ -164,7 +168,7 @@ func hold(args []string) int {
 	// broken pipe is an error, as in Rust.
 	sink := make(chan os.Signal, 1)
 	signal.Notify(sink, syscall.SIGHUP, syscall.SIGPIPE)
-	h, listener, messages, fail := startHold(folder, id, request)
+	h, messages, fail := startHold(folder, id, request)
 	var report object
 	if fail != nil {
 		report = object{"error": fail.json()}
@@ -178,32 +182,34 @@ func hold(args []string) int {
 	// The daemon's pipes are no business of the holder's: a connection over
 	// SSH must close when the daemon exits.
 	detachStdio()
-	go h.accept(listener)
 	h.collect(messages)
 	return h.linger()
 }
 
 // startHold binds the socket, starts the program and the goroutines that
-// serve it, and writes the metadata.
-func startHold(folder, id string, data []byte) (*holder, *holderListener, <-chan commandMessage, *failure) {
+// serve it (the socket's among them, so a running program is reported only
+// with something to serve the request to close it: Rust fails the start if
+// that thread cannot spawn, which a goroutine cannot), and writes the
+// metadata.
+func startHold(folder, id string, data []byte) (*holder, <-chan commandMessage, *failure) {
 	json := parseJSON(data)
 	if json == nil {
-		return nil, nil, nil, newFailure("EINVAL", "invalid request: not a JSON value")
+		return nil, nil, newFailure("EINVAL", "invalid request: not a JSON value")
 	}
 	scope, ok := asString(get(get(json, "keep"), "scope"))
 	if !ok {
-		return nil, nil, nil, newFailure("EINVAL", "keep needs scope")
+		return nil, nil, newFailure("EINVAL", "keep needs scope")
 	}
 	request, fail := ptyRequestFromJSON(json)
 	if fail != nil {
-		return nil, nil, nil, fail
+		return nil, nil, fail
 	}
 	if !pathExists(request.cwd) {
-		return nil, nil, nil, newFailure("spawn_error", "Working directory does not exist: "+request.cwd)
+		return nil, nil, newFailure("spawn_error", "Working directory does not exist: "+request.cwd)
 	}
-	listener, fail := listenHolder(folder, id)
+	listener, fail := listenHolder(folder, id, scope)
 	if fail != nil {
-		return nil, nil, nil, fail
+		return nil, nil, fail
 	}
 	failed := func(err error) *failure {
 		listener.close()
@@ -212,7 +218,7 @@ func startHold(folder, id string, data []byte) (*holder, *holderListener, <-chan
 	}
 	master, process, err := spawnPty(request)
 	if err != nil {
-		return nil, nil, nil, failed(err)
+		return nil, nil, failed(err)
 	}
 	pid := process.pid
 	// As for pty: once the program exits, the rest of its session is killed
@@ -222,9 +228,10 @@ func startHold(folder, id string, data []byte) (*holder, *holderListener, <-chan
 		killTree(pid)
 		_, _ = process.wait()
 		master.Close()
-		return nil, nil, nil, failed(err)
+		return nil, nil, failed(err)
 	}
 	registered := newGroups().register(pid)
+	term := &terminal{input: newQueue[input](), master: master, pid: pid}
 	h := &holder{
 		folder:     folder,
 		id:         id,
@@ -232,29 +239,28 @@ func startHold(folder, id string, data []byte) (*holder, *holderListener, <-chan
 		tag:        get(get(json, "keep"), "tag"),
 		pid:        pid,
 		startedAt:  uint64(time.Now().UnixMilli()),
-		term:       &terminal{input: newQueue[input](), master: master, pid: pid},
 		stop:       new(atomic.Bool),
 		registered: registered,
 		cols:       request.cols,
 		rows:       request.rows,
+		running:    term,
 		changed:    make(chan struct{}),
 	}
 	messages := make(chan commandMessage, 64)
 	// The holder always reads, so a slow attachment never slows the program;
 	// it skips ahead instead.
 	go func() {
-		h.term.read(h.stop, func(b []byte) bool {
+		term.read(h.stop, func(b []byte) bool {
 			messages <- commandMessage{data: b}
 			return true
 		})
 		messages <- commandMessage{ended: true}
 	}()
 	go func() {
-		never := new(atomic.Bool)
 		for {
-			in, ok := h.term.input.pop()
-			if !ok || !h.term.writeAll(in.data, never) {
-				h.term.input.close()
+			in, ok := term.input.pop()
+			if !ok || !term.writeAll(in.data, h.stop) {
+				term.input.close()
 				return
 			}
 		}
@@ -263,7 +269,8 @@ func startHold(folder, id string, data []byte) (*holder, *holderListener, <-chan
 	h.mu.Lock()
 	h.writeMetadata()
 	h.mu.Unlock()
-	return h, listener, messages, nil
+	go h.accept(listener)
+	return h, messages, nil
 }
 
 // holderListener is the holder's listening socket and the inode it was
@@ -277,28 +284,39 @@ func (l *holderListener) close() { unix.Close(l.fd) }
 
 // listenHolder binds the socket under a draft name and renames it into
 // place, so a socket file at its path always listens: a client refused there
-// may remove it as stale.
-func listenHolder(folder, id string) (*holderListener, *failure) {
+// may remove it as stale. It creates scope's folders first; folder must be
+// theirs.
+func listenHolder(folder, id, scope string) (*holderListener, *failure) {
 	draft, path := socketDraft(folder, id), socketPath(folder, id)
 	if fail := checkSocketPath(path); fail != nil {
 		return nil, fail
 	}
-	_ = removeFile(draft)
-	fd, err := unixSocket()
-	if err == nil {
-		err = unix.Bind(fd, &unix.SockaddrUnix{Name: draft})
+	// The last holder can remove the empty folder between mkdir and bind.
+	// Once bound, even the draft keeps it.
+	var fd int
+	for {
+		checked, ok, fail := scopeFolder(scope, true)
+		if fail != nil {
+			return nil, fail
+		}
+		if !ok {
+			continue
+		}
+		if checked != folder {
+			return nil, newFailure("EINVAL", "wrong folder for the terminal's scope")
+		}
+		_ = removeFile(draft)
+		var err error
+		fd, err = bindSocket(draft)
 		if err == nil {
-			err = unix.Listen(fd, unix.SOMAXCONN)
+			break
 		}
-		if err != nil {
-			unix.Close(fd)
+		if err != unix.ENOENT {
+			return nil, ioFailure(err, "bind", path)
 		}
-	}
-	if err != nil {
-		return nil, ioFailure(err, "bind", path)
 	}
 	var st unix.Stat_t
-	err = unix.Chmod(draft, 0o600)
+	err := unix.Chmod(draft, 0o600)
 	if err == nil {
 		err = rename(draft, path)
 	}
@@ -314,6 +332,23 @@ func listenHolder(folder, id string) (*holderListener, *failure) {
 		return nil, ioFailure(unwrapPathError(err), "bind", path)
 	}
 	return &holderListener{fd: fd, inode: uint64(st.Ino)}, nil
+}
+
+// bindSocket is a Unix socket bound at path and listening.
+func bindSocket(path string) (int, error) {
+	fd, err := unixSocket()
+	if err != nil {
+		return -1, err
+	}
+	err = unix.Bind(fd, &unix.SockaddrUnix{Name: path})
+	if err == nil {
+		err = unix.Listen(fd, unix.SOMAXCONN)
+	}
+	if err != nil {
+		unix.Close(fd)
+		return -1, err
+	}
+	return fd, nil
 }
 
 // detachStdio points stdin, stdout and stderr at /dev/null.
@@ -383,10 +418,15 @@ func (h *holder) collect(messages <-chan commandMessage) {
 		}
 	}()
 	h.mu.Lock()
-	h.exitCode, h.exited = status, true
+	term := h.running
+	h.running, h.exitCode = nil, status
 	h.writeMetadata()
 	h.notify()
 	h.mu.Unlock()
+	// Ends the writer waiting for input; the master's descriptor closes once
+	// the reader and writer are out of it.
+	term.input.close()
+	term.master.Close()
 }
 
 // linger waits after the end to be closed, or exits on its own a day later.
@@ -438,23 +478,18 @@ func (h *holder) repair(listener *holderListener) *holderListener {
 	if unix.Lstat(socketPath(h.folder, h.id), &st) == nil && uint64(st.Ino) == listener.inode {
 		return nil
 	}
+	// Serialized with close, so a repair cannot put the socket back after
+	// close removed it.
 	h.mu.Lock()
-	closing := h.closing
-	h.mu.Unlock()
-	if closing {
+	defer h.mu.Unlock()
+	if h.closing {
 		return nil
 	}
-	folder, ok, fail := scopeFolder(h.scope, true)
-	if fail != nil || !ok || folder != h.folder {
-		return nil
-	}
-	repaired, fail := listenHolder(folder, h.id)
+	repaired, fail := listenHolder(h.folder, h.id, h.scope)
 	if fail != nil {
 		return nil
 	}
-	h.mu.Lock()
 	h.writeMetadata()
-	h.mu.Unlock()
 	return repaired
 }
 
@@ -549,7 +584,11 @@ func (h *holder) attach(json any, reader *bufio.Reader, writer *frameWriter, con
 		json := parseRequestJSON(request.JSON)
 		switch op, _ := asString(get(json, "op")); op {
 		case "write":
-			h.term.input.push(input{data: request.Payload})
+			h.mu.Lock()
+			if h.running != nil {
+				h.running.input.push(input{data: request.Payload})
+			}
+			h.mu.Unlock()
 		case "resize":
 			h.resize(json)
 		case "foreground":
@@ -561,8 +600,8 @@ func (h *holder) attach(json any, reader *bufio.Reader, writer *frameWriter, con
 			}
 		}
 	}
-	detached.Store(true)
 	h.mu.Lock()
+	detached.Store(true)
 	h.notify()
 	h.mu.Unlock()
 	// The connection closes once the output stopped too.
@@ -596,7 +635,7 @@ func (h *holder) sendOutput(writer *frameWriter, requested uint64, detached *ato
 				h.mu.Unlock()
 				return
 			}
-			if h.exited && !endedSent {
+			if h.running == nil && !endedSent {
 				endedSent = true
 				next = frame.Frame{Kind: frame.Event, JSON: marshal(object{"kind": "ended", "exitCode": h.exitCode, "end": h.ring.end()})}
 				break
@@ -608,7 +647,7 @@ func (h *holder) sendOutput(writer *frameWriter, requested uint64, detached *ato
 				next = frame.Frame{Kind: frame.Event, JSON: marshal(object{"kind": "output", "offset": at}), Payload: data}
 				break
 			}
-			if h.exited {
+			if h.running == nil {
 				h.mu.Unlock()
 				return
 			}
@@ -640,7 +679,7 @@ func (h *holder) info() object {
 // exitValue is the exit code, or nil while the program runs; the caller
 // holds h.mu.
 func (h *holder) exitValue() any {
-	if !h.exited {
+	if h.running != nil {
 		return nil
 	}
 	return h.exitCode
@@ -650,7 +689,7 @@ func (h *holder) exitValue() any {
 // scope, and its end once it ended. The caller holds h.mu.
 func (h *holder) writeMetadata() {
 	var end any
-	if h.exited {
+	if h.running == nil {
 		end = h.ring.end()
 	}
 	metadata := object{
@@ -682,7 +721,7 @@ func (h *holder) resize(json any) {
 	}
 	h.mu.Lock()
 	defer h.mu.Unlock()
-	if !h.exited && h.term.setSize(uint16(cols), uint16(rows)) == nil {
+	if h.running != nil && h.running.setSize(uint16(cols), uint16(rows)) == nil {
 		h.cols, h.rows = uint16(cols), uint16(rows)
 		h.writeMetadata()
 	}
@@ -690,12 +729,12 @@ func (h *holder) resize(json any) {
 
 func (h *holder) foreground() (object, *failure) {
 	h.mu.Lock()
-	exited := h.exited
-	h.mu.Unlock()
-	if exited {
+	if h.running == nil {
+		h.mu.Unlock()
 		return nil, hasEnded()
 	}
-	group, _, err := h.term.foreground()
+	group, _, err := h.running.foreground()
+	h.mu.Unlock()
 	if err != nil {
 		return nil, ioFailure(err, "tcgetpgrp", "pty")
 	}
@@ -720,7 +759,7 @@ func (h *holder) close() {
 	// lock before reaping the program.
 	h.registered.kill()
 	h.mu.Lock()
-	h.waitWhile(killLimit, func() bool { return !h.exited })
+	h.waitWhile(killLimit, func() bool { return h.running != nil })
 	h.waitWhile(drainLimit, func() bool { return h.sending > 0 })
 	h.mu.Unlock()
 	removeTerminalFiles(h.folder, h.id)

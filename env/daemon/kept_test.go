@@ -3,7 +3,12 @@
 package daemon
 
 import (
+	"bufio"
 	"bytes"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -54,5 +59,51 @@ func TestScopeNamesAreStableHex(t *testing.T) {
 	// SHA-256 of "a".
 	if scopeName("a") != "ca978112ca1b" {
 		t.Fatalf("scope name %q", scopeName("a"))
+	}
+}
+
+// runHolder runs `pi-env hold <folder> <id>` of the test daemon under tmpdir
+// with request on stdin, and returns its first line; the holder is killed
+// after it answered.
+func runHolder(t *testing.T, tmpdir, folder, id, request string) (string, int) {
+	t.Helper()
+	cmd := exec.Command(goDaemon, "hold", folder, id)
+	cmd.Env = append(os.Environ(), "TMPDIR="+tmpdir)
+	cmd.Stdin = strings.NewReader(request)
+	stdout, err := cmd.StdoutPipe()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := cmd.Start(); err != nil {
+		t.Fatal(err)
+	}
+	line, _ := bufio.NewReader(stdout).ReadString('\n')
+	_ = cmd.Process.Kill()
+	_ = cmd.Wait()
+	return line, cmd.ProcessState.ExitCode()
+}
+
+// Upstream 60d7d03d7: the holder refuses an id that could name a path
+// outside its folder before reading its request.
+func TestTheHolderRefusesAnInvalidID(t *testing.T) {
+	line, code := runHolder(t, t.TempDir(), t.TempDir(), "../aaaaaaaaa", "")
+	if line != "" || code != 2 {
+		t.Fatalf("answered %q with status %d, want nothing and 2", line, code)
+	}
+}
+
+// Upstream 60d7d03d7: the holder binds only in its scope's folder, which it
+// creates itself.
+func TestTheHolderBindsOnlyInItsScopesFolder(t *testing.T) {
+	tmpdir := t.TempDir()
+	elsewhere := filepath.Join(tmpdir, "elsewhere")
+	if err := os.Mkdir(elsewhere, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	request := `{"op":"pty","argv":["true"],"cwd":"/","cols":80,"rows":24,"keep":{"scope":"s"}}`
+	line, _ := runHolder(t, tmpdir, elsewhere, newTerminalID(), request)
+	want := `{"error":{"code":"EINVAL","message":"wrong folder for the terminal's scope"}}` + "\n"
+	if line != want {
+		t.Fatalf("answered %q, want %q", line, want)
 	}
 }
