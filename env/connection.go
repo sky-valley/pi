@@ -29,7 +29,9 @@ import (
 const (
 	pingInterval = 5 * time.Second
 	// silenceLimit: the daemon pings every five seconds; this much silence
-	// means the connection is gone.
+	// after its hello means the connection is gone. Before hello, only
+	// startTimeout applies: a daemon may take longer than this to start (a
+	// VM booting without KVM, say).
 	silenceLimit = 30 * time.Second
 	// startTimeout is how long starting the daemon and its hello may take.
 	startTimeout = 60 * time.Second
@@ -41,10 +43,11 @@ const (
 	abortGrace = time.Second
 )
 
-// timing is how often a Connection pings, how much silence loses it and how
-// long an aborted request waits for the daemon; tests shorten them.
+// timing is how often a Connection pings, how much silence loses it, how
+// long an aborted request waits for the daemon and how long the start may
+// take; tests shorten them.
 type timing struct {
-	ping, silence, abortGrace time.Duration
+	ping, silence, abortGrace, start time.Duration
 }
 
 // RemoteError is a failure reported by the daemon, with its Node-style code,
@@ -296,7 +299,7 @@ type Connection struct {
 // request.
 func NewConnection(options ConnectionOptions) *Connection {
 	life, stop := context.WithCancel(context.Background())
-	c := &Connection{options: options, life: life, stopLife: stop, timing: timing{pingInterval, silenceLimit, abortGrace}, nextID: 1}
+	c := &Connection{options: options, life: life, stopLife: stop, timing: timing{pingInterval, silenceLimit, abortGrace, startTimeout}, nextID: 1}
 	c.logs.fn = options.OnLog
 	return c
 }
@@ -687,6 +690,16 @@ var beforeTransportClose func(*session)
 // answer; nil outside tests.
 var beforeHello func(*session)
 
+// isReady reports whether the session's daemon answered its hello.
+func (s *session) isReady() bool {
+	select {
+	case <-s.readied:
+		return true
+	default:
+		return false
+	}
+}
+
 // startFailure is the error a failed start ends with: a RemoteError gets the
 // end of the daemon's stderr (withStderr), keeping its other fields.
 func (s *session) startFailure(err error) error {
@@ -709,7 +722,7 @@ func (s *session) startFailure(err error) error {
 // or the start timeout. An answer that came before the end wins, as
 // upstream's race settles with what came first.
 func (c *Connection) awaitHello(s *session, hello *call) (Reply, error) {
-	timer := time.NewTimer(startTimeout)
+	timer := time.NewTimer(c.timing.start)
 	defer timer.Stop()
 	for {
 		select {
@@ -725,6 +738,7 @@ func (c *Connection) awaitHello(s *session, hello *call) (Reply, error) {
 			defer s.startMu.Unlock()
 			return Reply{}, s.failure
 		case <-timer.C:
+			// The message names the production limit, which tests shorten.
 			return Reply{}, lost(fmt.Sprintf("pi-env did not answer within %d s", startTimeout/time.Second))
 		}
 	}
@@ -944,8 +958,9 @@ func (c *Connection) writeNow(s *session, f frame.Frame) {
 	}
 }
 
-// ping pings the daemon and loses the connection after the silence limit
-// without input from it. A ping queues behind a write in progress, as in
+// ping pings the daemon and, once the session is ready, loses the
+// connection after the silence limit without input from it; before that only
+// the start timeout bounds the wait for the hello. A ping queues behind a write in progress, as in
 // upstream's stdin buffer, and the silence check does not wait for it, so a
 // daemon that stopped reading cannot hold a blocked write forever: the
 // teardown closes the transport, which ends that write.
@@ -958,7 +973,7 @@ func (c *Connection) ping(s *session) {
 			return
 		case <-ticker.C:
 			c.write(s, frame.Frame{Kind: frame.Ping, JSON: []byte("{}")})
-			if time.Since(time.Unix(0, s.lastSeen.Load())) > c.timing.silence {
+			if s.isReady() && time.Since(time.Unix(0, s.lastSeen.Load())) > c.timing.silence {
 				c.teardown(s, lost("pi-env connection timed out"))
 				return
 			}

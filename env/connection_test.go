@@ -1,6 +1,7 @@
 package env
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
@@ -17,6 +18,7 @@ import (
 	"time"
 
 	"github.com/sky-valley/pi/coding"
+	"github.com/sky-valley/pi/env/internal/frame"
 )
 
 // startsGolden is testdata/connection/starts.json: how upstream's TypeScript
@@ -547,7 +549,7 @@ func TestFailsRequestsLikeUpstreamWhenTheConnectionIsLost(t *testing.T) {
 				}
 				connection := NewConnection(ConnectionOptions{Command: []string{"sh", script, "silent"}})
 				t.Cleanup(connection.Close)
-				connection.timing = timing{ping: 50 * time.Millisecond, silence: 500 * time.Millisecond, abortGrace: 200 * time.Millisecond}
+				connection.timing = timing{ping: 50 * time.Millisecond, silence: 500 * time.Millisecond, abortGrace: 200 * time.Millisecond, start: startTimeout}
 				_, err := connection.Info(background())
 				mustDo(t, err)
 				ctx, cancel := context.WithTimeout(background(), 100*time.Millisecond)
@@ -623,5 +625,117 @@ func TestCloseStopsAStartInProgressThroughItsContextAndWaitsForIt(t *testing.T) 
 	}
 	if err := <-starting; err == nil || err.Error() != "Connection closed" {
 		t.Fatalf("%v, want Connection closed", err)
+	}
+}
+
+// Upstream's test/connection.test.ts "Connection timeouts" (1dadc97f3), with
+// the timings shortened (upstream fakes the clock): the silence limit starts
+// after the hello, and only the start timeout bounds the wait for it.
+
+// testTiming is the production timing scaled down: pings every 20 ms, 200 ms
+// of silence loses a ready daemon, and the start may take 1 s.
+var testTiming = timing{ping: 20 * time.Millisecond, silence: 200 * time.Millisecond, abortGrace: abortGrace, start: time.Second}
+
+// slowDaemon is a transport whose daemon answers the hello only when answer
+// is called, and otherwise sends nothing.
+type slowDaemon struct {
+	token  string
+	events *TransportEvents
+	mu     sync.Mutex
+	input  []byte
+	hello  uint32
+}
+
+func (d *slowDaemon) Write(p []byte) (int, error) {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	d.input = append(d.input, p...)
+	for {
+		f, err := frame.Read(bytes.NewReader(d.input))
+		if err != nil {
+			break
+		}
+		d.input = d.input[4+9+len(f.JSON)+len(f.Payload):]
+		if d.hello == 0 && f.Kind == frame.Request && bytes.Contains(f.JSON, []byte(`"op":"hello"`)) {
+			d.hello = f.ID
+		}
+	}
+	return len(p), nil
+}
+
+func (d *slowDaemon) Close() error { return nil }
+
+func (d *slowDaemon) answer() {
+	d.mu.Lock()
+	hello := d.hello
+	d.mu.Unlock()
+	var out bytes.Buffer
+	out.WriteString("PI-ENV " + d.token + "\n")
+	_ = frame.Write(&out, frame.Frame{Kind: frame.Result, ID: hello, JSON: []byte(`{"protocol":1,"version":"test","os":"linux","arch":"x86_64","home":"/","tmpdir":"/tmp"}`)})
+	d.events.Data(out.Bytes())
+}
+
+// slowConnection is a Connection over a slowDaemon with testTiming; the
+// daemon is sent once its transport is open.
+func slowConnection(t *testing.T) (*Connection, <-chan *slowDaemon) {
+	t.Helper()
+	opened := make(chan *slowDaemon, 1)
+	connection := NewConnection(ConnectionOptions{Transport: func(_ context.Context, token string, events *TransportEvents) (Transport, error) {
+		d := &slowDaemon{token: token, events: events}
+		opened <- d
+		return d, nil
+	}})
+	connection.timing = testTiming
+	t.Cleanup(connection.Close)
+	return connection, opened
+}
+
+// infoAsync starts connection.Info on its own goroutine.
+func infoAsync(connection *Connection) <-chan error {
+	done := make(chan error, 1)
+	go func() {
+		_, err := connection.Info(background())
+		done <- err
+	}()
+	return done
+}
+
+// #12648: the silence limit applied before the hello and cut the start short.
+func TestDaemonMayTakeLongerThanTheSilenceLimitToAnswerHello(t *testing.T) {
+	connection, opened := slowConnection(t)
+	info := infoAsync(connection)
+	d := <-opened
+	time.Sleep(testTiming.silence * 5 / 2)
+	d.answer()
+	if err := <-info; err != nil {
+		t.Fatalf("the start failed: %v", err)
+	}
+}
+
+func TestStartFailsAfterTheStartTimeoutWithoutHello(t *testing.T) {
+	connection, _ := slowConnection(t)
+	began := time.Now()
+	err := <-infoAsync(connection)
+	if !IsConnectionLost(err) || err.Error() != "pi-env did not answer within 60 s" {
+		t.Fatalf("%v (lost %v), want pi-env did not answer within 60 s", err, IsConnectionLost(err))
+	}
+	if elapsed := time.Since(began); elapsed < testTiming.start {
+		t.Fatalf("failed after %v, before the start timeout %v", elapsed, testTiming.start)
+	}
+}
+
+func TestReadyDaemonSilentPastTheLimitIsLost(t *testing.T) {
+	connection, opened := slowConnection(t)
+	info := infoAsync(connection)
+	d := <-opened
+	time.Sleep(testTiming.silence * 5 / 2)
+	d.answer()
+	mustDo(t, <-info)
+	// The context only keeps a missing silence check from hanging the test.
+	ctx, cancel := context.WithTimeout(background(), 5*time.Second)
+	defer cancel()
+	_, err := connection.Request(ctx, "lstat", map[string]any{"path": "/"}, nil)
+	if !IsConnectionLost(err) || err.Error() != "pi-env connection timed out" {
+		t.Fatalf("%v (lost %v), want pi-env connection timed out", err, IsConnectionLost(err))
 	}
 }
