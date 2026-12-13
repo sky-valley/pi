@@ -36,13 +36,11 @@ import (
 // (paths.ts UNICODE_SPACES: U+00A0, U+2000–U+200A, U+202F, U+205F, U+3000).
 var unicodeSpaces = regexp.MustCompile("[  -   　]")
 
-// normalizePath ports pi's normalizePath with normalizeUnicodeSpaces + stripAtPrefix
-// + tilde expansion (paths.ts). It does not trim by default.
+// normalizePath ports pi's normalizePath with normalizeUnicodeSpaces + tilde
+// expansion (paths.ts), as path-utils.ts expandPath calls it. It does not trim
+// by default, and a leading "@" is part of the path (e.g. a project's @types/).
 func normalizePath(input string) string {
 	normalized := unicodeSpaces.ReplaceAllString(input, " ")
-	if strings.HasPrefix(normalized, "@") {
-		normalized = normalized[1:]
-	}
 	// expandTilde (default true).
 	if home, err := os.UserHomeDir(); err == nil && home != "" {
 		if normalized == "~" {
@@ -61,14 +59,14 @@ func normalizePath(input string) string {
 }
 
 // resolveToCwd resolves a possibly-relative path against cwd, porting pi's
-// resolvePath (normalizeUnicodeSpaces + stripAtPrefix + tilde + file:// expansion).
+// resolvePath (normalizeUnicodeSpaces + tilde + file:// expansion).
 func resolveToCwd(path, cwd string) string {
 	normalized := normalizePath(path)
 	if filepath.IsAbs(normalized) {
 		return filepath.Clean(normalized)
 	}
 	base := cwd
-	// pi normalizes baseDir too (no @/unicode opts beyond the defaults).
+	// pi normalizes baseDir too (no unicode opts beyond the defaults).
 	if home, err := os.UserHomeDir(); err == nil && home != "" {
 		if base == "~" {
 			base = home

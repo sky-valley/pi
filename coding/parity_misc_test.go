@@ -103,11 +103,21 @@ func TestResolveToCwdTilde(t *testing.T) {
 	}
 }
 
+// #12758 (upstream 7d0211f53): a leading @ is part of the path, e.g. a
+// project's @types/ directory (path-utils.test.ts "should keep a leading @").
+func TestNormalizePathKeepsAtPrefix(t *testing.T) {
+	if got := normalizePath("@types/global.d.ts"); got != "@types/global.d.ts" {
+		t.Fatalf("normalizePath: got %q want %q", got, "@types/global.d.ts")
+	}
+}
+
+// path-utils.test.ts "should resolve @-prefixed paths inside the @-named directory".
 func TestResolveToCwdAtPrefix(t *testing.T) {
-	got := resolveToCwd("@rel/f.txt", "/base")
-	want := filepath.Clean("/base/rel/f.txt")
+	cwd := filepath.Join(os.TempDir(), "pi-path-utils-cwd")
+	got := resolveToCwd("@types/global.d.ts", cwd)
+	want := filepath.Join(cwd, "@types/global.d.ts")
 	if got != want {
-		t.Fatalf("@ strip: got %q want %q", got, want)
+		t.Fatalf("resolveToCwd: got %q want %q", got, want)
 	}
 }
 
