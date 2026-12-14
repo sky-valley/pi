@@ -4,6 +4,8 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"sync"
+	"sync/atomic"
 	"testing"
 )
 
@@ -83,5 +85,29 @@ func TestCacheShellConfigElsewhereLooksUpOnEveryCall(t *testing.T) {
 	_, _ = resolve()
 	if calls != 2 {
 		t.Fatalf("calls = %d, want 2", calls)
+	}
+}
+
+// TestCacheShellConfigWindowsConcurrentCallersShareOneLookup pins the Go-only
+// contract on cacheShellConfig: tools run in parallel, so concurrent first
+// calls wait for the one lookup in flight instead of each running their own.
+func TestCacheShellConfigWindowsConcurrentCallersShareOneLookup(t *testing.T) {
+	shell := shellFile(t)
+	var calls atomic.Int32
+	resolve := windowsShellHost.cacheShellConfig(func() (ShellConfig, error) {
+		calls.Add(1)
+		return ShellConfig{Shell: shell, Args: []string{"-c"}}, nil
+	})
+	var wg sync.WaitGroup
+	for range 16 {
+		wg.Go(func() {
+			if got, err := resolve(); err != nil || got.Shell != shell {
+				t.Errorf("resolve = (%q, %v), want %q", got.Shell, err, shell)
+			}
+		})
+	}
+	wg.Wait()
+	if got := calls.Load(); got != 1 {
+		t.Fatalf("lookups = %d, want 1", got)
 	}
 }

@@ -1,7 +1,6 @@
 package coding
 
 import (
-	"context"
 	"slices"
 	"testing"
 )
@@ -27,7 +26,7 @@ func TestLocalPowerShellOperationsTelemetryOptOut(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			var calls []recordedExec
 			ops := recordingPowerShellOperations(`C:\Program Files\PowerShell\7\pwsh.exe`, &calls)
-			if _, err := ops.Exec(context.Background(), "1", "/work", BashExecOptions{Env: slices.Clone(tc.env)}); err != nil {
+			if _, err := ops.Exec(t.Context(), "1", "/work", BashExecOptions{Env: slices.Clone(tc.env)}); err != nil {
 				t.Fatal(err)
 			}
 			got := calls[0].env

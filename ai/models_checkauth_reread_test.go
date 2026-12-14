@@ -26,7 +26,7 @@ func (s *secondReadStore) Read(ctx context.Context, providerID string) (*Credent
 // OAuth credential written after the first and refresh it.
 func TestModelsCheckAuthResolvesWithTheCredentialItRead(t *testing.T) {
 	stored := NewInMemoryCredentialStore()
-	_, _ = stored.Modify(context.Background(), "both", func(*Credential) (*Credential, error) {
+	_, _ = stored.Modify(t.Context(), "both", func(*Credential) (*Credential, error) {
 		return &Credential{Type: CredentialOAuth, Access: "expired", Refresh: "refresh", Expires: 0}, nil
 	})
 	credentials := &secondReadStore{CredentialStore: stored}
@@ -50,7 +50,7 @@ func TestModelsCheckAuthResolvesWithTheCredentialItRead(t *testing.T) {
 		API:    stubAPI(),
 	}))
 
-	check, err := m.CheckAuth(context.Background(), "both")
+	check, err := m.CheckAuth(t.Context(), "both")
 	if err != nil {
 		t.Fatalf("checkAuth: %v", err)
 	}
