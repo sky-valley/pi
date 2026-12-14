@@ -9,7 +9,7 @@ import (
 )
 
 // The file mutation queue serializes mutating operations that target the same
-// file, keyed by resolved (symlink-followed) path, in request order, while
+// file, keyed by resolved (symlink-followed) path, in registration order, while
 // operations on different files run in parallel. Port of pi's
 // file-mutation-queue.ts: each key's tail is a channel closed when the last
 // mutation registered on it has finished, where pi chains promises. A
@@ -17,7 +17,9 @@ import (
 // entries are deleted once drained so the map does not grow without bound.
 var (
 	// mutationRegistration serializes key computation and registration, pi's
-	// registrationQueue: mutations register in the order they were requested.
+	// registrationQueue. It orders mutations by arrival at this lock, which for
+	// parallel tool calls is not the order the model issued them: pi registers
+	// synchronously in request order (K-gap in docs/UPSTREAM.md).
 	mutationRegistration sync.Mutex
 	mutationMu           sync.Mutex
 	mutationQueues       = map[string]chan struct{}{}
@@ -58,7 +60,7 @@ func withFileMutationQueue[T any](path string, fn func() (T, error)) (T, error) 
 }
 
 // withFileMutationQueues runs fn after every mutation of any of paths
-// requested before it, in request order: for a tool that picks its file among
+// registered before it, in registration order: for a tool that picks its file among
 // a path's spellings (readCandidates) inside fn. The first is the path as
 // written; the others are places the lookup may pick, and one that doesn't
 // resolve (a link loop, a name too long) is queued by its lexical place, so it

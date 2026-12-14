@@ -133,6 +133,8 @@ func urlForms(href string) []string {
 		}
 		varied := *u
 		varied.RawPath = strings.Join(encoded, "/")
+		// RawPath was just built by encodeURIComponent, so it always unescapes;
+		// Path must match it for EscapedPath to keep RawPath.
 		varied.Path, _ = url.PathUnescape(varied.RawPath)
 		if href := varied.String(); !seen[href] {
 			seen[href] = true
@@ -172,7 +174,7 @@ func encodeURIComponent(s string) string {
 // unicodeSpaces matches the Unicode spaces a model may type for a plain one, or
 // the reverse (pi UNICODE_SPACES: U+00A0, U+2000–U+200A, U+202F, U+205F,
 // U+3000).
-var unicodeSpaces = regexp.MustCompile("[  -   　]")
+var unicodeSpaces = regexp.MustCompile(`[\x{00A0}\x{2000}-\x{200A}\x{202F}\x{205F}\x{3000}]`)
 
 // forms is path's variants, then those of path with its Unicode spaces as
 // plain ones: as many for every path, in that order (repeats included), so a
@@ -181,7 +183,7 @@ func forms(path string) []string {
 	return append(variants(path), variants(unicodeSpaces.ReplaceAllString(path, " "))...)
 }
 
-const narrowNoBreakSpace = " "
+const narrowNoBreakSpace = "\u202F"
 
 var macAMPMRe = regexp.MustCompile(`(?i) (AM|PM)\.`)
 
@@ -235,6 +237,8 @@ var errLookupAborted = errors.New("Operation aborted")
 // findExisting finds the first of candidates (from readCandidates) that probe
 // says names an entry, asked one at a time in order. It returns
 // errLookupAborted once ctx ends, checked before and after every probe.
+// A single candidate is returned unchecked without consulting ctx (pi's
+// shortcut), so callers check ctx themselves then.
 func findExisting(ctx context.Context, candidates []pathCandidate, probe pathProbe) (pathLookup, error) {
 	written := candidates[0]
 	if len(candidates) == 1 {

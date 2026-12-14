@@ -659,9 +659,11 @@ func editToolOps(cwd string, custom *EditOperations) agent.AgentTool {
 			for i, candidate := range candidates {
 				places[i] = candidate.absolutePath
 			}
-			// Queued on every place the path may name, in request order: the
-			// lookup runs inside, so an edit and a later write of one file never
-			// swap, and other files' mutations don't wait for it.
+			// Queued on every place the path may name, in registration order:
+			// the lookup runs inside, and other files' mutations don't wait for
+			// it. Parallel tool calls register in the order their goroutines
+			// reach the queue, not the order the model issued them (K-gap in
+			// docs/UPSTREAM.md: pi registers synchronously in request order).
 			return withFileMutationQueues(places, func() (agent.AgentToolResult, error) {
 				// Checking ctx after each step observes aborts while keeping the
 				// queue locked until the current operation has settled.
@@ -721,23 +723,44 @@ var errEditAborted = errors.New("Operation aborted")
 // fsErrorCode renders a filesystem error like pi's `Error code: ${error.code}`
 // (Node errno codes), falling back to the raw error text like pi's String(error).
 func fsErrorCode(err error) string {
+	var errno syscall.Errno
+	if errors.As(err, &errno) {
+		if code, ok := nodeErrnoCodes[errno]; ok {
+			return "Error code: " + code
+		}
+	}
 	switch {
 	case errors.Is(err, fs.ErrNotExist):
 		return "Error code: ENOENT"
 	case errors.Is(err, fs.ErrPermission):
 		return "Error code: EACCES"
-	case errors.Is(err, syscall.EISDIR):
-		return "Error code: EISDIR"
-	case errors.Is(err, syscall.ENOTDIR):
-		return "Error code: ENOTDIR"
-	case errors.Is(err, syscall.ELOOP):
-		return "Error code: ELOOP"
-	case errors.Is(err, syscall.ENAMETOOLONG):
-		return "Error code: ENAMETOOLONG"
-	case errors.Is(err, syscall.EIO):
-		return "Error code: EIO"
 	}
-	return err.Error()
+	// pi's String(error) for an error without a code (edit-diff.ts
+	// accessErrorText, upstream 9a1e8eb23).
+	return "Error: " + err.Error()
+}
+
+// nodeErrnoCodes names the errnos a file access can fail with as Node's
+// error.code does.
+var nodeErrnoCodes = map[syscall.Errno]string{
+	syscall.ENOENT:       "ENOENT",
+	syscall.EACCES:       "EACCES",
+	syscall.EPERM:        "EPERM",
+	syscall.EISDIR:       "EISDIR",
+	syscall.ENOTDIR:      "ENOTDIR",
+	syscall.ELOOP:        "ELOOP",
+	syscall.ENAMETOOLONG: "ENAMETOOLONG",
+	syscall.EIO:          "EIO",
+	syscall.EROFS:        "EROFS",
+	syscall.EBUSY:        "EBUSY",
+	syscall.ETXTBSY:      "ETXTBSY",
+	syscall.ENOSPC:       "ENOSPC",
+	syscall.EEXIST:       "EEXIST",
+	syscall.EMFILE:       "EMFILE",
+	syscall.ENFILE:       "ENFILE",
+	syscall.EAGAIN:       "EAGAIN",
+	syscall.EINVAL:       "EINVAL",
+	syscall.ENXIO:        "ENXIO",
 }
 
 // prepareEditArguments ports pi's prepareEditArguments (edit.ts:94-118): when a
@@ -1694,6 +1717,11 @@ func lsToolOps(cwd string, custom *LsOperations) agent.AgentTool {
 			}
 			if !checked {
 				exists, err := ops.Exists(ctx, dir)
+				// pi's abort listener has already rejected by the time a
+				// cancelled check answers.
+				if ctx.Err() != nil {
+					return agent.AgentToolResult{}, errLookupAborted
+				}
 				if err != nil {
 					return agent.AgentToolResult{}, err
 				}
@@ -1706,7 +1734,8 @@ func lsToolOps(cwd string, custom *LsOperations) agent.AgentTool {
 			}
 			isDir, err := ops.Stat(ctx, dir)
 			if err != nil {
-				return agent.AgentToolResult{}, fmt.Errorf("Path not found: %s", dir)
+				// pi lets the stat rejection through raw.
+				return agent.AgentToolResult{}, err
 			}
 			if !isDir {
 				return agent.AgentToolResult{}, fmt.Errorf("Not a directory: %s", dir)
@@ -1850,7 +1879,11 @@ func findToolOps(cwd string, custom *FindOperations) agent.AgentTool {
 				return agent.AgentToolResult{}, fmt.Errorf("Path not found: %s", root)
 			}
 			if !checked {
-				if ok, err := ops.Exists(ctx, root); err != nil || !ok {
+				ok, err := ops.Exists(ctx, root)
+				if ctx.Err() != nil {
+					return agent.AgentToolResult{}, errFindAborted
+				}
+				if err != nil || !ok {
 					return agent.AgentToolResult{}, fmt.Errorf("Path not found: %s", root)
 				}
 			}
