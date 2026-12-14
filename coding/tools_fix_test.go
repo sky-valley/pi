@@ -872,7 +872,7 @@ func TestMutationQueueDrainsEntries(t *testing.T) {
 		t.Fatal(err)
 	}
 	mutationMu.Lock()
-	n := len(mutationLocks)
+	n := len(mutationQueues)
 	mutationMu.Unlock()
 	if n != 0 {
 		t.Fatalf("drained mutation queue entries must be deleted; %d remain", n)

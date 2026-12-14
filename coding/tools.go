@@ -2,6 +2,7 @@ package coding
 
 import (
 	"bytes"
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -9,12 +10,10 @@ import (
 	"io"
 	"io/fs"
 	"math"
-	"net/url"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"regexp"
-	"runtime"
 	"slices"
 	"sort"
 	"strconv"
@@ -29,94 +28,7 @@ import (
 	"golang.org/x/text/collate"
 	xunicode "golang.org/x/text/encoding/unicode"
 	"golang.org/x/text/language"
-	"golang.org/x/text/unicode/norm"
 )
-
-// unicodeSpaces matches the unicode space variants pi folds to a regular space
-// (paths.ts UNICODE_SPACES: U+00A0, U+2000–U+200A, U+202F, U+205F, U+3000).
-var unicodeSpaces = regexp.MustCompile("[  -   　]")
-
-// normalizePath ports pi's normalizePath with normalizeUnicodeSpaces + tilde
-// expansion (paths.ts), as path-utils.ts expandPath calls it. It does not trim
-// by default, and a leading "@" is part of the path (e.g. a project's @types/).
-func normalizePath(input string) string {
-	normalized := unicodeSpaces.ReplaceAllString(input, " ")
-	// expandTilde (default true).
-	if home, err := os.UserHomeDir(); err == nil && home != "" {
-		if normalized == "~" {
-			return home
-		}
-		if strings.HasPrefix(normalized, "~/") || (runtime.GOOS == "windows" && strings.HasPrefix(normalized, "~\\")) {
-			return filepath.Join(home, normalized[2:])
-		}
-	}
-	if strings.HasPrefix(normalized, "file://") {
-		if u, err := url.Parse(normalized); err == nil {
-			return u.Path
-		}
-	}
-	return normalized
-}
-
-// resolveToCwd resolves a possibly-relative path against cwd, porting pi's
-// resolvePath (normalizeUnicodeSpaces + tilde + file:// expansion).
-func resolveToCwd(path, cwd string) string {
-	normalized := normalizePath(path)
-	if filepath.IsAbs(normalized) {
-		return filepath.Clean(normalized)
-	}
-	base := cwd
-	// pi normalizes baseDir too (no unicode opts beyond the defaults).
-	if home, err := os.UserHomeDir(); err == nil && home != "" {
-		if base == "~" {
-			base = home
-		} else if strings.HasPrefix(base, "~/") {
-			base = filepath.Join(home, base[2:])
-		}
-	}
-	return filepath.Clean(filepath.Join(base, normalized))
-}
-
-const narrowNoBreakSpace = " "
-
-func pathExistsFS(p string) bool {
-	_, err := os.Stat(p)
-	return err == nil
-}
-
-// resolveReadPath resolves a path and tries pi's macOS filename fallbacks
-// (path-utils.ts resolveReadPathAsync): narrow no-break space before AM/PM, NFD,
-// curly quote, and combined NFD+curly variants.
-func resolveReadPath(path, cwd string) string {
-	resolved := resolveToCwd(path, cwd)
-	if pathExistsFS(resolved) {
-		return resolved
-	}
-	// macOS screenshot AM/PM variant: " AM."/" PM." → narrow-no-break-space variant.
-	if v := macAMPMVariant(resolved); v != resolved && pathExistsFS(v) {
-		return v
-	}
-	// NFD variant (macOS stores filenames decomposed).
-	nfd := norm.NFD.String(resolved)
-	if nfd != resolved && pathExistsFS(nfd) {
-		return nfd
-	}
-	// Curly quote variant (U+2019 instead of straight apostrophe).
-	if v := strings.ReplaceAll(resolved, "'", "’"); v != resolved && pathExistsFS(v) {
-		return v
-	}
-	// Combined NFD + curly quote.
-	if v := strings.ReplaceAll(nfd, "'", "’"); v != resolved && pathExistsFS(v) {
-		return v
-	}
-	return resolved
-}
-
-var macAMPMRe = regexp.MustCompile(`(?i) (AM|PM)\.`)
-
-func macAMPMVariant(p string) string {
-	return macAMPMRe.ReplaceAllString(p, narrowNoBreakSpace+"$1.")
-}
 
 // textResult is a tool result that is just text. Details is left nil: pi spells
 // "no details" as `details: undefined` (write.ts:88, ls.ts:135, find.ts:137,
@@ -484,7 +396,7 @@ func readTool(cwd string) agent.AgentTool { return readToolOps(cwd, nil, nil) }
 // member falls back to the local default, which is pi's spread-over-defaults.
 func readToolOps(cwd string, custom *ReadOperations, model toolModelFn) agent.AgentTool {
 	ops := resolveReadOperations(custom)
-	read := readFile(cwd, ops, model)
+	read := readFile(cwd, ops, custom == nil, model)
 	return agent.AgentTool{
 		Name:        "read",
 		Label:       "read",
@@ -511,19 +423,26 @@ func readToolOps(cwd string, custom *ReadOperations, model toolModelFn) agent.Ag
 }
 
 // readFile is the read tool's execution, before pi's `.then` adds the
-// structured content to its result.
-func readFile(cwd string, ops ReadOperations, model toolModelFn) func(ctx context.Context, params map[string]any) (agent.AgentToolResult, error) {
+// structured content to its result. local is whether ops are the local
+// defaults (pi: no `options.operations`), which decides how the path's
+// spellings are looked up.
+func readFile(cwd string, ops ReadOperations, local bool, model toolModelFn) func(ctx context.Context, params map[string]any) (agent.AgentToolResult, error) {
 	return func(ctx context.Context, params map[string]any) (agent.AgentToolResult, error) {
 		path := argStr(params, "path")
-		abs := resolveReadPath(path, cwd)
-		// pi calls ops.access before reading (read.ts:248). The EISDIR a
-		// directory produces is NOT checked here: Node's fs.readFile raises it
-		// on its own, so it belongs to the filesystem implementation — see
-		// DefaultReadOperations. Checking it here would stat the LOCAL disk
-		// even when a host has injected a remote filesystem.
-		if err := ops.Access(ctx, abs); err != nil {
+		// Find the file and check it exists and is readable (pi calls
+		// ops.access through findFile). The EISDIR a directory produces is NOT
+		// checked here: Node's fs.readFile raises it on its own, so it belongs
+		// to the filesystem implementation — see DefaultReadOperations.
+		// Checking it here would stat the LOCAL disk even when a host has
+		// injected a remote filesystem.
+		found, err := findFile(ctx, readCandidates(path, cwd), ops.Access, local)
+		if ctx.Err() != nil {
+			return agent.AgentToolResult{}, errReadAborted
+		}
+		if err != nil {
 			return agent.AgentToolResult{}, err
 		}
+		abs := found.absolutePath
 		mime := ""
 		if ops.DetectImageMimeType != nil {
 			mime = ops.DetectImageMimeType(ctx, abs)
@@ -625,7 +544,7 @@ func readFile(cwd string, ops ReadOperations, model toolModelFn) func(ctx contex
 		case tr.FirstLineExceedsLimit:
 			firstLineSize := FormatSize(sel.firstLineBytes)
 			out = fmt.Sprintf("[Line %d is %s, exceeds %s limit. Use bash: sed -n '%dp' %s | head -c %d]",
-				startLineDisplay, firstLineSize, FormatSize(DefaultMaxBytes), startLineDisplay, path, DefaultMaxBytes)
+				startLineDisplay, firstLineSize, FormatSize(DefaultMaxBytes), startLineDisplay, found.spelling, DefaultMaxBytes)
 		case tr.Truncated:
 			endLineDisplay := startLineDisplay + tr.OutputLines - 1
 			nextOffset := endLineDisplay + 1
@@ -735,20 +654,47 @@ func editToolOps(cwd string, custom *EditOperations) agent.AgentTool {
 				m, _ := re.(map[string]any)
 				edits = append(edits, editEntry{oldText: fmt.Sprint(m["oldText"]), newText: fmt.Sprint(m["newText"])})
 			}
-			abs := resolveToCwd(path, cwd)
-			// Serialize edits/writes to the same file (different files run in parallel).
-			return withFileMutationQueue(abs, func() (agent.AgentToolResult, error) {
+			candidates := readCandidates(path, cwd)
+			places := make([]string, len(candidates))
+			for i, candidate := range candidates {
+				places[i] = candidate.absolutePath
+			}
+			// Queued on every place the path may name, in request order: the
+			// lookup runs inside, so an edit and a later write of one file never
+			// swap, and other files' mutations don't wait for it.
+			return withFileMutationQueues(places, func() (agent.AgentToolResult, error) {
+				// Checking ctx after each step observes aborts while keeping the
+				// queue locked until the current operation has settled.
+				if ctx.Err() != nil {
+					return agent.AgentToolResult{}, errEditAborted
+				}
+				// Find the file and check it exists and is writable. Messages
+				// name the spelling found.
+				found, err := findFile(ctx, candidates, ops.Access, custom == nil)
+				if ctx.Err() != nil {
+					return agent.AgentToolResult{}, errEditAborted
+				}
+				shown, abs := found.spelling, found.absolutePath
+				if err != nil {
+					return agent.AgentToolResult{}, fmt.Errorf("Could not edit file: %s. %s.", shown, fsErrorCode(err))
+				}
 				data, err := ops.ReadFile(ctx, abs)
 				if err != nil {
-					return agent.AgentToolResult{}, fmt.Errorf("Could not edit file: %s. %s.", path, fsErrorCode(err))
+					return agent.AgentToolResult{}, err
+				}
+				if ctx.Err() != nil {
+					return agent.AgentToolResult{}, errEditAborted
 				}
 				// Strip a leading BOM before matching (the model won't include it).
 				bom, raw := splitBOM(string(data))
 				normalized := normalizeToLF(raw)
 
-				_, newContent, replacements, err := applyEditsToNormalizedContent(normalized, edits, path)
+				_, newContent, replacements, err := applyEditsToNormalizedContent(normalized, edits, shown)
 				if err != nil {
 					return agent.AgentToolResult{}, err
+				}
+				if ctx.Err() != nil {
+					return agent.AgentToolResult{}, errEditAborted
 				}
 				// Splice into the original text, so untouched lines keep their line
 				// endings. Without any CR the original is the normalized text, and the
@@ -760,11 +706,17 @@ func editToolOps(cwd string, custom *EditOperations) agent.AgentTool {
 				if err := ops.WriteFile(ctx, abs, final); err != nil {
 					return agent.AgentToolResult{}, err
 				}
-				return textResult(fmt.Sprintf("Successfully replaced %d block(s) in %s.", len(edits), path)), nil
+				if ctx.Err() != nil {
+					return agent.AgentToolResult{}, errEditAborted
+				}
+				return textResult(fmt.Sprintf("Successfully replaced %d block(s) in %s.", len(edits), shown)), nil
 			})
 		},
 	}
 }
+
+// errEditAborted is pi edit's rejection once its signal has aborted.
+var errEditAborted = errors.New("Operation aborted")
 
 // fsErrorCode renders a filesystem error like pi's `Error code: ${error.code}`
 // (Node errno codes), falling back to the raw error text like pi's String(error).
@@ -776,6 +728,14 @@ func fsErrorCode(err error) string {
 		return "Error code: EACCES"
 	case errors.Is(err, syscall.EISDIR):
 		return "Error code: EISDIR"
+	case errors.Is(err, syscall.ENOTDIR):
+		return "Error code: ENOTDIR"
+	case errors.Is(err, syscall.ELOOP):
+		return "Error code: ELOOP"
+	case errors.Is(err, syscall.ENAMETOOLONG):
+		return "Error code: ENAMETOOLONG"
+	case errors.Is(err, syscall.EIO):
+		return "Error code: EIO"
 	}
 	return err.Error()
 }
@@ -1712,13 +1672,38 @@ func lsToolOps(cwd string, custom *LsOperations) agent.AgentTool {
 			ai.Opt("limit", ai.Number("Maximum number of entries to return (default: 500)")),
 		),
 		Execute: func(ctx context.Context, id string, params map[string]any, onUpdate agent.ToolUpdateFunc) (agent.AgentToolResult, error) {
-			dir := cwd
-			if p := argStr(params, "path"); p != "" {
-				dir = resolveToCwd(p, cwd)
+			probe := pathProbe(localEntry)
+			if custom != nil {
+				probe = existing(ops.Exists)
 			}
+			lookup, err := findExisting(ctx, readCandidates(cmp.Or(argStr(params, "path"), "."), cwd), probe)
+			if err != nil || ctx.Err() != nil {
+				return agent.AgentToolResult{}, errLookupAborted
+			}
+			if lookup.kind == lookupFailed {
+				return agent.AgentToolResult{}, lookupFailure(lookup.candidate, lookup.err)
+			}
+			dir := lookup.candidate.absolutePath
 			// A limit of 0 would list nothing and report "(empty directory)",
 			// so it means 1.
 			limit := argLimit(params, lsDefaultLimit)
+			// Check if path exists, unless the lookup's probe was that check.
+			checked := lookup.kind == lookupFound && custom != nil
+			if lookup.kind == lookupMissing {
+				return agent.AgentToolResult{}, fmt.Errorf("Path not found: %s", dir)
+			}
+			if !checked {
+				exists, err := ops.Exists(ctx, dir)
+				if err != nil {
+					return agent.AgentToolResult{}, err
+				}
+				if !exists {
+					return agent.AgentToolResult{}, fmt.Errorf("Path not found: %s", dir)
+				}
+			}
+			if ctx.Err() != nil {
+				return agent.AgentToolResult{}, errLookupAborted
+			}
 			isDir, err := ops.Stat(ctx, dir)
 			if err != nil {
 				return agent.AgentToolResult{}, fmt.Errorf("Path not found: %s", dir)
@@ -1837,10 +1822,18 @@ func findToolOps(cwd string, custom *FindOperations) agent.AgentTool {
 		),
 		Execute: func(ctx context.Context, id string, params map[string]any, onUpdate agent.ToolUpdateFunc) (agent.AgentToolResult, error) {
 			pattern := argStr(params, "pattern")
-			root := cwd
-			if p := argStr(params, "path"); p != "" {
-				root = resolveToCwd(p, cwd)
+			probe := pathProbe(localEntry)
+			if custom != nil {
+				probe = existing(ops.Exists)
 			}
+			lookup, err := findExisting(ctx, readCandidates(cmp.Or(argStr(params, "path"), "."), cwd), probe)
+			if err != nil || ctx.Err() != nil {
+				return agent.AgentToolResult{}, errFindAborted
+			}
+			if lookup.kind == lookupFailed {
+				return agent.AgentToolResult{}, lookupFailure(lookup.candidate, lookup.err)
+			}
+			root := lookup.candidate.absolutePath
 			// fd treats --max-results 0 as unlimited, so a limit below 1
 			// means 1.
 			limit := argLimit(params, findDefaultLimit)
@@ -1850,8 +1843,16 @@ func findToolOps(cwd string, custom *FindOperations) agent.AgentTool {
 			if probeLimit < maxInt {
 				probeLimit++
 			}
-			if ok, err := ops.Exists(ctx, root); err != nil || !ok {
+			// Unless the lookup's probe was this check. pi checks only before
+			// a custom glob; the port checks before its own walk too.
+			checked := lookup.kind == lookupFound && custom != nil
+			if lookup.kind == lookupMissing {
 				return agent.AgentToolResult{}, fmt.Errorf("Path not found: %s", root)
+			}
+			if !checked {
+				if ok, err := ops.Exists(ctx, root); err != nil || !ok {
+					return agent.AgentToolResult{}, fmt.Errorf("Path not found: %s", root)
+				}
 			}
 			// pi branches on the CUSTOM operations' glob, not the resolved one.
 			if custom != nil && custom.Glob != nil {
@@ -1902,7 +1903,7 @@ func findToolOps(cwd string, custom *FindOperations) agent.AgentTool {
 			if !os.IsPathSeparator(walkRoot[len(walkRoot)-1]) {
 				walkRoot += string(filepath.Separator)
 			}
-			err := filepath.WalkDir(walkRoot, func(p string, d os.DirEntry, walkErr error) error {
+			err = filepath.WalkDir(walkRoot, func(p string, d os.DirEntry, walkErr error) error {
 				if walkErr != nil {
 					return nil
 				}
@@ -2045,10 +2046,6 @@ func grepToolOps(cwd string, custom *GrepOperations) agent.AgentTool {
 		),
 		Execute: func(ctx context.Context, id string, params map[string]any, onUpdate agent.ToolUpdateFunc) (agent.AgentToolResult, error) {
 			patternStr := argStr(params, "pattern")
-			root := cwd
-			if p := argStr(params, "path"); p != "" {
-				root = resolveToCwd(p, cwd)
-			}
 			glob := parseRgGlob(argStr(params, "glob"))
 			limit := argLimit(params, grepDefaultLimit)
 			ctxLines := grepContextLines(params)
@@ -2066,11 +2063,44 @@ func grepToolOps(cwd string, custom *GrepOperations) agent.AgentTool {
 				return agent.AgentToolResult{}, fmt.Errorf("invalid regex: %v", err)
 			}
 
-			rootIsDir, err := ops.IsDirectory(ctx, root)
-			if err != nil {
-				return agent.AgentToolResult{}, fmt.Errorf("Path not found: %s", root)
+			// Custom IsDirectory returns fs.ErrNotExist for a path that names
+			// nothing; the lookup keeps its answer. Locally the entry is found by
+			// lstat and then asked.
+			var isDir bool
+			probe := pathProbe(localEntry)
+			if custom != nil {
+				probe = func(ctx context.Context, p string) (bool, error) {
+					dir, err := ops.IsDirectory(ctx, p)
+					isDir = dir
+					return err == nil, err
+				}
 			}
-			isDir := rootIsDir
+			if ctx.Err() != nil {
+				return agent.AgentToolResult{}, errLookupAborted
+			}
+			lookup, err := findExisting(ctx, readCandidates(cmp.Or(argStr(params, "path"), "."), cwd), probe)
+			if err != nil || ctx.Err() != nil {
+				return agent.AgentToolResult{}, errLookupAborted
+			}
+			root := lookup.candidate.absolutePath
+			switch lookup.kind {
+			case lookupMissing:
+				return agent.AgentToolResult{}, fmt.Errorf("Path not found: %s", root)
+			case lookupFailed:
+				return agent.AgentToolResult{}, lookupFailure(lookup.candidate, lookup.err)
+			}
+			if lookup.kind != lookupFound || custom == nil {
+				isDir, err = ops.IsDirectory(ctx, root)
+				if err != nil {
+					if isAbsence(err) {
+						return agent.AgentToolResult{}, fmt.Errorf("Path not found: %s", root)
+					}
+					return agent.AgentToolResult{}, lookupFailure(lookup.candidate, err)
+				}
+				if ctx.Err() != nil {
+					return agent.AgentToolResult{}, errLookupAborted
+				}
+			}
 
 			// What follows ports grep.ts's handling of rg's JSON stream (upstream
 			// 8da141c2a): searchFile produces the match and context events rg

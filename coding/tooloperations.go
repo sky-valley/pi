@@ -55,7 +55,9 @@ type ReadOperations struct {
 	// ReadFile reads a file's contents. Required.
 	ReadFile func(ctx context.Context, absolutePath string) ([]byte, error)
 	// Access reports whether the file is readable, returning an error if not.
-	// Required.
+	// Required. Return an error that is fs.ErrNotExist (ENOENT) for a path
+	// that names nothing: only then does the tool try the path's other
+	// spellings (Unicode spaces, macOS screenshot names).
 	Access func(ctx context.Context, absolutePath string) error
 	// DetectImageMimeType returns the image MIME type for a path, or "" for a
 	// non-image. Optional — nil uses the built-in detector, matching pi's `?`.
@@ -73,7 +75,9 @@ type EditOperations struct {
 	ReadFile  func(ctx context.Context, absolutePath string) ([]byte, error)
 	WriteFile func(ctx context.Context, absolutePath, content string) error
 	// Access reports whether the file is readable AND writable (pi passes
-	// R_OK|W_OK here, where the read tool passes R_OK alone).
+	// R_OK|W_OK here, where the read tool passes R_OK alone). Return an error
+	// that is fs.ErrNotExist (ENOENT) for a path that names nothing: only then
+	// does the tool try the path's other spellings.
 	Access func(ctx context.Context, absolutePath string) error
 }
 
@@ -351,7 +355,8 @@ func onDataWriter(onData func([]byte)) io.Writer {
 
 type GrepOperations struct {
 	// IsDirectory reports whether a path is a directory, erroring if it does
-	// not exist.
+	// not exist with an error that is fs.ErrNotExist (ENOENT): only then does
+	// the tool try the path's other spellings.
 	IsDirectory func(ctx context.Context, absolutePath string) (bool, error)
 	// ReadFile reads a file's contents. Optional: nil reads the local
 	// filesystem, as pi's ripgrep does for operations without its readFile
@@ -486,7 +491,7 @@ func DefaultWriteOperations() WriteOperations {
 // whose default is a placeholder because real matching happens in the tool.
 func DefaultFindOperations() FindOperations {
 	return FindOperations{
-		Exists: func(_ context.Context, p string) (bool, error) { return pathExistsErr(p) },
+		Exists: func(_ context.Context, p string) (bool, error) { return pathExists(p), nil },
 		Glob:   nil,
 	}
 }
@@ -494,7 +499,7 @@ func DefaultFindOperations() FindOperations {
 // DefaultLsOperations lists the local filesystem.
 func DefaultLsOperations() LsOperations {
 	return LsOperations{
-		Exists: func(_ context.Context, p string) (bool, error) { return pathExistsErr(p) },
+		Exists: func(_ context.Context, p string) (bool, error) { return pathExists(p), nil },
 		Stat: func(_ context.Context, p string) (bool, error) {
 			st, err := os.Stat(p)
 			if err != nil {
@@ -679,13 +684,10 @@ func accessReadWritable(path string) error {
 	return f.Close()
 }
 
-// pathExistsErr reports existence, distinguishing "absent" from a real failure.
-func pathExistsErr(path string) (bool, error) {
-	if _, err := os.Lstat(path); err != nil {
-		if os.IsNotExist(err) {
-			return false, nil
-		}
-		return false, err
-	}
-	return true, nil
+// pathExists is pi's path-utils pathExists, the local find and ls tools'
+// exists check: whether the path names an entry, following links, so a
+// dangling one does not exist; any failure to check answers false.
+func pathExists(path string) bool {
+	_, err := os.Stat(path)
+	return err == nil
 }

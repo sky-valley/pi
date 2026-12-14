@@ -8,23 +8,24 @@ import (
 	"syscall"
 )
 
-// fileMutationQueue serializes mutating operations that target the same file,
-// keyed by resolved (symlink-followed) path, while allowing operations on
-// different files to run in parallel. Port of pi's withFileMutationQueue —
-// implemented with refcounted per-path mutexes rather than a promise chain.
-// Entries are deleted once drained (file-mutation-queue.ts:57-59) so the map
-// does not grow without bound.
-type mutationLock struct {
-	mu   sync.Mutex
-	refs int
-}
-
+// The file mutation queue serializes mutating operations that target the same
+// file, keyed by resolved (symlink-followed) path, in request order, while
+// operations on different files run in parallel. Port of pi's
+// file-mutation-queue.ts: each key's tail is a channel closed when the last
+// mutation registered on it has finished, where pi chains promises. A
+// registration waits on the tails of all its keys and becomes their new tail;
+// entries are deleted once drained so the map does not grow without bound.
 var (
-	mutationMu    sync.Mutex
-	mutationLocks = map[string]*mutationLock{}
+	// mutationRegistration serializes key computation and registration, pi's
+	// registrationQueue: mutations register in the order they were requested.
+	mutationRegistration sync.Mutex
+	mutationMu           sync.Mutex
+	mutationQueues       = map[string]chan struct{}{}
 )
 
-// isMissingPathError mirrors pi's isMissingPathError (ENOENT or ENOTDIR).
+// isMissingPathError mirrors pi's isMissingPathError (ENOENT or ENOTDIR). A
+// key, not a lookup (isAbsence): a path under a file (ENOTDIR) has no real
+// path either.
 func isMissingPathError(err error) bool {
 	return errors.Is(err, fs.ErrNotExist) || errors.Is(err, syscall.ENOTDIR)
 }
@@ -34,11 +35,12 @@ func mutationQueueKey(path string) (string, error) {
 	if err != nil {
 		abs = path
 	}
-	// Follow symlinks so two paths to the same file share a lock. Missing paths
-	// (file not created yet) fall back to the absolute path; any other realpath
-	// error propagates like pi's getMutationQueueKey. Both fold platform casing:
-	// a missing file has no real path, so on Windows `a.txt` and `A.txt` would
-	// otherwise get separate queues for one file (upstream ef78485a9).
+	// Follow symlinks so two paths to the same file share a queue. Missing
+	// paths (file not created yet) fall back to the absolute path; any other
+	// realpath error propagates like pi's getMutationQueueKey. Both fold
+	// platform casing: a missing file has no real path, so on Windows `a.txt`
+	// and `A.txt` would otherwise get separate queues for one file (upstream
+	// ef78485a9).
 	real, err := filepath.EvalSymlinks(abs)
 	if err == nil {
 		return pathComparisonKey(real), nil
@@ -49,32 +51,74 @@ func mutationQueueKey(path string) (string, error) {
 	return "", err
 }
 
-// withFileMutationQueue runs fn while holding the per-file lock for path.
+// withFileMutationQueue runs fn after every mutation of path requested before
+// it.
 func withFileMutationQueue[T any](path string, fn func() (T, error)) (T, error) {
-	key, err := mutationQueueKey(path)
+	return withFileMutationQueues([]string{path}, fn)
+}
+
+// withFileMutationQueues runs fn after every mutation of any of paths
+// requested before it, in request order: for a tool that picks its file among
+// a path's spellings (readCandidates) inside fn. The first is the path as
+// written; the others are places the lookup may pick, and one that doesn't
+// resolve (a link loop, a name too long) is queued by its lexical place, so it
+// never fails the mutation: the lookup reports what is wrong with the place it
+// picks. Operations whose files share none of these still run in parallel.
+func withFileMutationQueues[T any](paths []string, fn func() (T, error)) (T, error) {
+	mutationRegistration.Lock()
+	keys, err := mutationQueueKeys(paths)
 	if err != nil {
+		mutationRegistration.Unlock()
 		var zero T
 		return zero, err
 	}
+	done := make(chan struct{})
+	waits := make([]chan struct{}, 0, len(keys))
 
 	mutationMu.Lock()
-	lock := mutationLocks[key]
-	if lock == nil {
-		lock = &mutationLock{}
-		mutationLocks[key] = lock
+	for _, key := range keys {
+		if tail, ok := mutationQueues[key]; ok {
+			waits = append(waits, tail)
+		}
+		mutationQueues[key] = done
 	}
-	lock.refs++
 	mutationMu.Unlock()
+	mutationRegistration.Unlock()
 
-	lock.mu.Lock()
+	for _, wait := range waits {
+		<-wait
+	}
 	defer func() {
-		lock.mu.Unlock()
 		mutationMu.Lock()
-		lock.refs--
-		if lock.refs == 0 {
-			delete(mutationLocks, key)
+		for _, key := range keys {
+			if mutationQueues[key] == done {
+				delete(mutationQueues, key)
+			}
 		}
 		mutationMu.Unlock()
+		close(done)
 	}()
 	return fn()
+}
+
+// mutationQueueKeys is paths' queue keys, deduplicated. Only the first path's
+// (the path as written) can fail; another that doesn't resolve is keyed by its
+// lexical place.
+func mutationQueueKeys(paths []string) ([]string, error) {
+	keys := make([]string, 0, len(paths))
+	seen := map[string]bool{}
+	for i, path := range paths {
+		key, err := mutationQueueKey(path)
+		if err != nil {
+			if i == 0 {
+				return nil, err
+			}
+			key = pathComparisonKey(path)
+		}
+		if !seen[key] {
+			seen[key] = true
+			keys = append(keys, key)
+		}
+	}
+	return keys, nil
 }
