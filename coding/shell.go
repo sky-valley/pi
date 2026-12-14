@@ -9,6 +9,7 @@ import (
 	"runtime"
 	"slices"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/sky-valley/pi/internal/jstext"
@@ -361,4 +362,35 @@ func (h shellHost) powerShellConfig() (ShellConfig, error) {
 		return ShellConfig{}, errors.New("No PowerShell executable found. Install PowerShell or add powershell.exe/pwsh.exe to PATH.")
 	}
 	return ShellConfig{Shell: shell, Args: slices.Clone(powershellArgs)}, nil
+}
+
+// cacheShellConfig is pi's cacheShellConfig (shell.ts, upstream f710a8ba5): on
+// Windows it wraps a shell lookup so the lookup runs again only when the shell
+// it found is gone; elsewhere it returns resolve unchanged. A Windows lookup
+// may run `where.exe` and git (~100 to 250 ms), while checking the found file
+// is one existence check, which also accepts Store (MSIX) app execution
+// aliases. A failed lookup is not kept. Safe for concurrent use: tools may run
+// in parallel.
+func (h shellHost) cacheShellConfig(resolve func() (ShellConfig, error)) func() (ShellConfig, error) {
+	// Unix lookups are already one existence check for /bin/bash.
+	if !h.windows {
+		return resolve
+	}
+	var (
+		mu     sync.Mutex
+		cached *ShellConfig
+	)
+	return func() (ShellConfig, error) {
+		mu.Lock()
+		defer mu.Unlock()
+		if cached == nil || !h.exists(cached.Shell) {
+			shellConfig, err := resolve()
+			if err != nil {
+				cached = nil
+				return ShellConfig{}, err
+			}
+			cached = &shellConfig
+		}
+		return *cached, nil
+	}
 }

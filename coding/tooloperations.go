@@ -146,18 +146,22 @@ type LocalBashOptions struct {
 
 // LocalBashOperations runs commands on the local machine through bash,
 // porting pi's createLocalBashOperations (bash.ts): the shell is resolved
-// per command with GetShellConfig(options.ShellPath).
+// with GetShellConfig(options.ShellPath), per command elsewhere and on Windows
+// again only once the shell found before is gone (upstream f710a8ba5).
 func LocalBashOperations(options LocalBashOptions) BashOperations {
-	return localShellOperations("bash", func() (ShellConfig, error) { return GetShellConfig(options.ShellPath) })
+	return localShellOperations("bash", localShellHost.cacheShellConfig(func() (ShellConfig, error) {
+		return GetShellConfig(options.ShellPath)
+	}))
 }
 
 // LocalPowerShellOperations runs commands on the local machine through
 // PowerShell, porting pi's createLocalPowerShellOperations (powershell.ts):
-// GetPowerShellConfig per command, every command prefixed with
+// GetPowerShellConfig per command (on Windows looked up again only once the
+// PowerShell found before is gone, upstream f710a8ba5), every command prefixed with
 // UTF8_OUTPUT_PREFIX and, under Windows PowerShell 5.1, followed by
 // windowsPowerShellExitSuffix.
 func LocalPowerShellOperations() PowerShellOperations {
-	return powerShellOperations(GetPowerShellConfig, func(shellConfig ShellConfig) BashOperations {
+	return powerShellOperations(localShellHost.cacheShellConfig(GetPowerShellConfig), func(shellConfig ShellConfig) BashOperations {
 		return localShellOperations("PowerShell", func() (ShellConfig, error) { return shellConfig, nil })
 	})
 }
