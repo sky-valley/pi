@@ -8,6 +8,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -190,9 +191,32 @@ func powerShellOperations(resolveShellConfig func() (ShellConfig, error), run fu
 			if strings.ToLower(win32Basename(shellConfig.Shell)) == "powershell.exe" && !strings.HasSuffix(command, "`") {
 				suffix = windowsPowerShellExitSuffix
 			}
+			options.Env = withPowerShellTelemetryOptOut(options.Env)
 			return run(shellConfig).Exec(ctx, utf8OutputPrefix+command+suffix, cwd, options)
 		},
 	}
+}
+
+// powerShellTelemetryOptOut is the variable PowerShell 7 reads to skip its
+// telemetry, which costs ~25 ms of every start; the local operations start one
+// per command (upstream e89292e28).
+const powerShellTelemetryOptOut = "POWERSHELL_TELEMETRY_OPTOUT"
+
+// withPowerShellTelemetryOptOut is pi's `{ ...env, POWERSHELL_TELEMETRY_OPTOUT:
+// env.POWERSHELL_TELEMETRY_OPTOUT ?? "1" }` over `options.env ?? getShellEnv()`:
+// env, or this process's environment when nil, with telemetry off unless a
+// value (even an empty one) is already set. The key matches exactly, as a
+// JavaScript object key does.
+func withPowerShellTelemetryOptOut(env []string) []string {
+	if env == nil {
+		env = os.Environ()
+	}
+	for _, kv := range env {
+		if key, _, _ := strings.Cut(kv, "="); key == powerShellTelemetryOptOut {
+			return env
+		}
+	}
+	return append(slices.Clip(env), powerShellTelemetryOptOut+"=1")
 }
 
 // win32Basename is node's path.win32.basename: the last component of a path
