@@ -1294,7 +1294,11 @@ func (m *modelsImpl) checkProviderAuth(ctx context.Context, p Provider, credenti
 		return check, nil
 	}
 
-	resolution, err := resolveProviderAuth(ctx, p.ID(), p.Auth(), m.credentials, m.authContext, nil)
+	// Resolve with the credential read above. Reading it again could find an
+	// expired OAuth credential written meanwhile and refresh it, which checking
+	// auth must never do (pi #11692, upstream 7df308e0b). An OAuth credential
+	// returned above, so this one is an API key or nil.
+	resolution, err := resolveApiKey(ctx, m.authContext, apiKey, p.ID(), credential)
 	if err != nil {
 		return nil, err
 	}
