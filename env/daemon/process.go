@@ -86,24 +86,10 @@ func runProcess(id uint32, request processRequest, out *output, ctl *control, ru
 		return nil, fail
 	}
 	pid := command.process.pid
-	registered := running.register(pid)
-	// What the program starts in its group dies when it exits: a wrapper such
-	// as npx that exits does not leave the server it started running, out of
-	// reach of close() and of a lost connection.
-	group, err := newProgramGroup(command.process)
-	if err != nil {
-		// The started program is killed and reaped. On Windows the group kill
-		// starts taskkill, which can fail too; the program is killed directly.
-		killTree(pid)
-		command.process.kill()
-		// Forgotten before it is reaped: then its pid may name another
-		// program, which a shutdown must not reach.
-		registered.forget()
-		// Only reaped: the request fails with the group's error either way.
-		_, _ = command.process.wait()
-		command.close()
-		return nil, newFailure("spawn_error", ioErrorText(err))
-	}
+	// What the program starts in its group dies when it exits (the waiter
+	// ends it): a wrapper such as npx that exits does not leave the server it
+	// started running, out of reach of close() and of a lost connection.
+	registered := running.register(command.group)
 	stop := new(atomic.Bool)
 	done := make(chan struct{})
 	messages := make(chan commandMessage, 64)
@@ -130,7 +116,7 @@ func runProcess(id uint32, request processRequest, out *output, ctl *control, ru
 			}
 		}
 	}()
-	waitInBackground(command.process, &ending{group: group, registered: registered}, messages, done)
+	waitInBackground(command.process, &registered, messages, done)
 	// Registered before started goes out, so input sent after it always finds
 	// the program.
 	procs.add(id, p)
@@ -151,8 +137,7 @@ func runProcess(id uint32, request processRequest, out *output, ctl *control, ru
 		if !killed {
 			killed = true
 			// Only while its registration stands: the waiter forgets it
-			// under the lock before reaping it (see registration.kill for
-			// Windows).
+			// under the lock before reaping it.
 			registered.kill()
 		}
 	}
@@ -222,7 +207,9 @@ func runProcess(id uint32, request processRequest, out *output, ctl *control, ru
 	for _, pipe := range command.output {
 		pipe.Close()
 	}
-	registered.forget()
+	if group := registered.forget(); group != nil {
+		group.close()
+	}
 	if aborted {
 		return nil, newFailure("aborted", "aborted")
 	}

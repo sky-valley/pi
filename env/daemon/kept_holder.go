@@ -223,14 +223,7 @@ func startHold(folder, id string, data []byte) (*holder, <-chan commandMessage, 
 	pid := process.pid
 	// As for pty: once the program exits, the rest of its session is killed
 	// before it is reaped.
-	group, err := newProgramGroup(process)
-	if err != nil {
-		killTree(pid)
-		_, _ = process.wait()
-		master.Close()
-		return nil, nil, failed(err)
-	}
-	registered := newGroups().register(pid)
+	registered := newGroups().register(newGroup(process))
 	term := &terminal{input: newQueue[input](), master: master, pid: pid}
 	h := &holder{
 		folder:     folder,
@@ -265,7 +258,7 @@ func startHold(folder, id string, data []byte) (*holder, <-chan commandMessage, 
 			}
 		}
 	}()
-	waitInBackground(process, &ending{group: group, registered: registered}, messages, nil)
+	waitInBackground(process, &registered, messages, nil)
 	h.mu.Lock()
 	h.writeMetadata()
 	h.mu.Unlock()

@@ -41,6 +41,11 @@ const (
 	// file); a connection that died unnoticed (a rebooting host) would
 	// otherwise hold the request until the keepalive gives up.
 	abortGrace = time.Second
+	// stopGrace is how long a closed connection's daemon has on Windows to
+	// end what its commands started and exit before it is terminated.
+	// Elsewhere killProcess sends SIGTERM, on which the daemon does the
+	// same; Windows has no such signal.
+	stopGrace = 2 * time.Second
 )
 
 // timing is how often a Connection pings, how much silence loses it, how
@@ -889,14 +894,24 @@ func startCommand(command []string, token string, events *TransportEvents, ready
 func (t *commandTransport) Write(p []byte) (int, error) { return t.stdin.Write(p) }
 
 // Close closes stdin and kills the process, as Node's child.kill(), and
-// returns once it exited.
+// returns once it exited. On Windows the kill waits stopGrace for the daemon
+// to exit on its own first.
 func (t *commandTransport) Close() error {
+	var kill *time.Timer
 	t.stop.Do(func() {
 		close(t.stopped)
+		// The end of its input stops the daemon as SIGTERM does.
 		_ = t.stdin.Close()
-		killProcess(t.process)
+		if runtime.GOOS == "windows" {
+			kill = time.AfterFunc(stopGrace, func() { killProcess(t.process) })
+		} else {
+			killProcess(t.process)
+		}
 	})
 	<-t.exited
+	if kill != nil {
+		kill.Stop()
+	}
 	return nil
 }
 

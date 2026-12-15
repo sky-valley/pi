@@ -201,16 +201,7 @@ func runPty(id uint32, request ptyRequest, out *output, ctl *control, running *g
 	// (its pid, the session's id, names no other process until then), as the
 	// jobs of a terminal that closes are: a background job does not outlive
 	// it.
-	group, err := newProgramGroup(process)
-	if err != nil {
-		// Cannot fail on Unix (newProgramGroup only records the pid); kept for
-		// its error result, as upstream's group() returns io::Result.
-		killTree(pid)
-		_, _ = process.wait()
-		master.Close()
-		return nil, newFailure("spawn_error", ioErrorText(err))
-	}
-	registered := running.register(pid)
+	registered := running.register(newGroup(process))
 	term := &terminal{input: newQueue[input](), master: master, pid: pid}
 	terms.add(id, term)
 	out.sendControl(frame.Frame{Kind: frame.Event, ID: id, JSON: marshal(object{"kind": "started", "pid": int64(pid)})})
@@ -247,7 +238,7 @@ func runPty(id uint32, request ptyRequest, out *output, ctl *control, running *g
 			}
 		}
 	}()
-	waitInBackground(process, &ending{group: group, registered: registered}, messages, done)
+	waitInBackground(process, &registered, messages, done)
 
 	var (
 		exited    bool
@@ -330,7 +321,9 @@ loop:
 	// Ending the input ends the writer.
 	terms.remove(id)
 	term.input.close()
-	registered.forget()
+	if group := registered.forget(); group != nil {
+		group.close()
+	}
 	<-readerDone
 	master.Close()
 	if aborted {

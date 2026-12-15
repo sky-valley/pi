@@ -30,78 +30,75 @@ const (
 	readChunk = 64 * 1024
 )
 
-// groups are the commands this daemon started and has not reaped, by process
-// id (which is also the process group's), each with the token of its
-// registration (a pid names another process once reaped, which another
-// command may register): killed when the connection ends.
+// groups are the groups of the commands this daemon started and has not
+// reaped, by registration: ended when the connection ends.
 type groups struct {
-	mu   sync.Mutex
-	pids map[int]uint64
-	// next is the next registration's token.
+	mu      sync.Mutex
+	byToken map[uint64]*group
+	// next is the last registration's token.
 	next uint64
 }
 
-func newGroups() *groups { return &groups{pids: map[int]uint64{}} }
+func newGroups() *groups { return &groups{byToken: map[uint64]*group{}} }
 
-// registration is one command's entry in groups: only it removes or signals
-// that entry, never a later command's with the same pid.
+// registration is one command's entry in groups, its key there: a later
+// command, even one with the same pid once this one is reaped, gets an entry
+// of its own.
 type registration struct {
 	running *groups
-	pid     int
 	token   uint64
 }
 
-// register registers the command pid just started.
-func (g *groups) register(pid int) registration {
+// register registers the group of a command just started.
+func (g *groups) register(group *group) registration {
 	g.mu.Lock()
 	defer g.mu.Unlock()
 	g.next++
-	g.pids[pid] = g.next
-	return registration{running: g, pid: pid, token: g.next}
+	g.byToken[g.next] = group
+	return registration{running: g, token: g.next}
 }
 
-// forget removes the registration, if it still stands (a later command with
-// the same pid keeps its own).
-func (r registration) forget() {
+// kill ends the command's group while it is registered: whoever reaps the
+// command forgets it first, so on Unix its pid names no other process here.
+func (r registration) kill() {
 	r.running.mu.Lock()
 	defer r.running.mu.Unlock()
-	if r.stands() {
-		delete(r.running.pids, r.pid)
+	if group, ok := r.running.byToken[r.token]; ok {
+		group.end()
 	}
 }
 
-// stands reports whether the registration is still in groups; the caller
-// holds the lock.
-func (r registration) stands() bool {
-	token, ok := r.running.pids[r.pid]
-	return ok && token == r.token
-}
-
-// kill kills the command's group while the registration stands: a process or
-// pty program's waiter forgets it under this lock before reaping it, so on
-// Unix a pid that may name another process once reaped is never signalled.
-// On Windows killTree only starts taskkill, which finds the pid after the
-// lock is released and may then reach a reused one; the Rust daemon has the
-// same gap.
-func (r registration) kill() { r.killWith(killTree) }
-
-// killWith is kill with signal sending to the pid: whether the registration
-// stood (and signal was called).
-func (r registration) killWith(signal func(pid int)) bool {
+// forget removes the registration, if it is still there, and hands back its
+// group (nil if it was not), for the caller to release or close: on Windows
+// closing it ends what is left in its job unless it was released.
+func (r registration) forget() *group {
 	r.running.mu.Lock()
 	defer r.running.mu.Unlock()
-	stands := r.stands()
-	if stands {
-		signal(r.pid)
-	}
-	return stands
+	group := r.running.byToken[r.token]
+	delete(r.running.byToken, r.token)
+	return group
 }
 
+// end ends the command's group and forgets the registration, before the
+// command is reaped, so that no kill looking in groups reaches a reused pid.
+// Under the registry's lock: a killAll meanwhile waits for it, so a daemon
+// that exits right after does not cut it short.
+func (r registration) end() {
+	r.running.mu.Lock()
+	defer r.running.mu.Unlock()
+	if group, ok := r.running.byToken[r.token]; ok {
+		delete(r.running.byToken, r.token)
+		group.end()
+		group.close()
+	}
+}
+
+// killAll ends the groups of every registered command.
 func (g *groups) killAll() {
 	g.mu.Lock()
 	defer g.mu.Unlock()
-	for pid := range g.pids {
-		killTree(pid)
+	for _, group := range g.byToken {
+		group.end()
 	}
 }
 
@@ -390,34 +387,22 @@ func readPipe(stream int, pipe *os.File, messages chan<- commandMessage, done <-
 	}
 }
 
-// ending is a process or pty program's group, ended once the program exits,
-// and its registration in the daemon's groups, forgotten before it is
-// reaped.
-type ending struct {
-	group      *programGroup
-	registered registration
-}
-
 // waitInBackground reaps the command on a goroutine of its own, which
-// reports its exit unless done closes first. With end, what the command
-// started in its group is killed once it exits, before the exit is reported.
-func waitInBackground(process child, end *ending, messages chan<- commandMessage, done <-chan struct{}) {
+// reports its exit unless done closes first. With ending, the registration
+// of a process or pty program, what the command started in its group is
+// killed once it exits, before it is reaped and its exit reported.
+func waitInBackground(process child, ending *registration, messages chan<- commandMessage, done <-chan struct{}) {
 	go func() {
 		var code int64
 		var err error
-		if end == nil {
+		if ending == nil {
 			code, err = process.wait()
 		} else {
+			exited := process.waitForExit()
 			// After a failed wait, ending the group kills the program, so the
 			// reap below still returns.
-			exited := end.group.waitForExit()
-			end.group.end()
-			// Forgotten before it is reaped: a kill that checks running under
-			// its lock never reaches a reused pid (on Unix; see
-			// registration.kill).
-			end.registered.forget()
+			ending.end()
 			code, err = process.wait()
-			end.group.release()
 			if exited != nil {
 				err = exited
 			}
@@ -500,8 +485,7 @@ func runExec(id uint32, request execRequest, tmpdir string, out *output, ctl *co
 		_ = writeAll(command.stdin, []byte(stdinCommand))
 		command.stdin.Close()
 	}
-	pid := command.process.pid
-	registered := running.register(pid)
+	registered := running.register(command.group)
 	var deadline time.Time
 	if request.hasTimeout {
 		deadline = time.Now().Add(request.timeout)
@@ -562,7 +546,7 @@ func runExec(id uint32, request execRequest, tmpdir string, out *output, ctl *co
 	kill := func() {
 		if !killed {
 			killed = true
-			killTree(pid)
+			registered.kill()
 		}
 	}
 	if ctl.killed.Load() {
@@ -652,7 +636,12 @@ func runExec(id uint32, request execRequest, tmpdir string, out *output, ctl *co
 	for _, pipe := range command.output {
 		pipe.Close()
 	}
-	registered.forget()
+	// What the command left running in the background (`server &`, `start /b
+	// server`) keeps running once it settled, as Node leaves it; only a kill
+	// while it runs reaches it.
+	if group := registered.forget(); group != nil {
+		group.release()
+	}
 	emit(0, decoders[0].decode(nil, true))
 	emit(1, decoders[1].decode(nil, true))
 	if held != nil && !held.isEmpty() {
@@ -686,10 +675,11 @@ func runExec(id uint32, request execRequest, tmpdir string, out *output, ctl *co
 	return result, nil
 }
 
-// command is a started command: its process, its output pipes (stdout,
-// stderr), and its stdin when the command goes there.
+// command is a started command: its process, its group, its output pipes
+// (stdout, stderr), and its stdin when the command goes there.
 type command struct {
 	process child
+	group   *group
 	output  [2]*os.File
 	stdin   *os.File
 }
@@ -705,7 +695,8 @@ func (c *command) close() {
 }
 
 // startCommand starts program with args in the launch's working directory
-// and environment, stdin empty (or a pipe), and stdout and stderr piped.
+// and environment, stdin empty (or a pipe), and stdout and stderr piped, with
+// its group.
 func startCommand(program string, args []string, l launch, pipeStdin bool) (*command, *failure) {
 	spawnError := func(err error) (*command, *failure) {
 		return nil, newFailure("spawn_error", ioErrorText(unwrapPathError(err)))
@@ -725,7 +716,7 @@ func startCommand(program string, args []string, l launch, pipeStdin bool) (*com
 		childEnds, parentEnds = append(childEnds, theirs), append(parentEnds, ours)
 		stdin = ours
 	} else {
-		null, err := os.OpenFile(os.DevNull, os.O_RDWR, 0)
+		null, err := openNullInput()
 		if err != nil {
 			return spawnError(err)
 		}
@@ -741,7 +732,7 @@ func startCommand(program string, args []string, l launch, pipeStdin bool) (*com
 		childEnds, parentEnds = append(childEnds, theirs), append(parentEnds, ours)
 		outputs[i] = ours
 	}
-	process, err := spawnProcess(program, args, l.cwd, l.env, l.inheritEnv, childEnds)
+	process, group, err := spawnProcess(program, args, l.cwd, l.env, l.inheritEnv, childEnds)
 	for _, f := range childEnds {
 		f.Close()
 	}
@@ -750,7 +741,7 @@ func startCommand(program string, args []string, l launch, pipeStdin bool) (*com
 		closeAll()
 		return spawnError(err)
 	}
-	return &command{process: process, output: outputs, stdin: stdin}, nil
+	return &command{process: process, group: group, output: outputs, stdin: stdin}, nil
 }
 
 func unwrapPathError(err error) error {

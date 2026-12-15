@@ -4,7 +4,6 @@ package daemon
 func prepareSignals() {}
 
 // exitOnSignals: nothing to do. The daemon cannot catch TerminateProcess;
-// when it ends, the job object kills each command's own process, while the
-// processes those start leave the job (silent breakaway, as in libuv) and
-// keep running.
+// when it ends, the job objects it holds kill what its running commands
+// started (see group).
 func exitOnSignals(*groups) {}

@@ -29,7 +29,7 @@ func TestEndingAGroupKillsWhatTheProgramLeftRunning(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer read.Close()
-	process, err := spawnProcess("/bin/sh", []string{"-c", "sleep 30 </dev/null >/dev/null 2>&1 & echo $!"}, t.TempDir(), object{}, true, []*os.File{null, write, null})
+	process, group, err := spawnProcess("/bin/sh", []string{"-c", "sleep 30 </dev/null >/dev/null 2>&1 & echo $!"}, t.TempDir(), object{}, true, []*os.File{null, write, null})
 	write.Close()
 	if err != nil {
 		t.Fatal(err)
@@ -42,10 +42,6 @@ func TestEndingAGroupKillsWhatTheProgramLeftRunning(t *testing.T) {
 			_, _ = process.wait()
 		}
 	})
-	group, err := newProgramGroup(process)
-	if err != nil {
-		t.Fatal(err)
-	}
 	if err := read.SetReadDeadline(time.Now().Add(10 * time.Second)); err != nil {
 		t.Fatal(err)
 	}
@@ -57,7 +53,7 @@ func TestEndingAGroupKillsWhatTheProgramLeftRunning(t *testing.T) {
 	if err != nil {
 		t.Fatalf("pid: %q", stdout)
 	}
-	if err := group.waitForExit(); err != nil {
+	if err := process.waitForExit(); err != nil {
 		t.Fatal(err)
 	}
 	group.end()
@@ -91,7 +87,7 @@ func TestKillingASessionKillsItsJobsInGroupsOfTheirOwn(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer read.Close()
-	process, err := spawnProcess(bash, []string{"-c", "set -m; sleep 30 </dev/null >/dev/null 2>&1 & echo $!; wait"}, t.TempDir(), object{}, true, []*os.File{null, write, null})
+	process, _, err := spawnProcess(bash, []string{"-c", "set -m; sleep 30 </dev/null >/dev/null 2>&1 & echo $!; wait"}, t.TempDir(), object{}, true, []*os.File{null, write, null})
 	write.Close()
 	if err != nil {
 		t.Fatal(err)
@@ -137,7 +133,7 @@ func TestKillingASessionsMemberChecksItsSessionFirst(t *testing.T) {
 			}
 			defer null.Close()
 			// It leads a session of its own: its session id is its pid.
-			process, err := spawnProcess("/bin/sh", []string{"-c", "exec sleep 30"}, t.TempDir(), object{}, true, []*os.File{null, null, null})
+			process, _, err := spawnProcess("/bin/sh", []string{"-c", "exec sleep 30"}, t.TempDir(), object{}, true, []*os.File{null, null, null})
 			if err != nil {
 				t.Fatal(err)
 			}

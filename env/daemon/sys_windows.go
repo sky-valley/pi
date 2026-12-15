@@ -6,12 +6,13 @@ import (
 	"io"
 	"os"
 	"os/exec"
+	"runtime"
 	"slices"
 	"strconv"
 	"strings"
-	"sync"
 	"sync/atomic"
 	"syscall"
+	"time"
 	"unicode/utf16"
 	"unsafe"
 
@@ -710,7 +711,7 @@ func compareUTF16Units(a, b string) int {
 // childEnvironment is the child environment as Node builds it on Windows: the
 // variables in object order, sorted by UTF-16 code units, keeping the first
 // of names that differ only in case; then libuv adds required variables the
-// result lacks. Rust's Command passes the block sorted case-insensitively.
+// result lacks.
 func childEnvironment(env object, inheritEnv bool) []string {
 	type variable struct{ key, value string }
 	var entries []variable
@@ -759,9 +760,6 @@ func childEnvironment(env object, inheritEnv bool) []string {
 			seen[required] = true
 		}
 	}
-	slices.SortStableFunc(entries, func(a, b variable) int {
-		return compareUTF16Units(strings.ToUpper(a.key), strings.ToUpper(b.key))
-	})
 	out := make([]string, 0, len(entries))
 	for _, entry := range entries {
 		out = append(out, entry.key+"="+entry.value)
@@ -769,40 +767,28 @@ func childEnvironment(env object, inheritEnv bool) []string {
 	return out
 }
 
-// job is the job object libuv puts every child it starts into, which ends its
-// processes when the daemon exits.
-var job = sync.OnceValue(func() windows.Handle {
-	h, err := windows.CreateJobObject(nil, nil)
-	if err != nil {
-		return 0
-	}
-	var information windows.JOBOBJECT_EXTENDED_LIMIT_INFORMATION
-	information.BasicLimitInformation.LimitFlags = windows.JOB_OBJECT_LIMIT_BREAKAWAY_OK |
-		windows.JOB_OBJECT_LIMIT_SILENT_BREAKAWAY_OK |
-		windows.JOB_OBJECT_LIMIT_DIE_ON_UNHANDLED_EXCEPTION |
-		windows.JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE
-	_, _ = windows.SetInformationJobObject(h, windows.JobObjectExtendedLimitInformation,
-		uintptr(unsafe.Pointer(&information)), uint32(unsafe.Sizeof(information)))
-	return h
-})
-
 // pipeCount makes the names of childPipe's pipes unique in the daemon.
 var pipeCount atomic.Uint64
 
+// pipeBuffer is the size of a child pipe's buffers, that of one read of
+// readPipe.
+const pipeBuffer = 64 * 1024
+
 // childPipe is a pipe for a child's stdin (daemonReads false) or for one of
 // its outputs (daemonReads true): the daemon's end and the child's. As the
-// Rust daemon's standard library makes them, the daemon's end is a named pipe
-// opened for overlapped I/O and the child's end an ordinary synchronous
-// handle. The runtime poller runs the daemon's reads and writes as overlapped
-// operations of their own, so closing the daemon's end cancels one in
-// progress and waits for it (CancelIoEx), also while a descendant holds the
-// child's end without reading or writing. (On a synchronous pipe, os.Pipe's,
-// closing cancels only an operation already started: a read about to start
-// stays blocked, and the close with it.)
+// Rust daemon makes them, the daemon's end is a named pipe opened for
+// overlapped I/O and the child's end an ordinary synchronous handle,
+// inheritable, with the access libuv gives it. The runtime poller runs the
+// daemon's reads and writes as overlapped operations of their own, so
+// closing the daemon's end cancels one in progress and waits for it
+// (CancelIoEx), also while a descendant holds the child's end without
+// reading or writing. (On a synchronous pipe, os.Pipe's, closing cancels
+// only an operation already started: a read about to start stays blocked,
+// and the close with it.)
 func childPipe(daemonReads bool) (ours, theirs *os.File, err error) {
-	access, theirAccess := uint32(windows.PIPE_ACCESS_OUTBOUND), uint32(windows.GENERIC_READ)
+	access, theirAccess := uint32(windows.PIPE_ACCESS_OUTBOUND), uint32(windows.GENERIC_READ|windows.FILE_WRITE_ATTRIBUTES)
 	if daemonReads {
-		access, theirAccess = windows.PIPE_ACCESS_INBOUND, windows.GENERIC_WRITE
+		access, theirAccess = windows.PIPE_ACCESS_INBOUND, windows.GENERIC_WRITE|windows.FILE_READ_ATTRIBUTES
 	}
 	random := randomBytes()
 	name, err := windows.UTF16PtrFromString(`\\.\pipe\pi-env-` + strconv.Itoa(os.Getpid()) + "-" +
@@ -810,145 +796,369 @@ func childPipe(daemonReads bool) (ours, theirs *os.File, err error) {
 	if err != nil {
 		return nil, nil, err
 	}
-	// One instance of 4 KiB buffers, local clients only, as Rust's anonymous
-	// pipes.
+	// One instance, local clients only.
 	h, err := windows.CreateNamedPipe(name, access|windows.FILE_FLAG_FIRST_PIPE_INSTANCE|windows.FILE_FLAG_OVERLAPPED,
-		windows.PIPE_TYPE_BYTE|windows.PIPE_READMODE_BYTE|windows.PIPE_WAIT|windows.PIPE_REJECT_REMOTE_CLIENTS, 1, 4096, 4096, 0, nil)
+		windows.PIPE_TYPE_BYTE|windows.PIPE_READMODE_BYTE|windows.PIPE_WAIT|windows.PIPE_REJECT_REMOTE_CLIENTS, 1, pipeBuffer, pipeBuffer, 0, nil)
 	if err != nil {
 		return nil, nil, os.NewSyscallError("CreateNamedPipe", err)
 	}
-	t, err := windows.CreateFile(name, theirAccess, 0, nil, windows.OPEN_EXISTING, 0, 0)
+	t, err := openInheritable(name, theirAccess, 0)
 	if err != nil {
 		windows.CloseHandle(h)
-		return nil, nil, os.NewSyscallError("CreateFile", err)
+		return nil, nil, err
 	}
 	// os.NewFile sees that the daemon's end is overlapped and adds it to the
 	// runtime poller.
 	return os.NewFile(uintptr(h), "|pipe"), os.NewFile(uintptr(t), "|child"), nil
 }
 
-// spawnProcess starts program with args quoted as libuv quotes them, Node's
-// environment, and a hidden console, in the daemon's job.
-func spawnProcess(program string, args []string, cwd string, env object, inheritEnv bool, files []*os.File) (child, error) {
+// openNullInput is the null device as a command's stdin, inheritable.
+func openNullInput() (*os.File, error) {
+	name, err := windows.UTF16PtrFromString("NUL")
+	if err != nil {
+		return nil, err
+	}
+	h, err := openInheritable(name, windows.GENERIC_READ, windows.FILE_SHARE_READ|windows.FILE_SHARE_WRITE)
+	if err != nil {
+		return nil, err
+	}
+	return os.NewFile(uintptr(h), "NUL"), nil
+}
+
+// openInheritable opens the existing name with access and share as an
+// inheritable handle. Only the commands spawnProcess starts get it: they get
+// a list of the handles they inherit, as every process the runtime starts
+// does.
+func openInheritable(name *uint16, access, share uint32) (windows.Handle, error) {
+	inheritable := windows.SecurityAttributes{InheritHandle: 1}
+	inheritable.Length = uint32(unsafe.Sizeof(inheritable))
+	h, err := windows.CreateFile(name, access, share, &inheritable, windows.OPEN_EXISTING, 0, 0)
+	if err != nil {
+		return 0, os.NewSyscallError("CreateFile", err)
+	}
+	return h, nil
+}
+
+// procThreadAttributeDesktopAppPolicy and
+// processCreationDesktopAppBreakawayDisableProcessTree are
+// PROC_THREAD_ATTRIBUTE_DESKTOP_APP_POLICY and
+// PROCESS_CREATION_DESKTOP_APP_BREAKAWAY_DISABLE_PROCESS_TREE (WinBase.h),
+// which x/sys/windows does not define.
+const (
+	procThreadAttributeDesktopAppPolicy                  = 0x00020012
+	processCreationDesktopAppBreakawayDisableProcessTree = 0x02
+)
+
+// errNulEnvironment is how the Rust daemon refuses an environment variable
+// with a NUL byte.
+var errNulEnvironment = errors.New("environment variable contains a NUL byte")
+
+// spawnProcess starts program (absolute, or a name the system finds) with
+// args as libuv starts commands: its quoting, Node's environment, a hidden
+// console, files as its standard streams; with its group. It starts
+// suspended and runs once it is in its job, so nothing it starts misses the
+// job. Done with CreateProcess itself rather than os.StartProcess, which
+// cannot start a process suspended for the caller to resume nor pass the
+// desktop app policy:
+//   - Only files reach it (PROC_THREAD_ATTRIBUTE_HANDLE_LIST), not what else
+//     the daemon holds inheritable.
+//   - The Store's PowerShell keeps its children in the job
+//     (isStorePowerShell).
+func spawnProcess(program string, args []string, cwd string, env object, inheritEnv bool, files []*os.File) (child, *group, error) {
 	commandLine := `"` + program + `"`
 	for _, arg := range args {
-		if hasNul(arg) {
-			return child{}, errNulData
-		}
 		commandLine += " " + quoteArgument(arg)
 	}
-	environment := childEnvironment(env, inheritEnv)
-	if slices.ContainsFunc(environment, hasNul) {
-		return child{}, errNulData
-	}
-	process, err := os.StartProcess(program, append([]string{program}, args...), &os.ProcAttr{
-		Dir:   cwd,
-		Env:   environment,
-		Files: files,
-		Sys:   &syscall.SysProcAttr{CmdLine: commandLine, CreationFlags: windows.CREATE_NO_WINDOW},
-	})
+	line, err := wide(commandLine)
 	if err != nil {
-		return child{}, err
+		return child{}, nil, err
 	}
-	if j := job(); j != 0 {
-		if h, err := windows.OpenProcess(windows.PROCESS_SET_QUOTA|windows.PROCESS_TERMINATE, false, uint32(process.Pid)); err == nil {
-			_ = windows.AssignProcessToJobObject(j, h)
-			windows.CloseHandle(h)
+	environment, err := environmentBlock(childEnvironment(env, inheritEnv))
+	if err != nil {
+		return child{}, nil, err
+	}
+	dir, err := wide(cwd)
+	if err != nil {
+		return child{}, nil, err
+	}
+	handles := make([]windows.Handle, len(files))
+	for i, f := range files {
+		handles[i] = windows.Handle(f.Fd())
+	}
+	defer runtime.KeepAlive(files)
+	attributes, err := windows.NewProcThreadAttributeList(2)
+	if err != nil {
+		return child{}, nil, os.NewSyscallError("InitializeProcThreadAttributeList", err)
+	}
+	defer attributes.Delete()
+	if err := attributes.Update(windows.PROC_THREAD_ATTRIBUTE_HANDLE_LIST, unsafe.Pointer(&handles[0]), uintptr(len(handles))*unsafe.Sizeof(handles[0])); err != nil {
+		return child{}, nil, os.NewSyscallError("UpdateProcThreadAttribute", err)
+	}
+	if isStorePowerShell(program) {
+		policy := uint32(processCreationDesktopAppBreakawayDisableProcessTree)
+		if err := attributes.Update(procThreadAttributeDesktopAppPolicy, unsafe.Pointer(&policy), unsafe.Sizeof(policy)); err != nil {
+			return child{}, nil, os.NewSyscallError("UpdateProcThreadAttribute", err)
 		}
 	}
-	return child{pid: process.Pid, process: process}, nil
-}
-
-// killTree is Node's killProcessTree on Windows: taskkill /F /T, not waited
-// for.
-func killTree(pid int) {
-	systemRoot := os.Getenv("SystemRoot")
-	if systemRoot == "" {
-		systemRoot = `C:\Windows`
+	startup := windows.StartupInfoEx{ProcThreadAttributeList: attributes.List()}
+	startup.Cb = uint32(unsafe.Sizeof(startup))
+	startup.Flags = windows.STARTF_USESTDHANDLES
+	startup.StdInput, startup.StdOutput, startup.StdErr = handles[0], handles[1], handles[2]
+	var information windows.ProcessInformation
+	if err := windows.CreateProcess(nil, line, nil, nil, true,
+		windows.CREATE_SUSPENDED|windows.CREATE_NO_WINDOW|windows.CREATE_UNICODE_ENVIRONMENT|windows.EXTENDED_STARTUPINFO_PRESENT,
+		&environment[0], dir, &startup.StartupInfo, &information); err != nil {
+		return child{}, nil, os.NewSyscallError("CreateProcess", err)
 	}
-	command := exec.Command(systemRoot+`\System32\taskkill.exe`, "/F", "/T", "/PID", strconv.Itoa(pid))
-	command.SysProcAttr = &syscall.SysProcAttr{CreationFlags: windows.CREATE_NO_WINDOW}
-	if command.Start() == nil {
-		go command.Wait()
+	defer windows.CloseHandle(information.Thread)
+	c := child{pid: int(information.ProcessId), handle: information.Process}
+	fail := func(err error) (child, *group, error) {
+		// The process never ran.
+		_ = windows.TerminateProcess(c.handle, 1)
+		windows.CloseHandle(c.handle)
+		return child{}, nil, err
 	}
-}
-
-// programGroup is the job object of a process program: what is left in it is
-// killed once the program exits, and when the daemon ends (the job is closed
-// with it). It is nested in the daemon's job. The program's handle keeps its
-// pid from naming another process until the group is released.
-type programGroup struct {
-	job, process windows.Handle
-}
-
-// newProgramGroup puts a program just started into a job object of its own.
-// The program already runs: a child it starts before this assignment stays
-// outside the job, as one started before spawnProcess assigns it stays
-// outside the daemon's job. Starting it suspended would close that gap.
-func newProgramGroup(c child) (*programGroup, error) {
-	job, err := windows.CreateJobObject(nil, nil)
+	g, err := newGroup(c.handle)
 	if err != nil {
-		return nil, os.NewSyscallError("CreateJobObject", err)
+		return fail(err)
 	}
-	g := &programGroup{job: job}
-	// No breakaway: a child started after the assignment stays in this job,
-	// even though the daemon's job allows breakaway.
+	if _, err := windows.ResumeThread(information.Thread); err != nil {
+		g.close()
+		return fail(os.NewSyscallError("ResumeThread", err))
+	}
+	return c, g, nil
+}
+
+// environmentBlock is a Unicode environment block of entries: NAME=value
+// strings, each NUL-terminated, then a NUL.
+func environmentBlock(entries []string) ([]uint16, error) {
+	var block []uint16
+	for _, entry := range entries {
+		if hasNul(entry) {
+			return nil, errNulEnvironment
+		}
+		block = append(block, utf16.Encode([]rune(entry))...)
+		block = append(block, 0)
+	}
+	// An empty block is two NULs.
+	if len(block) == 0 {
+		block = append(block, 0)
+	}
+	return append(block, 0), nil
+}
+
+// jobLimits are the limits of a command's job besides KILL_ON_JOB_CLOSE,
+// which it has until released. A crash ends the process instead of waiting
+// for an error report nobody sees, as in libuv's job. No breakaway, not even
+// on request: Git Bash's runtime starts every child with
+// CREATE_BREAKAWAY_FROM_JOB where the job allows it, so nothing a bash
+// command starts would stay in the job. A program that asks to break away
+// fails to start that child (access denied).
+const jobLimits = windows.JOB_OBJECT_LIMIT_DIE_ON_UNHANDLED_EXCEPTION
+
+// setJobLimits sets a job's limit flags, clearing its other limits.
+func setJobLimits(job windows.Handle, flags uint32) error {
 	var information windows.JOBOBJECT_EXTENDED_LIMIT_INFORMATION
-	information.BasicLimitInformation.LimitFlags = windows.JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE
-	if _, err := windows.SetInformationJobObject(job, windows.JobObjectExtendedLimitInformation,
-		uintptr(unsafe.Pointer(&information)), uint32(unsafe.Sizeof(information))); err != nil {
-		g.release()
-		return nil, os.NewSyscallError("SetInformationJobObject", err)
+	information.BasicLimitInformation.LimitFlags = flags
+	_, err := windows.SetInformationJobObject(job, windows.JobObjectExtendedLimitInformation,
+		uintptr(unsafe.Pointer(&information)), uint32(unsafe.Sizeof(information)))
+	return err
+}
+
+// group is what ends a command: the program and, where one could be set up,
+// its job object, which holds everything it starts, also processes whose
+// parent exited, since none may break away. Until released the job is killed
+// with the daemon (the job is closed with it).
+type group struct {
+	// program is held so that its pid, which its children name as their
+	// parent, names no other process meanwhile.
+	program windows.Handle
+	// job is 0 where no job could be set up (a parent job that forbids it,
+	// say): the program then runs without one, ending the group reaches only
+	// what the walk from the program finds, and the daemon's end does not
+	// reach it.
+	job windows.Handle
+}
+
+// newGroup is the group of a program just started (spawnProcess makes it
+// before the program runs), in a job of its own where one can be set up.
+func newGroup(program windows.Handle) (*group, error) {
+	// Held before the job: a job closed on a later failure would kill the
+	// program.
+	self := windows.CurrentProcess()
+	var held windows.Handle
+	if err := windows.DuplicateHandle(self, program, self, &held, 0, false, windows.DUPLICATE_SAME_ACCESS); err != nil {
+		return nil, os.NewSyscallError("DuplicateHandle", err)
 	}
-	if g.process, err = windows.OpenProcess(windows.PROCESS_SET_QUOTA|windows.PROCESS_TERMINATE|windows.SYNCHRONIZE, false, uint32(c.pid)); err != nil {
-		g.release()
-		return nil, os.NewSyscallError("OpenProcess", err)
-	}
-	if err := windows.AssignProcessToJobObject(job, g.process); err != nil {
-		g.release()
-		return nil, os.NewSyscallError("AssignProcessToJobObject", err)
-	}
+	g := &group{program: held}
+	g.job, _ = ownJob(held)
 	return g, nil
 }
 
-// waitForExit waits until the program has exited.
-func (g *programGroup) waitForExit() error {
-	if _, err := windows.WaitForSingleObject(g.process, windows.INFINITE); err != nil {
+// ownJob is a job object for program alone, which ends what is in it once
+// its handle closes.
+func ownJob(program windows.Handle) (windows.Handle, error) {
+	job, err := windows.CreateJobObject(nil, nil)
+	if err != nil {
+		return 0, err
+	}
+	if err := setJobLimits(job, jobLimits|windows.JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE); err != nil {
+		windows.CloseHandle(job)
+		return 0, err
+	}
+	if err := windows.AssignProcessToJobObject(job, program); err != nil {
+		windows.CloseHandle(job)
+		return 0, err
+	}
+	return job, nil
+}
+
+// end kills the program if it still runs, its descendants, and what is left
+// in its job. The walk from the program reaches descendants outside the job,
+// which a packaged (MSIX) program's children are (they leave every job,
+// unless it is the Store's PowerShell, isStorePowerShell), while their
+// parent runs; only a job holds those whose parent exited.
+func (g *group) end() {
+	// The program first, so that it starts no other child while the walk
+	// kills its children (a script's next step); its held handle keeps its
+	// pid and creation time for the walk.
+	_ = windows.TerminateProcess(g.program, 1)
+	// Before the job ends: the walk opens each process on its way, which
+	// fails for one the job killed.
+	killDescendants(g.program)
+	if g.job != 0 {
+		_ = windows.TerminateJobObject(g.job, 1)
+	}
+}
+
+// release lets go of the group, leaving what is left in its job running,
+// also once the daemon ends.
+func (g *group) release() {
+	if g.job != 0 {
+		// Without KILL_ON_JOB_CLOSE, closing the handle kills nothing.
+		_ = setJobLimits(g.job, jobLimits)
+	}
+	g.close()
+}
+
+// close closes the group's handles: what is left in its job ends unless it
+// was released.
+func (g *group) close() {
+	windows.CloseHandle(g.program)
+	if g.job != 0 {
+		windows.CloseHandle(g.job)
+	}
+}
+
+// killDescendants kills the descendants of root, walking by parent pid
+// through one snapshot of the processes, as taskkill /T does. Pids are
+// reused, so a process is skipped if it was created before the process its
+// parent pid names (that pid named another, exited process) or after the
+// snapshot (its own pid did).
+func killDescendants(root windows.Handle) {
+	rootTime, ok := creationTime(root)
+	if !ok {
+		return
+	}
+	rootPid, _ := windows.GetProcessId(root)
+	snapshotTime := filetimeTicks(windows.NsecToFiletime(time.Now().UnixNano()))
+	all := processSnapshot()
+	// Held until the walk ends, so the pid of a killed process names no
+	// other process meanwhile.
+	killed := map[uint32]windows.Handle{}
+	defer func() {
+		for _, h := range killed {
+			windows.CloseHandle(h)
+		}
+	}()
+	type parent struct {
+		pid     uint32
+		created uint64
+	}
+	parents := []parent{{rootPid, rootTime}}
+	for len(parents) > 0 {
+		p := parents[len(parents)-1]
+		parents = parents[:len(parents)-1]
+		for _, process := range all {
+			if process.parent != p.pid || process.pid == rootPid {
+				continue
+			}
+			if _, seen := killed[process.pid]; seen {
+				continue
+			}
+			h, err := windows.OpenProcess(windows.PROCESS_TERMINATE|windows.PROCESS_QUERY_LIMITED_INFORMATION, false, process.pid)
+			if err != nil {
+				continue
+			}
+			created, ok := creationTime(h)
+			if !ok || created < p.created || created > snapshotTime {
+				windows.CloseHandle(h)
+				continue
+			}
+			_ = windows.TerminateProcess(h, 1)
+			parents = append(parents, parent{process.pid, created})
+			killed[process.pid] = h
+		}
+	}
+}
+
+// creationTime is when process was created, in FILETIME's 100 ns ticks since
+// 1601.
+func creationTime(process windows.Handle) (uint64, bool) {
+	var creation, exit, kernel, user windows.Filetime
+	if windows.GetProcessTimes(process, &creation, &exit, &kernel, &user) != nil {
+		return 0, false
+	}
+	return filetimeTicks(creation), true
+}
+
+// processEntry is a process's pid and its parent's.
+type processEntry struct{ pid, parent uint32 }
+
+// processSnapshot is every process, from one Toolhelp snapshot.
+func processSnapshot() []processEntry {
+	snapshot, err := windows.CreateToolhelp32Snapshot(windows.TH32CS_SNAPPROCESS, 0)
+	if err != nil {
+		return nil
+	}
+	defer windows.CloseHandle(snapshot)
+	var all []processEntry
+	var entry windows.ProcessEntry32
+	entry.Size = uint32(unsafe.Sizeof(entry))
+	for err := windows.Process32First(snapshot, &entry); err == nil; err = windows.Process32Next(snapshot, &entry) {
+		all = append(all, processEntry{entry.ProcessID, entry.ParentProcessID})
+	}
+	return all
+}
+
+// child is a started command, until wait reaps it.
+type child struct {
+	pid    int
+	handle windows.Handle
+}
+
+// waitForExit waits until the command has exited; its open handle keeps its
+// pid from naming another process.
+func (c child) waitForExit() error {
+	if _, err := windows.WaitForSingleObject(c.handle, windows.INFINITE); err != nil {
 		return os.NewSyscallError("WaitForSingleObject", err)
 	}
 	return nil
 }
 
-// end kills what is left in the job, the program too if it still runs.
-func (g *programGroup) end() { _ = windows.TerminateJobObject(g.job, 1) }
-
-// release closes the job, which kills what is still in it, and the program's
-// handle.
-func (g *programGroup) release() {
-	for _, h := range []windows.Handle{g.process, g.job} {
-		if h != 0 {
-			windows.CloseHandle(h)
-		}
-	}
-}
-
-// kill kills the command itself.
-func (c child) kill() { _ = c.process.Kill() }
-
-// child is a started command.
-type child struct {
-	pid     int
-	process *os.Process
-}
-
-// wait waits for the command to exit: its exit code, an unsigned 32-bit value
-// on Windows (an access violation is 3221225477).
+// wait waits for the command to exit and releases its handle, as
+// os.Process.Wait does: its exit code, an unsigned 32-bit value on Windows
+// (an access violation is 3221225477).
 func (c child) wait() (int64, error) {
-	state, err := c.process.Wait()
-	if err != nil {
+	defer windows.CloseHandle(c.handle)
+	if err := c.waitForExit(); err != nil {
 		return 0, err
 	}
-	return int64(uint32(state.ExitCode())), nil
+	var code uint32
+	if err := windows.GetExitCodeProcess(c.handle, &code); err != nil {
+		return 0, os.NewSyscallError("GetExitCodeProcess", err)
+	}
+	return int64(code), nil
 }
 
 var nulError = errors.New("path contains a NUL byte")

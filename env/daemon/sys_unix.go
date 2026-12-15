@@ -644,28 +644,34 @@ func sessionMembers(sid int) []int {
 	return members
 }
 
-// programGroup is the process group of a process program: what the program
-// started there is killed once it exits.
-type programGroup struct{ pid int }
+// group is the process group (and session) of an exec command, a process
+// program or a terminal's program: what ends it.
+type group struct{ pid int }
 
-// newProgramGroup is the group of a program just started; startProcess
-// already made it a process group of its own.
-func newProgramGroup(c child) (*programGroup, error) { return &programGroup{pid: c.pid}, nil }
+// newGroup is the group of a program just started in a session of its own
+// (startProcess).
+func newGroup(c child) *group { return &group{pid: c.pid} }
 
-// waitForExit waits until the program has exited, leaving it unreaped: its
-// pid, which is the group's id, names no other process until it is reaped.
-func (g *programGroup) waitForExit() error {
-	if err := retry(func() error { return waitExited(g.pid) }); err != nil {
+// end kills what is left in the group, the program too if it still runs.
+// Only while the program is not reaped: until then its pid names no other
+// process.
+func (g *group) end() { killTree(g.pid) }
+
+// release lets go of the group, leaving what is left in it running: nothing
+// holds it here.
+func (*group) release() {}
+
+// close: a process group holds nothing.
+func (*group) close() {}
+
+// waitForExit waits until the command has exited, leaving it unreaped: its
+// pid, which is its group's id, names no other process until it is reaped.
+func (c child) waitForExit() error {
+	if err := retry(func() error { return waitExited(c.pid) }); err != nil {
 		return os.NewSyscallError("waitid", err)
 	}
 	return nil
 }
-
-// end kills what is left in the group, the program too if it still runs.
-func (g *programGroup) end() { killTree(g.pid) }
-
-// release: a process group holds nothing.
-func (*programGroup) release() {}
 
 // kill kills the command itself.
 func (c child) kill() { _ = unix.Kill(c.pid, unix.SIGKILL) }
@@ -840,10 +846,18 @@ func childPipe(daemonReads bool) (ours, theirs *os.File, err error) {
 
 // spawnProcess starts program with args (argv[0] is program as given), the
 // environment Rust's Command builds, its working directory, and files as its
-// standard streams.
-func spawnProcess(program string, args []string, cwd string, env object, inheritEnv bool, files []*os.File) (child, error) {
-	return startProcess(program, append([]string{program}, args...), childEnvironment(env, inheritEnv), cwd, files, false)
+// standard streams, with its group: a session of its own. It inherits only
+// files: the runtime opens every other descriptor close-on-exec.
+func spawnProcess(program string, args []string, cwd string, env object, inheritEnv bool, files []*os.File) (child, *group, error) {
+	c, err := startProcess(program, append([]string{program}, args...), childEnvironment(env, inheritEnv), cwd, files, false)
+	if err != nil {
+		return child{}, nil, err
+	}
+	return c, newGroup(c), nil
 }
+
+// openNullInput is the null device as a command's stdin.
+func openNullInput() (*os.File, error) { return os.OpenFile(os.DevNull, os.O_RDWR, 0) }
 
 // irregularKind: Unix listings report no irregular entries.
 func irregularKind(string) entryKind { return kindOther }

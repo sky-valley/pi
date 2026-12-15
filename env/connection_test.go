@@ -600,6 +600,29 @@ func TestCloseReturnsOnceTheDaemonsProcessExited(t *testing.T) {
 	}
 }
 
+// Upstream's test/connection.test.ts "lets the daemon clean up before it
+// exits" (0799481f2): on Windows, where killing terminates at once, Close
+// gives the daemon stopGrace to see its input end first. Elsewhere a
+// characterization: the SIGTERM that follows the end of input lets it clean
+// up too.
+func TestCloseLetsTheDaemonCleanUpBeforeItExits(t *testing.T) {
+	cleaned := filepath.Join(tempDir(t, "pi-env-close-"), "cleaned")
+	// A daemon that cleans up when its input ends or SIGTERM arrives, as
+	// pi-env's ends what its commands started.
+	connection := scripted(t, nil, "cleanup", cleaned)
+	starting := make(chan error, 1)
+	go func() {
+		_, err := connection.Info(background())
+		starting <- err
+	}()
+	time.Sleep(500 * time.Millisecond)
+	connection.Close()
+	if _, err := os.Stat(cleaned); err != nil {
+		t.Fatal("the daemon did not clean up before it exited")
+	}
+	<-starting
+}
+
 func TestCloseStopsAStartInProgressThroughItsContextAndWaitsForIt(t *testing.T) {
 	var stopped atomic.Bool
 	connection := NewConnection(ConnectionOptions{CommandFunc: func(ctx context.Context) ([]string, error) {
