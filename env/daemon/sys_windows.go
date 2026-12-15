@@ -862,8 +862,8 @@ var errNulEnvironment = errors.New("environment variable contains a NUL byte")
 // desktop app policy:
 //   - Only files reach it (PROC_THREAD_ATTRIBUTE_HANDLE_LIST), not what else
 //     the daemon holds inheritable.
-//   - The Store's PowerShell keeps its children in the job
-//     (isStorePowerShell).
+//   - A packaged app that starts other programs keeps them in the job
+//     (keepsChildrenInPackage).
 func spawnProcess(program string, args []string, cwd string, env object, inheritEnv bool, files []*os.File) (child, *group, error) {
 	commandLine := `"` + program + `"`
 	for _, arg := range args {
@@ -894,7 +894,7 @@ func spawnProcess(program string, args []string, cwd string, env object, inherit
 	if err := attributes.Update(windows.PROC_THREAD_ATTRIBUTE_HANDLE_LIST, unsafe.Pointer(&handles[0]), uintptr(len(handles))*unsafe.Sizeof(handles[0])); err != nil {
 		return child{}, nil, os.NewSyscallError("UpdateProcThreadAttribute", err)
 	}
-	if isStorePowerShell(program) {
+	if keepsChildrenInPackage(program) {
 		policy := uint32(processCreationDesktopAppBreakawayDisableProcessTree)
 		if err := attributes.Update(procThreadAttributeDesktopAppPolicy, unsafe.Pointer(&policy), unsafe.Sizeof(policy)); err != nil {
 			return child{}, nil, os.NewSyscallError("UpdateProcThreadAttribute", err)
@@ -1016,8 +1016,8 @@ func ownJob(program windows.Handle) (windows.Handle, error) {
 // end kills the program if it still runs, its descendants, and what is left
 // in its job. The walk from the program reaches descendants outside the job,
 // which a packaged (MSIX) program's children are (they leave every job,
-// unless it is the Store's PowerShell, isStorePowerShell), while their
-// parent runs; only a job holds those whose parent exited.
+// unless keepsChildrenInPackage), while their parent runs; only a job holds
+// those whose parent exited.
 func (g *group) end() {
 	// The program first, so that it starts no other child while the walk
 	// kills its children (a script's next step); its held handle keeps its
