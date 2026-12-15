@@ -7,7 +7,7 @@ import (
 	"testing"
 )
 
-// Ported from upstream's packages/env/test/paths.test.ts (0a8915c92) and the
+// Ported from upstream's packages/env/test/paths.test.ts (69804c86d) and the
 // fixture test of daemon/src/paths.rs: testdata/paths/platform-paths.json is
 // upstream's docs/platform-paths.json, the layout's shared fixture
 // (docs/paths.md), which p4's and pi-env's own tests check too.
@@ -19,7 +19,12 @@ type pathsFixture struct {
 		Home     string            `json:"home"`
 		Env      map[string]string `json:"env"`
 		Expect   struct {
-			Pi  map[string]string `json:"pi"`
+			Pi struct {
+				Config string `json:"config"`
+				Data   string `json:"data"`
+				State  string `json:"state"`
+				Cache  string `json:"cache"`
+			} `json:"pi"`
 			Env struct {
 				Data  string `json:"data"`
 				State string `json:"state"`
@@ -51,8 +56,14 @@ func TestPathsOnEveryPlatformOfTheSharedFixture(t *testing.T) {
 			if c.Platform == "win32" {
 				separator = `\`
 			}
-			for kind, folder := range map[string]string{"config": folders.Config, "data": folders.Data, "state": folders.State, "cache": folders.Cache} {
-				path := c.Expect.Pi[kind]
+			pi := c.Expect.Pi
+			for kind, pair := range map[string][2]string{
+				"config": {pi.Config, folders.Config},
+				"data":   {pi.Data, folders.Data},
+				"state":  {pi.State, folders.State},
+				"cache":  {pi.Cache, folders.Cache},
+			} {
+				path, folder := pair[0], pair[1]
 				rest, ok := strings.CutPrefix(path, folder)
 				// "", the Pis' folder, the Pi's name.
 				if !ok || folder == "" || len(strings.Split(rest, separator)) != 3 {
