@@ -673,9 +673,6 @@ func (c child) waitForExit() error {
 	return nil
 }
 
-// kill kills the command itself.
-func (c child) kill() { _ = unix.Kill(c.pid, unix.SIGKILL) }
-
 // child is a started command; its pid is also its process group's. Commands
 // start through syscall.ForkExec and are reaped with wait4(2), not through
 // os.StartProcess and os.Process: on Linux their first use probes pidfd

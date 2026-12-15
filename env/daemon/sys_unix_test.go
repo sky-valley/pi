@@ -140,7 +140,7 @@ func TestKillingASessionsMemberChecksItsSessionFirst(t *testing.T) {
 			reaped := false
 			t.Cleanup(func() {
 				if !reaped {
-					process.kill()
+					_ = unix.Kill(process.pid, unix.SIGKILL)
 					_, _ = process.wait()
 				}
 			})

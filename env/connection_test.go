@@ -606,16 +606,19 @@ func TestCloseReturnsOnceTheDaemonsProcessExited(t *testing.T) {
 // characterization: the SIGTERM that follows the end of input lets it clean
 // up too.
 func TestCloseLetsTheDaemonCleanUpBeforeItExits(t *testing.T) {
-	cleaned := filepath.Join(tempDir(t, "pi-env-close-"), "cleaned")
+	dir := tempDir(t, "pi-env-close-")
+	cleaned, started := filepath.Join(dir, "cleaned"), filepath.Join(dir, "started")
 	// A daemon that cleans up when its input ends or SIGTERM arrives, as
-	// pi-env's ends what its commands started.
-	connection := scripted(t, nil, "cleanup", cleaned)
+	// pi-env's ends what its commands started. Upstream sleeps 500 ms for it
+	// to start; the port waits for the daemon to say it handles SIGTERM, which
+	// otherwise kills it on a loaded machine.
+	connection := scripted(t, nil, "cleanup", cleaned, started)
 	starting := make(chan error, 1)
 	go func() {
 		_, err := connection.Info(background())
 		starting <- err
 	}()
-	time.Sleep(500 * time.Millisecond)
+	waitFor(t, 5*time.Second, "the daemon to start", func() bool { _, err := os.Stat(started); return err == nil })
 	connection.Close()
 	if _, err := os.Stat(cleaned); err != nil {
 		t.Fatal("the daemon did not clean up before it exited")

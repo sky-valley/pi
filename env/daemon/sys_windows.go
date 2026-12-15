@@ -1035,7 +1035,9 @@ func (g *group) end() {
 // also once the daemon ends.
 func (g *group) release() {
 	if g.job != 0 {
-		// Without KILL_ON_JOB_CLOSE, closing the handle kills nothing.
+		// Without KILL_ON_JOB_CLOSE, closing the handle kills nothing. Best
+		// effort, as upstream: if this fails, the close below ends what is
+		// left in the job, as it did before the command settled.
 		_ = setJobLimits(g.job, jobLimits)
 	}
 	g.close()

@@ -49,9 +49,10 @@ const scriptedDaemonArg = "pi-env-scripted-daemon"
 //   - slowstop <started> <exited>: never says hello; creates the file
 //     started, and when stopped (SIGTERM) creates exited 300 ms later and
 //     exits (connection_test.go).
-//   - cleanup <cleaned>: never says hello; when its stdin ends or SIGTERM
-//     arrives, creates the file cleaned 100 ms later and exits, as pi-env's
-//     daemon ends what its commands started (connection_test.go).
+//   - cleanup <cleaned> <started>: never says hello; creates started once it
+//     handles SIGTERM, and when its stdin ends or SIGTERM arrives, creates the
+//     file cleaned 100 ms later and exits, as pi-env's daemon ends what its
+//     commands started (connection_test.go).
 func runScriptedDaemon(args []string) int {
 	switch args[0] {
 	case "stderr":
@@ -102,6 +103,9 @@ func runScriptedDaemon(args []string) int {
 	case "cleanup":
 		stopped := make(chan os.Signal, 2)
 		signal.Notify(stopped, syscall.SIGTERM)
+		if os.WriteFile(args[2], nil, 0o644) != nil {
+			return 98
+		}
 		go func() {
 			_, _ = io.Copy(io.Discard, os.Stdin)
 			stopped <- syscall.SIGTERM
