@@ -174,6 +174,76 @@ func TestRunToolCallValidatesRunsHooksAndReportsFailures(t *testing.T) {
 
 // agent-loop.test.ts "lets afterToolCall replace structured content and drops
 // it when only content is replaced".
+// agent-loop.test.ts "answers a call of a tool it does not have with
+// missingToolError's text, else not found" (upstream c97567e53), plus the
+// Go-side "" (pi's empty string, not undefined, so ?? keeps it) and the hooks
+// not running for such a call.
+func TestRunToolCallMissingToolError(t *testing.T) {
+	var hookCalls []string
+	opts := RunToolCallOptions{
+		ToolCallHooks: ToolCallHooks{
+			BeforeToolCall: func(_ context.Context, c BeforeToolCallContext) *BeforeToolCallResult {
+				hookCalls = append(hookCalls, "before "+c.ToolCall.ID)
+				return nil
+			},
+			AfterToolCall: func(_ context.Context, c AfterToolCallContext) *AfterToolCallResult {
+				hookCalls = append(hookCalls, "after "+c.ToolCall.ID)
+				return nil
+			},
+			MissingToolError: func(tc ai.ToolCall) (string, bool) {
+				switch tc.Name {
+				case "hidden":
+					return "Call hidden from a script", true
+				case "empty":
+					return "", true
+				}
+				return "", false
+			},
+		},
+		Tools:            []AgentTool{runEcho},
+		AssistantMessage: &ai.AssistantMessage{},
+		Context:          &AgentContext{},
+	}
+	ctx := context.Background()
+	for _, tc := range []struct{ id, name, want string }{
+		{"a", "hidden", "Call hidden from a script"},
+		{"b", "missing", "Tool missing not found"},
+		{"c", "empty", ""},
+	} {
+		got := RunToolCall(ctx, runCall(tc.id, tc.name, map[string]any{}), opts)
+		if !got.IsError || outcomeText(got) != tc.want {
+			t.Errorf("call of %s = %+v, want error outcome %q", tc.name, got, tc.want)
+		}
+	}
+	if len(hookCalls) != 0 {
+		t.Errorf("hooks ran for missing tools: %v", hookCalls)
+	}
+}
+
+// The Agent passes its MissingToolError into the loop (pi's Agent.missingToolError).
+func TestAgentForwardsMissingToolError(t *testing.T) {
+	a := NewAgent(AgentOptions{
+		InitialState: &AgentState{Model: testModel},
+		StreamFn: scriptedStream(
+			assistantWithToolCall("c1", "hidden", map[string]any{}),
+			&ai.AssistantMessage{Content: ai.ContentList{ai.TextContent{Text: "done"}}, StopReason: ai.StopStop},
+		),
+		MissingToolError: func(tc ai.ToolCall) (string, bool) { return "Call " + tc.Name + " from a script", true },
+	})
+	if err := a.Prompt(context.Background(), "go"); err != nil {
+		t.Fatal(err)
+	}
+	for _, m := range a.State().Messages {
+		if trm, ok := m.(ai.ToolResultMessage); ok {
+			if !trm.IsError || textOfContent(trm.Content) != "Call hidden from a script" {
+				t.Fatalf("tool result = %+v, want error \"Call hidden from a script\"", trm)
+			}
+			return
+		}
+	}
+	t.Fatal("no tool result")
+}
+
 func TestRunToolCallAfterToolCallStructuredContent(t *testing.T) {
 	redacted := ai.ContentList{ai.TextContent{Text: "redacted"}}
 	cases := []struct {

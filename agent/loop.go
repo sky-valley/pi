@@ -765,7 +765,7 @@ func prepareToolCall(ctx context.Context, current *AgentContext, msg *ai.Assista
 	}
 	tool, ok := findTool(tools, tc.Name)
 	if !ok {
-		return prepareResult{immediate: &immediateOutcome{result: errorToolResult("Tool " + tc.Name + " not found"), isError: true}}
+		return prepareResult{immediate: &immediateOutcome{result: errorToolResult(hooks.missingToolError(tc)), isError: true}}
 	}
 
 	// pi wraps prepareArguments/validate/beforeToolCall in try/catch; a throw
@@ -822,11 +822,13 @@ func prepareToolCall(ctx context.Context, current *AgentContext, msg *ai.Assista
 }
 
 // ToolCallHooks are the BeforeToolCall and AfterToolCall hooks of
-// AgentLoopConfig (pi's Pick<AgentLoopConfig, "beforeToolCall" |
-// "afterToolCall">, upstream 8562bcf66).
+// AgentLoopConfig, and its MissingToolError (pi's Pick<AgentLoopConfig,
+// "beforeToolCall" | "afterToolCall" | "missingToolError">, upstream 8562bcf66,
+// c97567e53).
 type ToolCallHooks struct {
-	BeforeToolCall BeforeToolCallFunc
-	AfterToolCall  AfterToolCallFunc
+	BeforeToolCall   BeforeToolCallFunc
+	AfterToolCall    AfterToolCallFunc
+	MissingToolError MissingToolErrorFunc
 }
 
 // requestedThinkingLevel is the pi thinking level a request asks for: pi's
@@ -838,8 +840,20 @@ func (c AgentLoopConfig) requestedThinkingLevel() ThinkingLevel {
 	return c.Reasoning
 }
 
+// missingToolError is the error text of a call of a tool not found: pi's
+// config.missingToolError?.(toolCall) ?? "Tool <name> not found", where ok
+// false is undefined and an ok "" is kept.
+func (h ToolCallHooks) missingToolError(tc ai.ToolCall) string {
+	if h.MissingToolError != nil {
+		if text, ok := h.MissingToolError(tc); ok {
+			return text
+		}
+	}
+	return "Tool " + tc.Name + " not found"
+}
+
 func (c AgentLoopConfig) toolCallHooks() ToolCallHooks {
-	return ToolCallHooks{BeforeToolCall: c.BeforeToolCall, AfterToolCall: c.AfterToolCall}
+	return ToolCallHooks{BeforeToolCall: c.BeforeToolCall, AfterToolCall: c.AfterToolCall, MissingToolError: c.MissingToolError}
 }
 
 // toolUpdateSink receives a running tool's partial results. An error it

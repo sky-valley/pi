@@ -190,6 +190,12 @@ type BeforeToolCallFunc func(ctx context.Context, c BeforeToolCallContext) *Befo
 // the finalized tool result.
 type AfterToolCallFunc func(ctx context.Context, c AfterToolCallContext) *AfterToolCallResult
 
+// MissingToolErrorFunc gives the error text of a call naming a tool that is
+// not among the tools it resolves against (pi's AgentLoopConfig.missingToolError,
+// upstream c97567e53). ok false — pi's undefined — falls back to
+// "Tool <name> not found"; ok true keeps text, even "".
+type MissingToolErrorFunc func(toolCall ai.ToolCall) (text string, ok bool)
+
 // AfterToolCallContext is passed to AfterToolCall.
 type AfterToolCallContext struct {
 	AssistantMessage *ai.AssistantMessage
@@ -361,6 +367,11 @@ type AgentLoopConfig struct {
 
 	BeforeToolCall BeforeToolCallFunc
 	AfterToolCall  AfterToolCallFunc
+	// MissingToolError is the error text of a call naming a tool that is not
+	// in the context's tools (RunToolCall: its Tools); nil, or ok false, gives
+	// "Tool <name> not found". It lets the app say where such a tool is, as for
+	// a tool only other tools may call. The hooks do not run for the call.
+	MissingToolError MissingToolErrorFunc
 	// FinishTurn is called after the assistant message and all tool-result
 	// messages have been emitted, immediately before turn_end. TurnEnd ends the
 	// run without polling the queues or preparing another request. On a normal

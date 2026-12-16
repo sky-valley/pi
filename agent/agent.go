@@ -95,6 +95,11 @@ type AgentOptions struct {
 	MaxRetryDelayMs *int
 	MaxRetries      int
 	TimeoutMs       int
+
+	// MissingToolError is the error text of a call naming a tool the agent
+	// does not have (AgentLoopConfig.MissingToolError).
+	MissingToolError MissingToolErrorFunc
+
 	// Identity is how requests identify the app to providers, merged field by
 	// field over DefaultAgentIdentity (attribution to pi). Pass
 	// &ai.ClientIdentity{Attribution: ai.NoAttribution} to send no
@@ -146,6 +151,10 @@ type Agent struct {
 	FinishTurn      FinishTurnFunc
 	PrepareRequest  PrepareRequestFunc
 	PrepareNextTurn func(c AgentTurnContext) *AgentLoopTurnUpdate
+
+	// MissingToolError is the error text of a call naming a tool the agent
+	// does not have (AgentLoopConfig.MissingToolError).
+	MissingToolError MissingToolErrorFunc
 
 	SessionID                 string
 	ThinkingBudgets           *ai.ThinkingBudgets
@@ -208,6 +217,7 @@ func NewAgent(opts AgentOptions) *Agent {
 		OnProviderStreamEvent:     opts.OnProviderStreamEvent,
 		BeforeToolCall:            opts.BeforeToolCall,
 		AfterToolCall:             opts.AfterToolCall,
+		MissingToolError:          opts.MissingToolError,
 		FinishTurn:                opts.FinishTurn,
 		PrepareRequest:            opts.PrepareRequest,
 		PrepareNextTurn:           opts.PrepareNextTurn,
@@ -548,6 +558,7 @@ func (a *Agent) loopConfig(skipInitialSteeringPoll bool) AgentLoopConfig {
 		GetApiKey:                 a.GetApiKey,
 		BeforeToolCall:            a.BeforeToolCall,
 		AfterToolCall:             a.AfterToolCall,
+		MissingToolError:          a.MissingToolError,
 		FinishTurn:                a.FinishTurn,
 		PrepareRequest:            a.PrepareRequest,
 		PrepareNextTurn:           a.PrepareNextTurn,
