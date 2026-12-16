@@ -37,11 +37,12 @@ type EnvPaths struct {
 
 // PiFoldersOn returns the family folders on platform (Node's names:
 // darwin, win32, linux, ...) for the user whose home is home, the
-// environment being env: Apple's folders on macOS, which reads no variable;
-// %APPDATA% and %LOCALAPPDATA% on Windows; the XDG base directories
-// elsewhere. A variable counts only when it is an absolute path; paths are
-// joined with the platform's separator (Node's path.posix or path.win32
-// join), whatever the host's.
+// environment being env: Apple's folders on macOS, which reads no variable,
+// and its config in ~/.config/pi; on Windows the config in <home>\.config\pi
+// too and the rest in %LOCALAPPDATA%; the XDG base directories elsewhere. A
+// variable counts only when it is an absolute path; paths are joined with the
+// platform's separator (Node's path.posix or path.win32 join), whatever the
+// host's.
 func PiFoldersOn(platform string, env map[string]string, home string) PiFolders {
 	switch platform {
 	case "darwin":
@@ -55,10 +56,9 @@ func PiFoldersOn(platform string, env map[string]string, home string) PiFolders 
 		}
 	case "win32":
 		win32 := nodepath.Win32
-		roaming := absoluteOr(win32, env, "APPDATA", win32.Join(home, "AppData", "Roaming"))
 		local := win32.Join(absoluteOr(win32, env, "LOCALAPPDATA", win32.Join(home, "AppData", "Local")), "Pi")
 		return PiFolders{
-			Config: win32.Join(roaming, "Pi"),
+			Config: win32.Join(home, ".config", "pi"),
 			Data:   local,
 			State:  win32.Join(local, "Logs"),
 			Cache:  win32.Join(local, "Cache"),
