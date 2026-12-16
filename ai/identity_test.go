@@ -70,9 +70,9 @@ func TestUpperFirst(t *testing.T) {
 // The detailed User-Agent names the Go runtime where pi names node's, and
 // platform and arch in Node's spelling.
 func TestFormatUserAgentDetailed(t *testing.T) {
-	m := regexp.MustCompile(`^pi/(.+) \(([^;]+); go/([^;]+); ([^)]+)\)$`).FindStringSubmatch(FormatUserAgent(nil))
+	m := regexp.MustCompile(`^pi/(.+) \(([^;]+); go/([^;]+); ([^)]+)\) pi-ai$`).FindStringSubmatch(FormatUserAgent(nil))
 	if m == nil {
-		t.Fatalf("FormatUserAgent(nil) = %q, want pi/<version> (<platform>; go/<version>; <arch>)", FormatUserAgent(nil))
+		t.Fatalf("FormatUserAgent(nil) = %q, want pi/<version> (<platform>; go/<version>; <arch>) pi-ai", FormatUserAgent(nil))
 	}
 	if m[1] != PiAIVersion {
 		t.Errorf("version = %q, want %q", m[1], PiAIVersion)
@@ -96,6 +96,65 @@ func TestFormatUserAgentDetailed(t *testing.T) {
 	}
 	if got := FormatUserAgent(&ClientIdentity{Version: "9.9.9"}); !strings.HasPrefix(got, "pi/9.9.9 (") {
 		t.Errorf("FormatUserAgent(version 9.9.9) = %q", got)
+	}
+}
+
+// identity.test.ts "formats user agents" (upstream ad224e730): the client
+// token follows the detailed and short forms, "" appends none, and a custom
+// User-Agent ignores it.
+func TestFormatUserAgentClient(t *testing.T) {
+	detailed := func(version string) string {
+		return "pi/" + version + " (" + nodePlatform() + "; " + goRuntimeDescription() + "; " + nodeArch() + ")"
+	}
+	for _, tc := range []struct {
+		identity *ClientIdentity
+		want     string
+	}{
+		{nil, detailed(PiAIVersion) + " pi-ai"},
+		{&ClientIdentity{Version: "9.9.9"}, detailed("9.9.9") + " pi-ai"},
+		{&ClientIdentity{Version: "9.9.9", Client: new("pi-coding-agent")}, detailed("9.9.9") + " pi-coding-agent"},
+		{&ClientIdentity{UserAgent: UserAgentShort, Version: "9.9.9"}, "pi pi-ai"},
+		{&ClientIdentity{UserAgent: UserAgentShort, Client: new("pi-durable")}, "pi pi-durable"},
+		{&ClientIdentity{Version: "9.9.9", Client: new("")}, detailed("9.9.9")},
+		{&ClientIdentity{UserAgent: UserAgentShort, Client: new("")}, "pi"},
+		{&ClientIdentity{UserAgent: UserAgentCustom("acme/1.0")}, "acme/1.0"},
+		{&ClientIdentity{UserAgent: UserAgentCustom("acme/1.0"), Client: new("pi-coding-agent")}, "acme/1.0"},
+	} {
+		if got := FormatUserAgent(tc.identity); got != tc.want {
+			t.Errorf("FormatUserAgent(%+v) = %q, want %q", tc.identity, got, tc.want)
+		}
+	}
+	if got := GetClientName(nil); got != "pi-ai" {
+		t.Errorf("GetClientName(nil) = %q, want pi-ai", got)
+	}
+	if got := GetClientName(&ClientIdentity{Client: new("pi-coding-agent")}); got != "pi-coding-agent" {
+		t.Errorf("GetClientName(pi-coding-agent) = %q", got)
+	}
+}
+
+// identity.test.ts "merges identities field by field", the client cells: a
+// later client wins, "" included, and an unset one is skipped.
+func TestMergeClientIdentityClient(t *testing.T) {
+	merged := MergeClientIdentity(
+		&ClientIdentity{Attribution: &PiAttribution, UserAgent: UserAgentShort, Client: new("pi-agent-core")},
+		&ClientIdentity{Version: "1.0.0"},
+	)
+	if merged == nil || merged.Attribution != &PiAttribution || merged.UserAgent != UserAgentShort ||
+		merged.Version != "1.0.0" || merged.Client == nil || *merged.Client != "pi-agent-core" {
+		t.Errorf("merge = %+v, want pi attribution, short, version 1.0.0, client pi-agent-core", merged)
+	}
+	for _, tc := range []struct {
+		sources []*ClientIdentity
+		want    string
+	}{
+		{[]*ClientIdentity{{Client: new("pi-agent-core")}, {Client: new("pi-coding-agent")}}, "pi-coding-agent"},
+		{[]*ClientIdentity{{Client: new("pi-agent-core")}, {Client: new("")}}, ""},
+		{[]*ClientIdentity{{Client: new("")}, {}, nil}, ""},
+	} {
+		got := MergeClientIdentity(tc.sources...)
+		if got == nil || got.Client == nil || *got.Client != tc.want {
+			t.Errorf("merged client = %+v, want %q", got, tc.want)
+		}
 	}
 }
 

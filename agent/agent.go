@@ -101,7 +101,8 @@ type AgentOptions struct {
 	MissingToolError MissingToolErrorFunc
 
 	// Identity is how requests identify the app to providers, merged field by
-	// field over DefaultAgentIdentity (attribution to pi). Pass
+	// field over DefaultAgentIdentity (attribution to pi, client
+	// "pi-agent-core"). Pass
 	// &ai.ClientIdentity{Attribution: ai.NoAttribution} to send no
 	// attribution headers (upstream adc5fa9f8).
 	Identity *ai.ClientIdentity

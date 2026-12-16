@@ -37,8 +37,9 @@ func TestSessionClientIdentity(t *testing.T) {
 		t.Fatalf("captured %d requests, want a turn and a summary", len(identities))
 	}
 	for i, got := range identities {
-		if got == nil || got.UserAgent != ai.UserAgentDetailed || got.Version != ai.PiAIVersion || got.Attribution != &ai.PiAttribution {
-			t.Errorf("request %d identity = %+v, want detailed, %s, pi attribution", i, got, ai.PiAIVersion)
+		if got == nil || got.UserAgent != ai.UserAgentDetailed || got.Version != ai.PiAIVersion || got.Attribution != &ai.PiAttribution ||
+			got.Client == nil || *got.Client != "pi-coding-agent" {
+			t.Errorf("request %d identity = %+v, want detailed, %s, client pi-coding-agent, pi attribution", i, got, ai.PiAIVersion)
 		}
 	}
 

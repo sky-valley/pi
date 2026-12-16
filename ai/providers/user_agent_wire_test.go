@@ -17,7 +17,7 @@ import (
 // openai adapters, 70e878d4c). 87af49dec spread it FIRST into each adapter's
 // header merge instead, and adc5fa9f8 replaced the fixed string with the
 // request identity's (ai.FormatUserAgent; pi/<version> (<platform>; <runtime>;
-// <arch>) by default), still first: every later source wins. These pin the
+// <arch>) pi-ai by default), still first: every later source wins. These pin the
 // slot and spelling mechanics around it; TestIdentityHeadersMatchPi pins the
 // values against pi's own adapters.
 //

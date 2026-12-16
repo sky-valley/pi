@@ -2253,6 +2253,7 @@ func TestAgentIdentityDefaultsToPiAttribution(t *testing.T) {
 	if err := a.Prompt(context.Background(), "and again"); err != nil {
 		t.Fatal(err)
 	}
+	// Each carries pi-agent-core's client token (upstream ad224e730).
 	want := []ai.ClientIdentity{
 		{Attribution: &ai.PiAttribution},
 		{Attribution: acme, UserAgent: ai.UserAgentShort},
@@ -2262,8 +2263,9 @@ func TestAgentIdentityDefaultsToPiAttribution(t *testing.T) {
 		t.Fatalf("received %d requests, want %d", len(received), len(want))
 	}
 	for i, got := range received {
-		if got == nil || got.Attribution != want[i].Attribution || got.UserAgent != want[i].UserAgent || got.Version != "" {
-			t.Errorf("request %d identity = %+v, want %+v", i, got, want[i])
+		if got == nil || got.Attribution != want[i].Attribution || got.UserAgent != want[i].UserAgent || got.Version != "" ||
+			got.Client == nil || *got.Client != "pi-agent-core" {
+			t.Errorf("request %d identity = %+v, want %+v with client pi-agent-core", i, got, want[i])
 		}
 	}
 	// NoAttribution turns pi's attribution off.

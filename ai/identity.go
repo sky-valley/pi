@@ -18,9 +18,11 @@ import (
 // requests to pi (upstream 484da3a86 removed the install-telemetry gate).
 
 // UserAgentMode is the User-Agent a request sends (pi UserAgentMode):
-//   - UserAgentDetailed: pi/<version> (<platform>; <runtime>/<runtime version>; <arch>)
-//   - UserAgentShort: pi
+//   - UserAgentDetailed: pi/<version> (<platform>; <runtime>/<runtime version>; <arch>) <client>
+//   - UserAgentShort: pi <client>
 //   - UserAgentCustom(value): the given value
+//
+// <client> is GetClientName's token; an empty one is left out with its space.
 //
 // The zero value is unset, which an identity merge skips and which formats
 // as detailed.
@@ -39,9 +41,10 @@ const (
 )
 
 var (
-	// UserAgentShort sends "pi".
+	// UserAgentShort sends "pi" and the client token.
 	UserAgentShort = UserAgentMode{kind: userAgentShort}
-	// UserAgentDetailed sends pi's version, platform, runtime and arch.
+	// UserAgentDetailed sends pi's version, platform, runtime and arch, and
+	// the client token.
 	UserAgentDetailed = UserAgentMode{kind: userAgentDetailed}
 )
 
@@ -89,7 +92,17 @@ type ClientIdentity struct {
 	Attribution *ClientAttribution
 	// Version is the version in the detailed User-Agent. Default: PiAIVersion.
 	Version string
+	// Client is the trailing product token appended to the detailed and
+	// short User-Agent: one token without spaces, optionally with a version
+	// ("my-app", "my-app/1.2"). Nil leaves it to the identity merged beneath
+	// ("pi-ai" by default); a pointer to "" appends none, as pi's
+	// client "" does — so set it with new("my-app").
+	Client *string
 }
+
+// defaultClient is the User-Agent's client token when no identity sets one
+// (pi's DEFAULT_CLIENT).
+const defaultClient = "pi-ai"
 
 // ClientIdentityTarget is the provider and endpoint a request goes to (pi
 // ClientIdentityTarget).
@@ -130,6 +143,9 @@ func MergeClientIdentity(sources ...*ClientIdentity) *ClientIdentity {
 		if source.Version != "" {
 			next.Version = source.Version
 		}
+		if source.Client != nil {
+			next.Client = source.Client
+		}
 		merged = &next
 	}
 	return merged
@@ -144,6 +160,15 @@ func GetClientVersion(identity *ClientIdentity) string {
 	return PiAIVersion
 }
 
+// GetClientName is the trailing client token in the User-Agent (pi
+// getClientName): the identity's Client, else "pi-ai".
+func GetClientName(identity *ClientIdentity) string {
+	if identity != nil && identity.Client != nil {
+		return *identity.Client
+	}
+	return defaultClient
+}
+
 // FormatUserAgent is the User-Agent value of an identity (pi
 // formatUserAgent). pi's detailed form names the Node.js or Bun runtime it
 // runs on, and its platform and arch in Node's spelling; the port names the
@@ -154,13 +179,17 @@ func FormatUserAgent(identity *ClientIdentity) string {
 	if identity != nil && identity.UserAgent.IsSet() {
 		mode = identity.UserAgent
 	}
-	switch mode.kind {
-	case userAgentCustom:
+	if mode.kind == userAgentCustom {
 		return mode.custom
-	case userAgentShort:
-		return "pi"
 	}
-	return "pi/" + GetClientVersion(identity) + " (" + nodePlatform() + "; " + goRuntimeDescription() + "; " + nodeArch() + ")"
+	suffix := ""
+	if client := GetClientName(identity); client != "" {
+		suffix = " " + client
+	}
+	if mode.kind == userAgentShort {
+		return "pi" + suffix
+	}
+	return "pi/" + GetClientVersion(identity) + " (" + nodePlatform() + "; " + goRuntimeDescription() + "; " + nodeArch() + ")" + suffix
 }
 
 // goRuntimeDescription is the runtime slot of the detailed User-Agent, which

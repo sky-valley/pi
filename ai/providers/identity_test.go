@@ -20,7 +20,7 @@ import (
 // identityCaptureFile is written by testdata/identity/capture-identity.mts,
 // which sends each request through upstream's own adapters and Models under
 // node and records the identity headers that reach fetch.
-const identityCaptureFile = "testdata/identity/identity-23b38e60d.json"
+const identityCaptureFile = "testdata/identity/identity-ad224e730.json"
 
 type identityTargetJSON struct {
 	Provider string `json:"provider"`
@@ -138,6 +138,11 @@ func parseIdentity(t *testing.T, raw json.RawMessage) *ai.ClientIdentity {
 			t.Fatalf("version %s: %v", version, err)
 		}
 	}
+	if client, ok := fields["client"]; ok {
+		if err := json.Unmarshal(client, &identity.Client); err != nil || identity.Client == nil {
+			t.Fatalf("client %s: %v", client, err)
+		}
+	}
 	return identity
 }
 
@@ -173,6 +178,9 @@ func identityJSON(identity *ai.ClientIdentity) any {
 	if identity.Version != "" {
 		out["version"] = identity.Version
 	}
+	if identity.Client != nil {
+		out["client"] = *identity.Client
+	}
 	return out
 }
 
@@ -201,8 +209,10 @@ func identityWireValue(value string) string {
 
 // wantIdentitySent is a row's expected headers with a detailed User-Agent's
 // platform, runtime and arch replaced by the port's: pi writes node's
-// runtime there, the port Go's (ai.FormatUserAgent).
-var detailedUserAgent = regexp.MustCompile(`^pi/([^ ]*) \(([^;]+); ([^;]+); ([^)]+)\)$`)
+// runtime there, the port Go's (ai.FormatUserAgent with no client token). The
+// client token after them (upstream ad224e730), or its absence, is kept as pi
+// sent it.
+var detailedUserAgent = regexp.MustCompile(`^pi/([^ ]*) \(([^;]+); ([^;]+); ([^)]+)\)((?: .+)?)$`)
 
 func wantIdentitySent(t *testing.T, capture identityCapture, sent map[string]string) map[string]string {
 	t.Helper()
@@ -213,7 +223,7 @@ func wantIdentitySent(t *testing.T, capture identityCapture, sent map[string]str
 				if m[3] != capture.Runtime {
 					t.Fatalf("captured runtime slot %q, header says %q", m[3], capture.Runtime)
 				}
-				value = ai.FormatUserAgent(&ai.ClientIdentity{Version: m[1]})
+				value = ai.FormatUserAgent(&ai.ClientIdentity{Version: m[1], Client: new("")}) + m[5]
 				if m[1] == "" {
 					t.Fatalf("an empty version cannot be replayed (see TestClientIdentityFunctionsMatchPi)")
 				}

@@ -2,12 +2,15 @@
 // TestIdentityHeadersMatchPi in package providers.
 //
 //   node --experimental-strip-types capture-identity.mts <extraction> <out.json> <sha>
-//   e.g. ... capture-identity.mts <dir> identity-23b38e60d.json 23b38e60d
+//   e.g. ... capture-identity.mts <dir> identity-ad224e730.json ad224e730
 //
 // <extraction> holds packages/ai at <sha> (`git archive <sha> packages/ai` from
 // the upstream clone) and a node_modules resolving pi-ai's dependencies (the
 // npm build's). It is a src capture: the 1.4.0 build ships adc5fa9f8 and
 // 04a93bad8, so re-verify it against that build when it can run these rows.
+// The client token (ad224e730) is in no npm build yet (1.10.0 predates it);
+// the 1.10.0 node_modules resolves its src unchanged, and the same procedure
+// at 23b38e60d reproduces the previous capture byte for byte.
 //
 // Each row is a request, described as data so the Go test replays the same
 // one: the api, the model's provider, base URL and headers, the request's api
@@ -98,6 +101,11 @@ const perAdapter = (api: string, baseUrls: { openrouter: string; nvidia: string;
 		r("short", { provider: "plain", baseUrl: baseUrls.other, identity: { userAgent: "short", version: "9.9.9" } }),
 		r("custom", { provider: "plain", baseUrl: baseUrls.other, identity: { userAgent: { custom: "acme/1.0" } } }),
 		r("detailed version", { provider: "plain", baseUrl: baseUrls.other, identity: { userAgent: "detailed", version: "9.9.9" } }),
+		r("client", { provider: "plain", baseUrl: baseUrls.other, identity: { version: "9.9.9", client: "pi-coding-agent" } }),
+		r("short client", { provider: "plain", baseUrl: baseUrls.other, identity: { userAgent: "short", client: "pi-durable" } }),
+		r("empty client", { provider: "plain", baseUrl: baseUrls.other, identity: { version: "9.9.9", client: "" } }),
+		r("short empty client", { provider: "plain", baseUrl: baseUrls.other, identity: { userAgent: "short", client: "" } }),
+		r("custom ignores the client", { provider: "plain", baseUrl: baseUrls.other, identity: { userAgent: { custom: "acme/1.0" }, client: "pi-coding-agent" } }),
 		r("no attribution by default", { provider: "openrouter", baseUrl: baseUrls.openrouter }),
 		r("pi on openrouter", { provider: "openrouter", baseUrl: baseUrls.openrouter, identity: { attribution: PI } }),
 		r("acme on openrouter, no categories", { provider: "openrouter", baseUrl: baseUrls.openrouter, identity: { attribution: ACME } }),
@@ -228,6 +236,9 @@ const rows: Row[] = [
 			{ name: `${api} models: Models identity`, api, provider: "openrouter", baseUrl: base, apiKey: key, via: "models", modelsIdentity: { attribution: { name: "models", url: "https://acme.example" }, userAgent: "short" } },
 			{ name: `${api} models: wrapper over Models`, api, provider: "openrouter", baseUrl: base, apiKey: key, via: "models", modelsIdentity: { attribution: { name: "models", url: "https://acme.example" }, userAgent: "short" }, wrapperIdentity: { attribution: { name: "wrapper", url: "https://acme.example" } } },
 			{ name: `${api} models: request over wrapper`, api, provider: "openrouter", baseUrl: base, apiKey: key, via: "models", modelsIdentity: { userAgent: "short" }, wrapperIdentity: { attribution: PI }, identity: { attribution: null, version: "2.0.0" } },
+			{ name: `${api} models: clients by layer`, api, provider: "openrouter", baseUrl: base, apiKey: key, via: "models", modelsIdentity: { userAgent: "short", client: "models" }, wrapperIdentity: { client: "pi-durable" } },
+			{ name: `${api} models: request client over wrapper`, api, provider: "openrouter", baseUrl: base, apiKey: key, via: "models", modelsIdentity: { userAgent: "short" }, wrapperIdentity: { client: "pi-durable" }, identity: { attribution: null, client: "pi-coding-agent" } },
+			{ name: `${api} models: request empty client over Models`, api, provider: "plain", baseUrl: base, apiKey: key, via: "models", modelsIdentity: { client: "models" }, identity: { client: "" } },
 			{ name: `${api} models: request version over Models`, api, provider: "plain", baseUrl: base, apiKey: key, via: "models", modelsIdentity: { version: "1.0.0" }, identity: { userAgent: "detailed", version: "2.0.0" } },
 			{ name: `${api} models: opencode session`, api, provider: "custom-opencode", baseUrl: opencode, apiKey: key, via: "models", sessionId: "session-1" },
 			{ name: `${api} models: opencode session by provider name`, api, provider: "opencode", baseUrl: base, apiKey: key, via: "models", sessionId: "session-1" },
@@ -348,6 +359,10 @@ const merges: Identity[][] = [
 	[{ attribution: null }, { attribution: PI }],
 	[{ userAgent: { custom: "a" } }, { userAgent: "detailed" }, undefined],
 	[{ version: "1.0.0" }, { version: "" }],
+	[{ attribution: PI, userAgent: "short", client: "pi-agent-core" }, { attribution: undefined, version: "1.0.0" }],
+	[{ client: "pi-agent-core" }, { client: "pi-coding-agent" }],
+	[{ client: "pi-agent-core" }, { client: "" }],
+	[{ client: "" }, { client: undefined }, {}],
 ];
 const functions = {
 	attribution: targets.flatMap((target) =>
@@ -361,6 +376,13 @@ const functions = {
 	userAgent: [
 		{ identity: { userAgent: { custom: "" } }, value: formatUserAgent({ userAgent: { custom: "" } }) },
 		{ identity: { version: "" }, value: formatUserAgent({ version: "" }) },
+		...[
+			{ userAgent: "short", version: "9.9.9" },
+			{ userAgent: "short", client: "pi-durable" },
+			{ userAgent: "short", client: "" },
+			{ userAgent: { custom: "acme/1.0" }, client: "pi-coding-agent" },
+			{ userAgent: { custom: "" }, client: "" },
+		].map((identity) => ({ identity, value: formatUserAgent(identity) })),
 	],
 };
 
