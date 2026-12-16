@@ -172,8 +172,6 @@ func TestRunToolCallValidatesRunsHooksAndReportsFailures(t *testing.T) {
 	}
 }
 
-// agent-loop.test.ts "lets afterToolCall replace structured content and drops
-// it when only content is replaced".
 // agent-loop.test.ts "answers a call of a tool it does not have with
 // missingToolError's text, else not found" (upstream c97567e53), plus the
 // Go-side "" (pi's empty string, not undefined, so ?? keeps it) and the hooks
@@ -244,6 +242,8 @@ func TestAgentForwardsMissingToolError(t *testing.T) {
 	t.Fatal("no tool result")
 }
 
+// agent-loop.test.ts "lets afterToolCall replace structured content and drops
+// it when only content is replaced".
 func TestRunToolCallAfterToolCallStructuredContent(t *testing.T) {
 	redacted := ai.ContentList{ai.TextContent{Text: "redacted"}}
 	cases := []struct {

@@ -67,16 +67,22 @@ generated catalog. API keys are resolved from the same environment variables pi 
 ### Client identity and provider attribution
 
 Matching upstream pi, every request identifies its client with a `User-Agent`,
-`pi/<version> (<platform>; go/<version>; <arch>)` by default. Requests from the
+`pi/<version> (<platform>; go/<version>; <arch>) <client>` by default, where
+`<client>` is a trailing product token: `pi-ai` for a bare `ai` request,
+`pi-agent-core` for the agent loop and `pi-coding-agent` for a
+`coding.Session`. Requests from the
 agent loop and from a `coding.Session` are also attributed to pi on the
 providers that take attribution headers: OpenRouter (`HTTP-Referer`,
 `X-OpenRouter-Title`, `X-OpenRouter-Categories`), NVIDIA
 (`X-BILLING-INVOKE-ORIGIN`) and OpenCode (`x-opencode-client`). A bare `ai`
 request sends none unless its identity asks for it.
 
-`ai.ClientIdentity` chooses both, on `ProviderRequestOptions.Identity`,
+`ai.ClientIdentity` chooses all three, on `ProviderRequestOptions.Identity`,
 `ai.CreateModelsOptions.Identity` or `agent.AgentOptions.Identity`: a
-`User-Agent` mode (`ai.UserAgentShort`, `ai.UserAgentCustom(...)`) and an
+`User-Agent` mode (`ai.UserAgentShort` sends `pi <client>`;
+`ai.UserAgentCustom(...)` is sent unchanged), a client token (`Client`: one
+token without spaces, optionally with a version, such as `new("my-app")` or
+`new("my-app/1.2")`; `new("")` appends none; default `"pi-ai"`) and an
 attribution (`&ai.PiAttribution`, your own `ai.ClientAttribution`, or
 `ai.NoAttribution`). Model and per-request headers still override it. Requests
 to OpenCode carry `x-opencode-session` from the session id.
