@@ -109,7 +109,7 @@ type ModelPromptCache struct {
 // an explicit `null` in catalog/model JSON decodes to a nil marker, not to an
 // absent key.
 //
-// Values are SHARED, not copied: merging headers (mergeHeaders here,
+// Values are SHARED, not copied: merging headers (MergeHeaders here,
 // headerObject.merge in ai/providers) copies the *string pointers, so a
 // merged map — including the one handed to a TransformHeaders hook — aliases
 // the *string values inside a Model.Headers catalog entry that other requests

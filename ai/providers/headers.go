@@ -161,7 +161,7 @@ func arrayIndex(name string) (uint32, bool) {
 // Across sources the order is the caller's call order, which is pi's spread
 // order exactly. WITHIN one source it is sorted name order, because a Go map
 // has no key order to reproduce: that is the standing tie-break for this
-// divergence class (2026-08-04 ruling), shared with mergeHeaders in
+// divergence class (2026-08-04 ruling), shared with ai.MergeHeaders in
 // ai/models_runtime.go, and it now only decides ties between two spellings
 // inside a single ai.ProviderHeaders literal. An array-index name takes the
 // slot a JS object gives it whatever the order (see insertOwnKey).

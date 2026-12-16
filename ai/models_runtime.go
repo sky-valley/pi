@@ -1488,7 +1488,7 @@ func (m *modelsImpl) GetAuth(ctx context.Context, model *Model, overrides *AuthR
 		return result, nil
 	}
 	merged := *result
-	merged.Auth.Headers = mergeHeaders(result.Auth.Headers, model.Headers)
+	merged.Auth.Headers = MergeHeaders(result.Auth.Headers, model.Headers)
 	return &merged, nil
 }
 
@@ -1605,7 +1605,7 @@ func (m *modelsImpl) applyAuth(
 		requestModel = &clone
 	}
 	sessionHeaders := stringHeaders(GetOpenCodeSessionHeaders(requestModel.IdentityTarget(), sessionID))
-	headers := mergeHeaders(mergeHeaders(sessionHeaders, auth.Headers), ro.Headers)
+	headers := MergeHeaders(MergeHeaders(sessionHeaders, auth.Headers), ro.Headers)
 	if transforms.TransformHeaders != nil {
 		if headers == nil {
 			headers = ProviderHeaders{} // pi: transformHeaders(headers ?? {})
@@ -1783,18 +1783,21 @@ func HasApi(model *Model, api Api) bool {
 	return IsModelType(model, ModelTypeChat) && model.Api == api
 }
 
-// mergeHeaders returns base overlaid with override, deleting base entries
-// whose names match an override key case-insensitively before setting it
-// (pi models.ts mergeHeaders). Names match when their JavaScript toLowerCase
-// does (jstext.ToLower): pi keeps {"x-id": "v"} under an override
-// {"X-\u0130D": nil}, which strings.ToLower would fold onto it. A deletion marker survives the merge like any
-// other value: an override entry with a nil value replaces the base entry, so
-// the suppression it encodes reaches the provider. nil when both inputs are
-// nil. Override keys are applied in sorted order so case-colliding overrides
-// merge deterministically (pi iterates insertion order; Go maps are
-// unordered). The nested scan is O(n*m) — fine for header-sized maps.
-// Values are copied as pointers, not cloned — see ProviderHeaders.
-func mergeHeaders(base, override ProviderHeaders) ProviderHeaders {
+// MergeHeaders is override's headers over base's, names compared
+// case-insensitively: an override replaces every base header of its name in
+// any case (pi mergeHeaders, public since upstream 13002ed29, as Models
+// merges an auth's and a request's headers). It is nil when both are nil.
+//
+// Names match when their JavaScript toLowerCase does (jstext.ToLower): pi
+// keeps {"x-id": "v"} under an override {"X-\u0130D": nil}, which
+// strings.ToLower would fold onto it. A deletion marker survives the merge
+// like any other value: an override entry with a nil value replaces the base
+// entry, so the suppression it encodes reaches the provider. Override keys
+// are applied in sorted order so case-colliding overrides merge
+// deterministically (pi iterates insertion order; Go maps are unordered).
+// The nested scan is O(n*m) — fine for header-sized maps. Values are copied
+// as pointers, not cloned — see ProviderHeaders.
+func MergeHeaders(base, override ProviderHeaders) ProviderHeaders {
 	if base == nil && override == nil {
 		return nil
 	}

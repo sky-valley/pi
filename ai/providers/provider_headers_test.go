@@ -385,7 +385,7 @@ func TestHeaderObjectRecordMatchesPi(t *testing.T) {
 // Two names that differ only by case are distinct ProviderHeaders keys but
 // canonicalize to one http.Header key, so a marker and a value can collide on
 // it; sorted name order is the tie-break (see headerObject.merge), matching
-// mergeHeaders in ai/models_runtime.go.
+// ai.MergeHeaders in ai/models_runtime.go.
 //
 // Across sources the winner is decided by slot order and needs no tie-break, so
 // this is now the whole remaining reach of the sorted rule: two spellings
