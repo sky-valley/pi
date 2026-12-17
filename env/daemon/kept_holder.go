@@ -46,6 +46,10 @@ const (
 	// drainLimit is how long close waits for attachments to send the output
 	// through the end.
 	drainLimit = 5 * time.Second
+	// acceptWait is how long the listener waits for a connection before the
+	// holder looks at its files again, and how long it waits after it could
+	// not take one.
+	acceptWait = time.Second
 )
 
 // ring is the last ringBytes of output and the absolute offset of its first
@@ -457,16 +461,15 @@ func (h *holder) linger() int {
 func (h *holder) accept(listener *holderListener) {
 	checked := time.Now()
 	for {
-		if readable(listener.fd, 1000) {
-			if fd, err := acceptSocket(listener.fd); err == nil {
-				// Only the holder's user may attach; the folder is private too,
-				// this holds where it was not.
-				if uid, err := peerUID(fd); err == nil && uid == os.Getuid() && unix.SetNonblock(fd, false) == nil {
-					go h.serve(os.NewFile(uintptr(fd), "holder"))
-				} else {
-					unix.Close(fd)
-				}
-			}
+		conn, err := listener.accept(acceptWait)
+		switch {
+		case err != nil:
+			// Out of descriptors, say: wait as long as a quiet listener
+			// would rather than spin, and try again. The program keeps
+			// running; giving up would end it over what passes.
+			time.Sleep(acceptWait)
+		case conn != nil:
+			go h.serve(conn)
 		}
 		if time.Since(checked) >= checkInterval {
 			checked = time.Now()
@@ -476,6 +479,42 @@ func (h *holder) accept(listener *holderListener) {
 			}
 		}
 	}
+}
+
+// accept is a connection of one of the user's processes, after at most
+// timeout; nil without one. It fails when the socket can't take one now
+// (out of descriptors, say).
+func (l *holderListener) accept(timeout time.Duration) (*os.File, error) {
+	fds := []unix.PollFd{{Fd: int32(l.fd), Events: unix.POLLIN}}
+	n, err := unix.Poll(fds, int(timeout.Milliseconds()))
+	switch {
+	case err == unix.EINTR:
+		return nil, nil
+	case err != nil:
+		return nil, err
+	case n == 0:
+		return nil, nil
+	}
+	fd, err := acceptSocket(l.fd)
+	switch err {
+	case nil:
+	// The client left before it was accepted.
+	case unix.EAGAIN, unix.ECONNABORTED, unix.EINTR:
+		return nil, nil
+	default:
+		return nil, err
+	}
+	// Only the holder's user may attach; the folder is private too, this
+	// holds where it was not.
+	if uid, err := peerUID(fd); err != nil || uid != os.Getuid() {
+		unix.Close(fd)
+		return nil, nil
+	}
+	if err := unix.SetNonblock(fd, false); err != nil {
+		unix.Close(fd)
+		return nil, err
+	}
+	return os.NewFile(uintptr(fd), "holder"), nil
 }
 
 // repair is a new socket when the old one's file was removed or replaced (by
@@ -509,14 +548,6 @@ func (h *holder) repair(listener *holderListener) *holderListener {
 	}
 	h.writeMetadata()
 	return repaired
-}
-
-// readable reports whether the listener has a connection waiting, after at
-// most timeoutMs.
-func readable(fd int, timeoutMs int) bool {
-	fds := []unix.PollFd{{Fd: int32(fd), Events: unix.POLLIN}}
-	n, err := unix.Poll(fds, timeoutMs)
-	return err == nil && n > 0
 }
 
 // frameWriter is frames to one connection; the attachment's output and
