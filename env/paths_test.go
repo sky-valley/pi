@@ -81,11 +81,11 @@ func TestRemoteToolsDir(t *testing.T) {
 		remote RemotePlatform
 		tools  string
 	}{
-		{"macOS", RemotePlatform{Platform: "darwin", Home: "/Users/ada"}, "/Users/ada/Library/Application Support/Pi/Tools"},
+		{"macOS", RemotePlatform{Platform: "darwin", Home: "/Users/ada"}, "/Users/ada/Library/Application Support/Pi/tools"},
 		{"Linux", RemotePlatform{Platform: "linux", Home: "/home/ada"}, "/home/ada/.local/share/pi/tools"},
 		{"Android", RemotePlatform{Platform: "android", Home: "/h"}, "/h/.local/share/pi/tools"},
-		{"Windows", RemotePlatform{Platform: "windows", Home: `C:\Users\ada`}, `C:\Users\ada\AppData\Local\Pi\Tools`},
-		{"Windows, LOCALAPPDATA", RemotePlatform{Platform: "windows", Home: `C:\Users\ada`, DataHome: `D:\Local`}, `D:\Local\Pi\Tools`},
+		{"Windows", RemotePlatform{Platform: "windows", Home: `C:\Users\ada`}, `C:\Users\ada\AppData\Local\Pi\tools`},
+		{"Windows, LOCALAPPDATA", RemotePlatform{Platform: "windows", Home: `C:\Users\ada`, DataHome: `D:\Local`}, `D:\Local\Pi\tools`},
 	} {
 		if got := RemoteToolsDir(c.remote); got != c.tools {
 			t.Errorf("%s: %q, want %q", c.name, got, c.tools)
@@ -99,12 +99,12 @@ func TestRemoteUploadsDir(t *testing.T) {
 		info    RemoteInfo
 		uploads string
 	}{
-		{"macOS", RemoteInfo{OS: "macos", Home: "/Users/ada"}, "/Users/ada/Library/Application Support/Pi/Uploads"},
+		{"macOS", RemoteInfo{OS: "macos", Home: "/Users/ada"}, "/Users/ada/Library/Application Support/Pi/uploads"},
 		{"Linux", RemoteInfo{OS: "linux", Home: "/home/ada"}, "/home/ada/.local/share/pi/uploads"},
 		{"Android", RemoteInfo{OS: "android", Home: "/h"}, "/h/.local/share/pi/uploads"},
-		{"Windows", RemoteInfo{OS: "windows", Home: `C:\Users\ada`}, `C:\Users\ada\AppData\Local\Pi\Uploads`},
-		{"Windows, LOCALAPPDATA", RemoteInfo{OS: "windows", Home: `C:\Users\ada`, DataHome: `D:\Local`}, `D:\Local\Pi\Uploads`},
-		{"Windows, LOCALAPPDATA not absolute", RemoteInfo{OS: "windows", Home: `C:\Users\ada`, DataHome: "Local"}, `C:\Users\ada\AppData\Local\Pi\Uploads`},
+		{"Windows", RemoteInfo{OS: "windows", Home: `C:\Users\ada`}, `C:\Users\ada\AppData\Local\Pi\uploads`},
+		{"Windows, LOCALAPPDATA", RemoteInfo{OS: "windows", Home: `C:\Users\ada`, DataHome: `D:\Local`}, `D:\Local\Pi\uploads`},
+		{"Windows, LOCALAPPDATA not absolute", RemoteInfo{OS: "windows", Home: `C:\Users\ada`, DataHome: "Local"}, `C:\Users\ada\AppData\Local\Pi\uploads`},
 		// Only Windows reads it: a dataHome elsewhere moves nothing.
 		{"Linux, dataHome", RemoteInfo{OS: "linux", Home: "/home/ada", DataHome: "/data"}, "/home/ada/.local/share/pi/uploads"},
 	} {
@@ -118,7 +118,7 @@ func TestRemoteUploadsDir(t *testing.T) {
 func TestRemoteUploadsDirOfAWindowsHello(t *testing.T) {
 	var info RemoteInfo
 	mustDo(t, json.Unmarshal([]byte(`{"protocol":1,"os":"windows","home":"C:\\Users\\ada","dataHome":"D:\\Local"}`), &info))
-	if got, want := RemoteUploadsDir(info), `D:\Local\Pi\Uploads`; got != want {
+	if got, want := RemoteUploadsDir(info), `D:\Local\Pi\uploads`; got != want {
 		t.Errorf("%q, want %q", got, want)
 	}
 }

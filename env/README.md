@@ -50,8 +50,8 @@ listing, err := localEnv.ListFiles(ctx, ".", &env.ListFilesOptions{Exclude: []st
 ```
 
 The deployed daemon goes to the remote's Tools folder, where its system keeps such files
-([docs/paths.md](docs/paths.md)): `~/Library/Application Support/Pi/Tools` on macOS, `~/.local/share/pi/tools` on Linux
-and Android (pi-env follows no `XDG_*` variable), `%LOCALAPPDATA%\Pi\Tools` on Windows. `RemoteToolsDir(remote)` names
+([docs/paths.md](docs/paths.md)): `~/Library/Application Support/Pi/tools` on macOS, `~/.local/share/pi/tools` on Linux
+and Android (pi-env follows no `XDG_*` variable), `%LOCALAPPDATA%\Pi\tools` on Windows. `RemoteToolsDir(remote)` names
 it for a detected system; `EnvPathsOn(platform, env, home)` gives pi-env's folders (data, state, Tools) on any platform,
 and `PiFoldersOn(platform, env, home)` the family folders of Pi's tools per kind (config, data, state, cache).
 

@@ -3,7 +3,7 @@
 // which p4 builds its Pis' folders on), and the folders found through pi-env
 // below them: its data (enrollment, credentials, the installed binary), its
 // state (agent.log, status.json), the Tools folder a deployment over SSH puts
-// the binary in, and the Uploads folder of the sessions working on the
+// the binary in, and the uploads folder of the sessions working on the
 // machine. Upstream's daemon computes pi-env's the same way
 // (daemon/src/paths.rs, for `pi-env agent`, not ported); both are checked
 // against the shared fixture testdata/paths/platform-paths.json.
@@ -45,7 +45,8 @@ type EnvPaths struct {
 // darwin, win32, linux, ...) for the user whose home is home, the
 // environment being env: Apple's folders on macOS, which reads no variable,
 // and its config in ~/.config/pi; on Windows the config in <home>\.config\pi
-// too and the rest in %LOCALAPPDATA%; the XDG base directories elsewhere. A
+// too and the rest in %LOCALAPPDATA%\Pi (its state in logs and its cache in
+// cache below it); the XDG base directories elsewhere. A
 // variable counts only when it is an absolute path; paths are joined with the
 // platform's separator (Node's path.posix or path.win32 join), whatever the
 // host's.
@@ -66,8 +67,8 @@ func PiFoldersOn(platform string, env map[string]string, home string) PiFolders 
 		return PiFolders{
 			Config: win32.Join(home, ".config", "pi"),
 			Data:   local,
-			State:  win32.Join(local, "Logs"),
-			Cache:  win32.Join(local, "Cache"),
+			State:  win32.Join(local, "logs"),
+			Cache:  win32.Join(local, "cache"),
 		}
 	}
 	posix := nodepath.Posix
@@ -82,11 +83,11 @@ func PiFoldersOn(platform string, env map[string]string, home string) PiFolders 
 	}
 }
 
-// EnvPathsOn returns pi-env's folders on platform (PiFoldersOn): Env, Tools
-// and Uploads on macOS and Windows, lower case elsewhere. On Linux and Android
-// no XDG_* variable counts: pi-env's files are found from every shell,
-// service manager and ssh command, whose variables differ, so they are where
-// the defaults put them (docs/paths.md).
+// EnvPathsOn returns pi-env's folders on platform (PiFoldersOn): env, tools
+// and uploads, lower case on every system. On Linux and Android no XDG_*
+// variable counts: pi-env's files are found from every shell, service
+// manager and ssh command, whose variables differ, so they are where the
+// defaults put them (docs/paths.md).
 func EnvPathsOn(platform string, env map[string]string, home string) EnvPaths {
 	if platform != "win32" {
 		env = nil
@@ -96,15 +97,11 @@ func EnvPathsOn(platform string, env map[string]string, home string) EnvPaths {
 	if platform == "win32" {
 		paths = nodepath.Win32
 	}
-	envName, toolsName, uploadsName := "env", "tools", "uploads"
-	if platform == "darwin" || platform == "win32" {
-		envName, toolsName, uploadsName = "Env", "Tools", "Uploads"
-	}
 	return EnvPaths{
-		Data:    paths.Join(folders.Data, envName),
-		State:   paths.Join(folders.State, envName),
-		Tools:   paths.Join(folders.Data, toolsName),
-		Uploads: paths.Join(folders.Data, uploadsName),
+		Data:    paths.Join(folders.Data, "env"),
+		State:   paths.Join(folders.State, "env"),
+		Tools:   paths.Join(folders.Data, "tools"),
+		Uploads: paths.Join(folders.Data, "uploads"),
 	}
 }
 
@@ -123,7 +120,7 @@ func RemoteToolsDir(remote RemotePlatform) string {
 	return EnvPathsOn(platform, env, remote.Home).Tools
 }
 
-// RemoteUploadsDir returns the Uploads folder on the machine whose daemon
+// RemoteUploadsDir returns the uploads folder on the machine whose daemon
 // answered info (hello): from its system, its home and, on Windows, the
 // LOCALAPPDATA it reported (DataHome).
 func RemoteUploadsDir(info RemoteInfo) string {

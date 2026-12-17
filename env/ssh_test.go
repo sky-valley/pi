@@ -132,7 +132,7 @@ func (f *sshFixture) options() SSHConnectOptions {
 // quote.
 func (f *sshFixture) tools() string {
 	if runtime.GOOS == "darwin" {
-		return filepath.Join(f.home, "Library", "Application Support", "Pi", "Tools")
+		return filepath.Join(f.home, "Library", "Application Support", "Pi", "tools")
 	}
 	return filepath.Join(f.home, ".local", "share", "pi", "tools")
 }
@@ -828,7 +828,7 @@ func TestRunDaemonRefusesToStartADaemonAtAPathCmdExeWouldInterpret(t *testing.T)
 		t.Fatalf("remote %+v", remote)
 	}
 	_, err = RunDaemon(background(), SSHConnectOptions{SSHTarget: target}, remote, RemoteToolsDir(remote)+`\pi-env-0.exe`, []string{"status"}, nil)
-	if want := `cmd.exe cannot start pi-env at "C:\\Users\\a&b\\AppData\\Local\\Pi\\Tools\\pi-env-0.exe": the path has characters it interprets`; err == nil || err.Error() != want {
+	if want := `cmd.exe cannot start pi-env at "C:\\Users\\a&b\\AppData\\Local\\Pi\\tools\\pi-env-0.exe": the path has characters it interprets`; err == nil || err.Error() != want {
 		t.Fatalf("%v, want %s", err, want)
 	}
 }

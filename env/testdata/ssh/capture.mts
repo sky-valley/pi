@@ -18,8 +18,10 @@
 // scenarios using them need b9134c40f. 0a8915c92 moves the daemon to the
 // remote's Tools folder, adds LOCALAPPDATA to the Windows probe and refuses
 // unusable homes and cmd.exe paths; its parent gives the capture of
-// b9134c40f for the scenarios before it, and the last three need it. The
-// committed capture is of 0a8915c92.
+// b9134c40f for the scenarios before it, and the last three need it.
+// 7deb7dc73 lower-cases the Tools folder (Pi/tools, Pi\tools); its parent
+// gives the capture of 0a8915c92 byte for byte. The committed capture is of
+// 7deb7dc73.
 import { createHash } from "node:crypto";
 import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
