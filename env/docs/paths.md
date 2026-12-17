@@ -1,9 +1,8 @@
 # Where Pi's tools keep their files
 
-Upstream's layout (`packages/env/docs/paths.md`, at `81977cd8c`, with the uploads of `a14c2813e` and the lower-case
-names of `7deb7dc73`). The Go client implements pi-env's part of it (`paths.go`: `PiFoldersOn`, `EnvPathsOn`,
-`RemoteToolsDir`, `RemoteUploadsDir`; the SSH deployment) and checks it against upstream's fixture,
-[`testdata/paths/platform-paths.json`](../testdata/paths/platform-paths.json). `pi-env agent` and its
+Upstream's layout (`packages/env/docs/paths.md`, at `7deb7dc73`). The Go client implements pi-env's part of it
+(`paths.go`: `PiFoldersOn`, `EnvPathsOn`, `RemoteToolsDir`, `RemoteUploadsDir`; the SSH deployment) and checks it
+against upstream's fixture, [`testdata/paths/platform-paths.json`](../testdata/paths/platform-paths.json). `pi-env agent` and its
 commands, `pi-env paths` among them, are not ported yet (`docs/UPSTREAM.md`, scope queue row 29); the statements about
 them describe upstream's daemon.
 
@@ -34,7 +33,7 @@ lower case on every system (`pis`, `server`, `env`, `tools`, `uploads`, Windows'
 | --- | --- | --- | --- |
 | Config any Pi tool may read, the config family folder (`plugins/` every Pi loads) | `~/.config/pi` | `$XDG_CONFIG_HOME/pi` | `%USERPROFILE%\.config\pi` |
 | The agents' files (`AGENTS.md`, `mcp.json`, `skills/`, `prompts/`), on every machine the agents work on | `~/.config/pi` | `~/.config/pi` | `%USERPROFILE%\.config\pi` |
-| A Pi's own config (`pi.json`, `plugins/`) | `~/.config/pi/server/<name>` | `$XDG_CONFIG_HOME/pi/server/<name>` | `%USERPROFILE%\.config\pi\server\<name>` |
+| A Pi's own config (`pi.json`, `mcp.json`, `plugins/`) | `~/.config/pi/server/<name>` | `$XDG_CONFIG_HOME/pi/server/<name>` | `%USERPROFILE%\.config\pi\server\<name>` |
 | The machine's device policy (read only by Pi's tools; each file also from `<stem>.d/*.json`) | `/Library/Application Support/Pi/<file>`; for `pi.json` then the managed preferences `com.earendil.pi`, key `Policy` | `/etc/pi/<file>` | for `pi.json` only the registry value `HKLM\SOFTWARE\Policies\Pi\Policy` (a REG_SZ) |
 | A Pi's data (stores, sign-ins, sockets) | `~/Library/Application Support/Pi/pis/<name>` | `$XDG_DATA_HOME/pi/pis/<name>` | `%LOCALAPPDATA%\Pi\pis\<name>` |
 | A Pi's state (its log, `logs/server.log`) | `~/Library/Logs/Pi/pis/<name>` | `$XDG_STATE_HOME/pi/pis/<name>` | `%LOCALAPPDATA%\Pi\logs\pis\<name>` |
@@ -65,6 +64,9 @@ lower case on every system (`pis`, `server`, `env`, `tools`, `uploads`, Windows'
   test that sets `HOME` moves them all.
 - **One folder.** `p4 --dir <path>` keeps all of a Pi's kinds in that folder (its log in `logs/`, its cache in
   `cache/`), `pi-env --state <dir>` all of pi-env's.
+- **A Pi's plugin sources** live in its data: `plugin-sources/` (one link per source, a plugin root) and
+  `plugin-copies/` (the fetched copies, outside every root), both private; `p4 paths` names them `sources` and
+  `copies`.
 - **Config folders by reach.** What a person writes lives in the config family folder. What every Pi reads is at
   its top (`plugins/`); the agents' files are in `~/.config/pi`, the family folder's default place (below); what one
   tool reads alone is in that tool's folder: a Pi's own in `server/<name>`, pi-env's in `env` (planned: it reads no
