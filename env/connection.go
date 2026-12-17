@@ -112,6 +112,10 @@ type RemoteInfo struct {
 	OS       string `json:"os"`
 	Arch     string `json:"arch"`
 	Home     string `json:"home"`
+	// DataHome is, on Windows, the folder the user's local data is in
+	// (LOCALAPPDATA), as the daemon's environment says; "" on other systems
+	// and from older daemons (RemoteUploadsDir then takes the default).
+	DataHome string `json:"dataHome,omitempty"`
 	Tmpdir   string `json:"tmpdir"`
 	// Separator is "/", or "\" on Windows.
 	Separator string `json:"separator"`

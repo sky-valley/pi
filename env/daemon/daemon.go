@@ -11,6 +11,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"runtime"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -190,6 +191,17 @@ func (s *server) insertFile(f *os.File, path string) (uint64, *failure) {
 	return id, fail
 }
 
+// dataHome is hello's dataHome: on Windows, where the user's local data is
+// (LOCALAPPDATA, through lookup), which places Pi's folders there
+// (docs/paths.md). It is left out elsewhere and when unset, as clients read
+// an absent field.
+func dataHome(windows bool, lookup func(string) (string, bool)) (string, bool) {
+	if !windows {
+		return "", false
+	}
+	return lookup("LOCALAPPDATA")
+}
+
 // dispatch runs one request and returns its result JSON and payload.
 func (s *server) dispatch(id uint32, json any, payload []byte, ctl *control) (object, []byte, *failure) {
 	if json == nil {
@@ -218,7 +230,7 @@ func (s *server) run(id uint32, op string, json any, payload []byte, ctl *contro
 	}
 	switch op {
 	case "hello":
-		return object{
+		hello := object{
 			"protocol":  uint64(protocolVersion),
 			"version":   Version,
 			"os":        osName(),
@@ -230,7 +242,11 @@ func (s *server) run(id uint32, op string, json any, payload []byte, ctl *contro
 			"driveCwds": driveCwds(),
 			"pid":       int64(os.Getpid()),
 			"features":  features,
-		}, nil
+		}
+		if home, ok := dataHome(runtime.GOOS == "windows", os.LookupEnv); ok {
+			hello["dataHome"] = home
+		}
+		return hello, nil
 	case "lstat":
 		return onPath(lstatOp)
 	case "realpath":

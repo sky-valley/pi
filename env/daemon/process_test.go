@@ -87,6 +87,46 @@ func TestHelloReportsTheFeatures(t *testing.T) {
 	}
 }
 
+func TestHelloDataHomeIsLocalAppDataOnWindowsOnly(t *testing.T) {
+	set := func(key string) (string, bool) {
+		if key == "LOCALAPPDATA" {
+			return `D:\Local`, true
+		}
+		return "", false
+	}
+	empty := func(key string) (string, bool) { return "", key == "LOCALAPPDATA" }
+	unset := func(string) (string, bool) { return "", false }
+	for _, c := range []struct {
+		name    string
+		windows bool
+		lookup  func(string) (string, bool)
+		want    string
+		ok      bool
+	}{
+		{"Windows", true, set, `D:\Local`, true},
+		// Set but empty is still reported, as Rust's env::var reads it.
+		{"Windows, empty", true, empty, "", true},
+		{"Windows, unset", true, unset, "", false},
+		{"elsewhere", false, set, "", false},
+	} {
+		if got, ok := dataHome(c.windows, c.lookup); got != c.want || ok != c.ok {
+			t.Errorf("%s: %q, %v; want %q, %v", c.name, got, ok, c.want, c.ok)
+		}
+	}
+}
+
+func TestHelloReportsDataHomeOnWindowsOnly(t *testing.T) {
+	d := startDaemon(t, testedDaemon(), append(os.Environ(), `LOCALAPPDATA=D:\Local`)...)
+	reply := string(d.request(`{"op":"hello","protocol":1}`, nil)[0].JSON)
+	if runtime.GOOS == "windows" {
+		if !strings.Contains(reply, `"dataHome":"D:\\Local"`) {
+			t.Fatalf("hello: %s", reply)
+		}
+	} else if strings.Contains(reply, `"dataHome"`) {
+		t.Fatalf("hello: %s", reply)
+	}
+}
+
 func TestProcessRefusesRequestsItCannotRun(t *testing.T) {
 	skipOnWindows(t)
 	d := startDaemon(t, testedDaemon())
