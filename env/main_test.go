@@ -25,6 +25,10 @@ var testDaemon string
 // hello.features (upstream's test/old-daemon.ts).
 const oldDaemonArg = "pi-env-old-daemon"
 
+// oldWindowsDaemonArg is oldDaemonArg's daemon reporting os "windows": a
+// Windows daemon released before its terminals (feature pty).
+const oldWindowsDaemonArg = "pi-env-old-windows-daemon"
+
 // listingDaemonArg makes the test binary a daemon that lists fixed,
 // unsorted directory entries: `<test binary> pi-env-listing-daemon <os>`.
 const listingDaemonArg = "pi-env-listing-daemon"
@@ -37,7 +41,10 @@ func TestMain(m *testing.M) {
 		os.Exit(runProcessProgram(os.Args[2:]))
 	}
 	if len(os.Args) > 1 && os.Args[1] == oldDaemonArg {
-		os.Exit(runOldDaemon(os.Args[2:]))
+		os.Exit(runOldDaemon("linux", os.Args[2:]))
+	}
+	if len(os.Args) > 1 && os.Args[1] == oldWindowsDaemonArg {
+		os.Exit(runOldDaemon("windows", os.Args[2:]))
 	}
 	if len(os.Args) > 2 && os.Args[1] == listingDaemonArg {
 		os.Exit(runListingDaemon(os.Args[2], os.Args[3:]))
@@ -69,9 +76,10 @@ func TestMain(m *testing.M) {
 	os.Exit(code)
 }
 
-// runOldDaemon answers hello without features and refuses every other
-// operation as an unknown one, as such a daemon refuses listFiles.
-func runOldDaemon(args []string) int {
+// runOldDaemon answers hello for system (linux or windows) without features
+// and refuses every other operation as an unknown one, as such a daemon
+// refuses listFiles.
+func runOldDaemon(system string, args []string) int {
 	token := ""
 	for i, arg := range args {
 		if arg == "--token" && i+1 < len(args) {
@@ -94,7 +102,7 @@ func runOldDaemon(args []string) int {
 		var reply frame.Frame
 		if request.Op == "hello" {
 			hello, _ := json.Marshal(map[string]any{
-				"protocol": 1, "version": "1.1.0", "os": "linux", "arch": "x86_64", "home": "/", "separator": "/",
+				"protocol": 1, "version": "1.1.0", "os": system, "arch": "x86_64", "home": "/", "separator": "/",
 				"tmpdir": "/tmp", "cwd": "/", "driveCwds": map[string]string{}, "pid": os.Getpid(),
 			})
 			reply = frame.Frame{Kind: frame.Result, ID: f.ID, JSON: hello}

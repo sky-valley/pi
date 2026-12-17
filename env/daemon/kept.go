@@ -21,8 +21,9 @@ import (
 // (kept_attachment.go); cancelling one, or losing the connection, only
 // detaches (docs/protocol.md).
 
-// keptFeatures are the hello features of kept terminals, which need Unix.
-var keptFeatures = []string{"keptPty"}
+// terminalFeatures are the hello features of terminals (pty) and kept
+// terminals (keptPty).
+var terminalFeatures = []string{"pty", "keptPty"}
 
 const (
 	// keptProtocol is the version of the daemon's protocol with its
@@ -34,6 +35,10 @@ const (
 	// up to 15 seconds for the program and attachments.
 	closeLimit = 30 * time.Second
 )
+
+// holderExecutable is the binary startHolder runs as `pi-env hold`: this
+// one (tests stand in another).
+var holderExecutable = os.Executable
 
 func keptScope(value any) (string, *failure) {
 	scope, ok := asString(value)
@@ -76,7 +81,7 @@ func keptStart(id uint32, json any, out *output, ctl *control, terms *terminals)
 // what it started reaches it; it answers one line once the program runs.
 func startHolder(folder, terminal string, json any) *failure {
 	failed := func(err error) *failure { return newFailure("spawn_error", ioErrorText(unwrapPathError(err))) }
-	executable, err := os.Executable()
+	executable, err := holderExecutable()
 	if err != nil {
 		return failed(err)
 	}
@@ -127,7 +132,7 @@ func startHolder(folder, terminal string, json any) *failure {
 		return newFailure(code, message)
 	}
 	if written != nil {
-		return failed(written)
+		return newFailure("spawn_error", "the kept terminal's holder took no request")
 	}
 	return newFailure("spawn_error", "the kept terminal's holder did not start")
 }

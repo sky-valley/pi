@@ -1,38 +1,38 @@
 {
 	"go": "go1.26.0",
-	"source": "bd28fd9fc35653210b4745545ecd44163e7160572e0ddfad200be45abed54734",
+	"source": "59638a1e9c43cfe4fa5f79e7a53d3393415a6186f725b109ab571264405ebe4c",
 	"daemons": {
 		"pi-env-android-arm64": {
-			"sha256": "37c8e6e7da7fd623cffc68e36d9c2206ced3df643d038d6981998df10428b86b",
+			"sha256": "6f381286e5e980bb6d292276dde62421032b90388309fab0fdee9d62a8b935e5",
 			"size": 3866884
 		},
 		"pi-env-android-x64": {
-			"sha256": "54348972f0429f3a3b22fe8282622f5eb039a9ab3d175d93a534dfe6e8bd28f4",
+			"sha256": "781246608e5d4584e743113e082c2555d0b3a28b87f49f05bde29d2fc9d0ce54",
 			"size": 3625086
 		},
 		"pi-env-darwin-arm64": {
-			"sha256": "37d1e3fe81a8f5dd884059558b031f631ffe5930fb5348b13636a0c540e01fa3",
-			"size": 3392594
+			"sha256": "ae423d05068bcbb3f845fbe575f5c1e7be03edc36f0d99ae8f40599d1f0909b0",
+			"size": 3392610
 		},
 		"pi-env-darwin-x64": {
-			"sha256": "1bd24ffaa8512d5e63b683183733108b68e294a50d0b2318ade488f3cd711742",
-			"size": 3587424
+			"sha256": "d4536d12ca5a3a44d5b50cf173494a27a4c68d679351ba6bdcc76cb035cbf5f1",
+			"size": 3587440
 		},
 		"pi-env-linux-arm64": {
-			"sha256": "0d23ac5ab48aca9d604d4e06cbfebb96eeac8eaaccc2e9b7f75c1790f4d7463f",
+			"sha256": "39fa8b414c40129ec77c3851b87d73eeac476e55e838591b8a44f3d829ced577",
 			"size": 3473534
 		},
 		"pi-env-linux-x64": {
-			"sha256": "58ac5da4f7c690f9726e28070451779b77fc3c1ad938a912d8b6f38e365a22e8",
+			"sha256": "4a8c86360e680398647879c865aab2c47408e3ccfc963c422e1e6a8cf8115ede",
 			"size": 3629182
 		},
 		"pi-env-windows-arm64": {
-			"sha256": "1114c122fda98e10485600b8d6e45a076282f3974a2fa586bd5929f4ad90c845",
-			"size": 3584512
+			"sha256": "fe73f44f56c777dbf313adec09bc3dd28ae5f3faf13ed2bfa81367bfb2c5c7d7",
+			"size": 3594240
 		},
 		"pi-env-windows-x64": {
-			"sha256": "5adab8adeed8c447cbe3946ad871bce946ac9b9350d8ed24db3384fedfb4d2da",
-			"size": 3867648
+			"sha256": "4f7ca86067c7b9a6429ecf141f2d4b703e58941c4d114eb7e0ef152ecf2c70b1",
+			"size": 3877888
 		}
 	}
 }

@@ -34,8 +34,9 @@ const (
 	// holderExitGrace: after the program exits, output still arriving is
 	// collected until this much silence, as for pty.
 	holderExitGrace = 100 * time.Millisecond
-	// checkInterval is how often the holder checks that its socket is still
-	// in place, to recreate it after a cleaner removed it.
+	// checkInterval is how often the holder checks that its socket and
+	// metadata are still in place, to recreate them after a cleaner of
+	// temporary files removed them.
 	checkInterval = 5 * time.Second
 	// outputChunk is the largest output event an attachment sends.
 	outputChunk = 256 * 1024
@@ -288,16 +289,8 @@ func listenHolder(folder, id, scope string) (*holderListener, *failure) {
 	// Once bound, even the draft keeps it.
 	var fd int
 	for {
-		checked, ok, fail := scopeFolder(scope, true)
-		if fail != nil {
+		if fail := claimFolder(folder, scope); fail != nil {
 			return nil, fail
-		}
-		if !ok {
-			continue
-		}
-		// Rust compares the two as Paths, by component.
-		if !samePath(checked, folder) {
-			return nil, newFailure("EINVAL", "wrong folder for the terminal's scope")
 		}
 		_ = removeFile(draft)
 		var err error
@@ -326,6 +319,27 @@ func listenHolder(folder, id, scope string) (*holderListener, *failure) {
 		return nil, ioFailure(unwrapPathError(err), "bind", path)
 	}
 	return &holderListener{fd: fd, inode: uint64(st.Ino)}, nil
+}
+
+// claimFolder creates scope's folder (and the runtime folder) and checks that
+// it is folder, the one the holder was given.
+func claimFolder(folder, scope string) *failure {
+	for {
+		// The last holder can remove the empty folder right after it was
+		// created: create it again.
+		checked, ok, fail := scopeFolder(scope, true)
+		if fail != nil {
+			return fail
+		}
+		if !ok {
+			continue
+		}
+		// Rust compares the two as Paths, by component.
+		if !samePath(checked, folder) {
+			return newFailure("EINVAL", "wrong folder for the terminal's scope")
+		}
+		return nil
+	}
 }
 
 // bindSocket is a Unix socket bound at path and listening.
@@ -438,8 +452,8 @@ func (h *holder) linger() int {
 	return 0
 }
 
-// accept accepts the daemon's connections, and puts the socket back in place
-// when it went missing.
+// accept accepts the daemon's connections, and puts the socket and metadata
+// back in place when they went missing.
 func (h *holder) accept(listener *holderListener) {
 	checked := time.Now()
 	for {
@@ -466,22 +480,32 @@ func (h *holder) accept(listener *holderListener) {
 
 // repair is a new socket when the old one's file was removed or replaced (by
 // a cleaner of temporary files, say), with its folders and the metadata
-// recreated; nil while all is in place, or when it cannot be recreated yet.
+// recreated, and recreates the metadata when only it is missing; nil while
+// all is in place, when only the metadata was recreated, or when nothing
+// could be recreated yet.
 func (h *holder) repair(listener *holderListener) *holderListener {
 	var st unix.Stat_t
-	if unix.Lstat(socketPath(h.folder, h.id), &st) == nil && uint64(st.Ino) == listener.inode {
+	listening := unix.Lstat(socketPath(h.folder, h.id), &st) == nil && uint64(st.Ino) == listener.inode
+	if listening && pathExists(metadataPath(h.folder, h.id)) {
 		return nil
 	}
-	// Serialized with close, so a repair cannot put the socket back after
-	// close removed it.
+	// Serialized with close, so a repair cannot put the files back after
+	// close removed them.
 	h.mu.Lock()
 	defer h.mu.Unlock()
 	if h.closing {
 		return nil
 	}
-	repaired, fail := listenHolder(h.folder, h.id, h.scope)
-	if fail != nil {
-		return nil
+	var repaired *holderListener
+	if listening {
+		if claimFolder(h.folder, h.scope) != nil {
+			return nil
+		}
+	} else {
+		var fail *failure
+		if repaired, fail = listenHolder(h.folder, h.id, h.scope); fail != nil {
+			return nil
+		}
 	}
 	h.writeMetadata()
 	return repaired
@@ -698,9 +722,17 @@ func (h *holder) writeMetadata() {
 		"end":       end,
 	}
 	draft := metadataDraft(h.folder, h.id)
-	err := os.WriteFile(draft, marshal(metadata), 0o666)
-	if err == nil {
-		err = rename(draft, metadataPath(h.folder, h.id))
+	write := func() error {
+		if err := os.WriteFile(draft, marshal(metadata), 0o666); err != nil {
+			return err
+		}
+		return rename(draft, metadataPath(h.folder, h.id))
+	}
+	err := write()
+	// The last holder of the scope may have removed the empty folder just
+	// now: claim it again, unless this terminal is being closed.
+	if err != nil && !h.closing && claimFolder(h.folder, h.scope) == nil {
+		err = write()
 	}
 	if err != nil {
 		_ = removeFile(draft)
@@ -721,25 +753,20 @@ func (h *holder) resize(json any) {
 	}
 }
 
+// foreground is ptyForeground's answer: the group is read under the lock,
+// the job's name outside it.
 func (h *holder) foreground() (object, *failure) {
 	h.mu.Lock()
 	if h.running == nil {
 		h.mu.Unlock()
 		return nil, hasEnded()
 	}
-	group, _, err := h.running.foreground()
+	group, err := h.running.foregroundGroup()
 	h.mu.Unlock()
 	if err != nil {
 		return nil, ioFailure(err, "tcgetpgrp", "pty")
 	}
-	if group <= 0 || group == h.pid {
-		return object{"foreground": nil}, nil
-	}
-	var name any
-	if processName, ok := processName(group); ok {
-		name = processName
-	}
-	return object{"foreground": object{"pid": int64(group), "name": name}}, nil
+	return foregroundReply(group, h.pid), nil
 }
 
 // close kills the program and its session, waits for its end and for

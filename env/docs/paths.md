@@ -1,10 +1,10 @@
 # Where Pi's tools keep their files
 
-Upstream's layout (`packages/env/docs/paths.md`, at `7deb7dc73`). The Go client implements pi-env's part of it
+Upstream's layout (`packages/env/docs/paths.md`, at `4414d73c2`). The Go client implements pi-env's part of it
 (`paths.go`: `PiFoldersOn`, `EnvPathsOn`, `RemoteToolsDir`, `RemoteUploadsDir`; the SSH deployment) and checks it
 against upstream's fixture, [`testdata/paths/platform-paths.json`](../testdata/paths/platform-paths.json). `pi-env agent` and its
-commands, `pi-env paths` among them, are not ported yet (`docs/UPSTREAM.md`, scope queue row 29); the statements about
-them describe upstream's daemon.
+commands, `pi-env paths` among them, are not ported yet (`docs/UPSTREAM.md`, scope queue row 29), nor are Windows
+terminals and their console host (row 32); the statements about them describe upstream's daemon.
 
 Every Pi tool (p4, pi-env, the Mac app) puts each kind of file where its platform expects it: Apple's folders on
 macOS, the XDG base directories on Linux, `%LOCALAPPDATA%` on Windows; on macOS and Windows the config is in
@@ -91,6 +91,8 @@ lower case on every system (`pis`, `server`, `env`, `tools`, `uploads`, Windows'
   pi-env's rule: no `XDG_*` variable moves them, and on Windows `LOCALAPPDATA` comes from that machine (its daemon's
   `hello`, [protocol.md](protocol.md)). They belong to no one Pi: a session's id names its folder (a start screen's
   files, its workspace's id), and every Pi working on the machine shares the uploads folder.
+- **The console host** a Windows daemon runs terminals with (`conpty.dll` and `OpenConsole.exe`, embedded in the
+  daemon) is written on first use to `conpty-<content hash>` in the Tools folder, the daemon's own or a deployed one's.
 - **Not in the layout yet:** the coding agent's `~/.pi/agent`.
 - On macOS everything but the settings, logs and caches is one tree, `~/Library/Application Support/Pi/`. Time
   Machine skips `~/Library/Logs` and `~/Library/Caches`.

@@ -10,6 +10,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"syscall"
 	"time"
@@ -767,6 +768,36 @@ func childEnvironment(env object, inheritEnv bool) []string {
 	return out
 }
 
+// userOnly is a security descriptor whose access list grants this process's
+// user full access and nobody else any. A named pipe's default one lets
+// every user read, while a Unix pipe is the daemon's alone.
+var userOnly struct {
+	mu         sync.Mutex
+	descriptor *windows.SECURITY_DESCRIPTOR
+}
+
+// userOnlyAttributes are security attributes with userOnly's descriptor, for
+// a handle that is not inherited. The descriptor is made on first use; a
+// failure is not kept, so the next call tries again.
+func userOnlyAttributes() (*windows.SecurityAttributes, error) {
+	userOnly.mu.Lock()
+	defer userOnly.mu.Unlock()
+	if userOnly.descriptor == nil {
+		user, err := windows.GetCurrentProcessToken().GetTokenUser()
+		if err != nil {
+			return nil, os.NewSyscallError("GetTokenInformation", err)
+		}
+		descriptor, err := windows.SecurityDescriptorFromString("D:P(A;;GA;;;" + user.User.Sid.String() + ")")
+		if err != nil {
+			return nil, os.NewSyscallError("ConvertStringSecurityDescriptorToSecurityDescriptor", err)
+		}
+		userOnly.descriptor = descriptor
+	}
+	attributes := &windows.SecurityAttributes{SecurityDescriptor: userOnly.descriptor}
+	attributes.Length = uint32(unsafe.Sizeof(*attributes))
+	return attributes, nil
+}
+
 // pipeCount makes the names of childPipe's pipes unique in the daemon.
 var pipeCount atomic.Uint64
 
@@ -796,9 +827,16 @@ func childPipe(daemonReads bool) (ours, theirs *os.File, err error) {
 	if err != nil {
 		return nil, nil, err
 	}
+	// Only this user may open it, as only the daemon may open a Unix pipe:
+	// another user can't even race the daemon's own open of the other end
+	// (upstream 4414d73c2).
+	attributes, err := userOnlyAttributes()
+	if err != nil {
+		return nil, nil, err
+	}
 	// One instance, local clients only.
 	h, err := windows.CreateNamedPipe(name, access|windows.FILE_FLAG_FIRST_PIPE_INSTANCE|windows.FILE_FLAG_OVERLAPPED,
-		windows.PIPE_TYPE_BYTE|windows.PIPE_READMODE_BYTE|windows.PIPE_WAIT|windows.PIPE_REJECT_REMOTE_CLIENTS, 1, pipeBuffer, pipeBuffer, 0, nil)
+		windows.PIPE_TYPE_BYTE|windows.PIPE_READMODE_BYTE|windows.PIPE_WAIT|windows.PIPE_REJECT_REMOTE_CLIENTS, 1, pipeBuffer, pipeBuffer, 0, attributes)
 	if err != nil {
 		return nil, nil, os.NewSyscallError("CreateNamedPipe", err)
 	}

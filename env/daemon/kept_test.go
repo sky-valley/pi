@@ -132,3 +132,49 @@ func TestTheHolderTakesItsScopesFolderInAnySpelling(t *testing.T) {
 		}
 	}
 }
+
+// Upstream 4414d73c2: a metadata write that fails because the scope's
+// folder is gone (the last holder of the scope removed it just then, or a
+// cleaner of temporary files did) claims the folder again and writes once
+// more, unless the terminal is being closed.
+func TestTheHoldersMetadataWriteClaimsItsFolderAgain(t *testing.T) {
+	// Short, so the folders stay well under any path limit.
+	tmpdir, err := os.MkdirTemp("", "pm")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = os.RemoveAll(tmpdir) })
+	t.Setenv("TMPDIR", tmpdir)
+	for _, closing := range []bool{false, true} {
+		h := &holder{folder: scopePath("s"), id: newTerminalID(), scope: "s", closing: closing, changed: make(chan struct{})}
+		h.mu.Lock()
+		h.writeMetadata()
+		h.mu.Unlock()
+		_, err := os.Stat(metadataPath(h.folder, h.id))
+		if closing != os.IsNotExist(err) {
+			t.Errorf("closing %v: the metadata after the write: %v", closing, err)
+		}
+		if err := os.RemoveAll(filepath.Dir(h.folder)); err != nil {
+			t.Fatal(err)
+		}
+	}
+}
+
+// Upstream 4414d73c2: a holder that took no request (its stdin closed before
+// the daemon wrote it) and reported nothing fails the start with this
+// spawn_error, not the write's error. The stand-in holder exits at once
+// without reading; the request is larger than a pipe's buffer, so writing it
+// fails (EPIPE) however the two race.
+func TestAHolderThatTookNoRequestFailsTheStart(t *testing.T) {
+	program, err := exec.LookPath("true")
+	if err != nil {
+		t.Skip("needs true")
+	}
+	defer func(executable func() (string, error)) { holderExecutable = executable }(holderExecutable)
+	holderExecutable = func() (string, error) { return program, nil }
+	request := object{"op": "pty", "padding": strings.Repeat("x", 1<<20)}
+	fail := startHolder(t.TempDir(), newTerminalID(), request)
+	if fail == nil || fail.code != "spawn_error" || fail.message != "the kept terminal's holder took no request" {
+		t.Fatalf("start: %+v", fail)
+	}
+}

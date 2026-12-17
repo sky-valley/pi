@@ -231,15 +231,17 @@ func TestKeptTerminalsReportTheForegroundJob(t *testing.T) {
 	mustDo(t, err)
 	terminal.Write([]byte("echo READY\n"))
 	output.waitFor(t, "READY")
-	if foreground, err := terminal.Foreground(background()); err != nil || foreground != nil {
+	if foreground, err := terminal.Foreground(background()); err != nil || foreground != (TerminalForeground{Kind: ForegroundProgram}) {
 		t.Fatalf("foreground at the prompt: %+v, %v", foreground, err)
 	}
 	terminal.Write([]byte("sleep 100\n"))
 	named := runtime.GOOS == "darwin" || runtime.GOOS == "linux"
-	foreground := until(t, func() *TerminalForeground {
+	foreground := until(t, func() TerminalForeground {
 		foreground, _ := terminal.Foreground(background())
 		return foreground
-	}, func(job *TerminalForeground) bool { return job != nil && (!named || job.Name == "sleep") })
+	}, func(front TerminalForeground) bool {
+		return front.Kind == ForegroundJob && (!named || front.Name == "sleep")
+	})
 	if foreground.PID == terminal.PID {
 		t.Fatalf("foreground %+v is the program", foreground)
 	}
@@ -494,6 +496,28 @@ func TestKeptTerminalsPutTheirSocketBackWhenACleanerRemovedTheRuntimeFolder(t *t
 	mustDo(t, err)
 	if _, err := os.Stat(filepath.Join(folder, scopes[0].Name(), terminal.Kept+".json")); err != nil {
 		t.Fatal(err)
+	}
+}
+
+// Upstream 4414d73c2: the holder's 5 s check also puts its metadata back
+// when only that was removed.
+func TestKeptTerminalsPutTheirMetadataBackWhenACleanerRemovedIt(t *testing.T) {
+	place := newKeptPlace(t, "")
+	connection := connectTo(t, place)
+	terminal, err := OpenTerminal(background(), connection, keptOptions(place, "s", []string{"sleep", "100"}, ignoreData, nil))
+	mustDo(t, err)
+	folder := filepath.Join(place.tmpdir, "pi-env-"+strconv.Itoa(os.Getuid()))
+	scopes, err := os.ReadDir(folder)
+	mustDo(t, err)
+	metadata := filepath.Join(folder, scopes[0].Name(), terminal.Kept+".json")
+	mustDo(t, os.Remove(metadata))
+	// The holder looks every five seconds.
+	time.Sleep(6 * time.Second)
+	if _, err := os.Stat(metadata); err != nil {
+		t.Fatal(err)
+	}
+	if terminals := list(t, connection, "s"); len(terminals) != 1 || terminals[0].ID != terminal.Kept {
+		t.Fatalf("listed %+v", terminals)
 	}
 }
 

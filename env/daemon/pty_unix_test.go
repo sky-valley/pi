@@ -13,6 +13,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/sky-valley/pi/env/internal/frame"
 	"golang.org/x/sys/unix"
 )
 
@@ -76,4 +77,54 @@ func TestClosingATerminalKillsItsBackgroundJobs(t *testing.T) {
 func TestATerminalsBackgroundJobsEndWhenItsShellExits(t *testing.T) {
 	job := runTerminalWithJob(t, "exit 0", nil)
 	assertGone(t, job, "the job ended with its shell")
+}
+
+// Upstream 4414d73c2: ptyForeground answers a tagged shape, { kind: "program" }
+// while the program is in front and { kind: "job", pid, name } for another
+// process group, for a terminal of its own and through a kept terminal's
+// holder alike.
+func TestPtyForegroundTellsTheProgramFromAJob(t *testing.T) {
+	bash := lookBash(t)
+	// Short, so the holder's socket path stays under sun_path's limit.
+	tmpdir, err := os.MkdirTemp("", "pf")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = os.RemoveAll(tmpdir) })
+	d := startDaemon(t, testedDaemon(), append(os.Environ(), "TMPDIR="+tmpdir)...)
+	// An interactive shell gives the terminal to the job it runs.
+	argv, _ := json.Marshal([]string{bash, "--norc", "--noprofile", "-i"})
+	cwd, _ := json.Marshal(tmpdir)
+	for _, keep := range []string{"", `,"keep":{"scope":"s"}`} {
+		id := d.start(`{"op":"pty","argv":`+string(argv)+`,"cwd":`+string(cwd)+`,"env":{},"cols":80,"rows":24`+keep+`}`, nil)
+		var started struct {
+			PID  int    `json:"pid"`
+			Kept string `json:"kept"`
+		}
+		if err := json.Unmarshal(d.wait(id, func(f []frame.Frame) bool { return len(f) > 0 })[0].JSON, &started); err != nil {
+			t.Fatal(err)
+		}
+		if started.Kept != "" {
+			t.Cleanup(func() { d.request(`{"op":"ptyClose","scope":"s","id":"`+started.Kept+`"}`, nil) })
+		}
+		target := strconv.Itoa(int(id))
+		foreground := func() string {
+			return string(d.request(`{"op":"ptyForeground","target":`+target+`}`, nil)[0].JSON)
+		}
+		if got := foreground(); got != `{"kind":"program"}` {
+			t.Fatalf("keep %q: foreground at the start: %s", keep, got)
+		}
+		d.request(`{"op":"ptyWrite","target":`+target+`}`, []byte("sleep 30\n"))
+		want := `{"kind":"job","name":"sleep","pid":`
+		got := foreground()
+		for tries := 0; !strings.HasPrefix(got, want) && tries < 250; tries++ {
+			time.Sleep(20 * time.Millisecond)
+			got = foreground()
+		}
+		if !strings.HasPrefix(got, want) || strings.Contains(got, `"pid":`+strconv.Itoa(started.PID)+`}`) {
+			t.Fatalf("keep %q: foreground of the job: %s (program %d)", keep, got, started.PID)
+		}
+		d.send(frame.Cancel, id, []byte(`{"mode":"kill"}`), nil)
+		d.wait(id, finished)
+	}
 }

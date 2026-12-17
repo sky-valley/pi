@@ -641,7 +641,7 @@ func scenarios() []scenario {
 			name:   "kept terminals",
 			skip:   needsPython,
 			launch: "os.environ['TMPDIR'] = os.path.dirname(os.environ['HOME'])",
-			clean:  []func(string) string{cleanKept},
+			clean:  []func(string) string{cleanKept, oldForeground},
 			run:    keptTerminals,
 		},
 		{
@@ -957,6 +957,18 @@ func cleanKept(s string) string {
 	s = keptIDs.ReplaceAllString(s, `"$1":"<id>"`)
 	s = keptStarted.ReplaceAllString(s, `"startedAt":0`)
 	return runtimeOwner.ReplaceAllString(s, "pi-env-<uid>")
+}
+
+// oldForeground writes ptyForeground's answer for the program in front in
+// the shape of the oracle's capture: upstream 4414d73c2 replaced 1.10.0's
+// { foreground: null } with { kind: "program" } (and { foreground: { pid,
+// name } } with { kind: "job", pid, name }, which no scenario records).
+// Remove it when testdata/oracle is recaptured from a release after it.
+func oldForeground(s string) string {
+	if s == `{"kind":"program"}` {
+		return `{"foreground":null}`
+	}
+	return s
 }
 
 // keptTerminals runs kept terminals: what pty with keep, ptyAttach, ptyList

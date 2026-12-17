@@ -49,14 +49,38 @@ func (t *terminal) setSize(cols, rows uint16) error {
 	})
 }
 
-// foreground is the terminal's foreground process group.
-func (t *terminal) foreground() (int, bool, error) {
+// foregroundGroup is the terminal's foreground process group (tcgetpgrp).
+func (t *terminal) foregroundGroup() (int, error) {
 	var group int
 	err := t.withMaster(func(fd int) (err error) {
 		group, err = unix.IoctlGetInt(fd, unix.TIOCGPGRP)
 		return err
 	})
-	return group, true, err
+	return group, err
+}
+
+// foreground is ptyForeground's answer for the terminal (foregroundReply).
+func (t *terminal) foreground() (object, error) {
+	group, err := t.foregroundGroup()
+	if err != nil {
+		return nil, err
+	}
+	return foregroundReply(group, t.pid), nil
+}
+
+// foregroundReply is ptyForeground's answer for a terminal whose foreground
+// process group is group: { kind: "program" } while it is the program's own
+// (or none), else { kind: "job", pid, name } for a job the program started,
+// name being its leader's name or null if the system does not tell.
+func foregroundReply(group, program int) object {
+	if group == 0 || group == program {
+		return object{"kind": "program"}
+	}
+	var name any
+	if processName, ok := processName(group); ok {
+		name = processName
+	}
+	return object{"kind": "job", "pid": int64(group), "name": name}
 }
 
 // poll waits up to 100 ms for the master to be ready; false on a timeout or

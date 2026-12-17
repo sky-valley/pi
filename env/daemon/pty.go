@@ -94,11 +94,10 @@ func ptyResize(t *terminals, json any) (object, *failure) {
 	return object{}, nil
 }
 
-// ptyForeground reports the process group in the terminal's foreground when it
-// is not the program's own: a job a shell started, such as an editor.
-// { foreground: null } while the program itself is in front (a shell at its
-// prompt). Neither, when the holder of a kept terminal answers request id
-// itself, later.
+// ptyForeground reports what is in the terminal's foreground: the program
+// itself (a shell at its prompt), a job it started (an editor), or, where the
+// system cannot tell, unknown (terminal.foreground). Nothing, when the holder
+// of a kept terminal answers request id itself, later.
 func ptyForeground(t *terminals, json any, id uint32) (object, *failure) {
 	terminal, fail := t.find(json)
 	if fail != nil {
@@ -107,16 +106,9 @@ func ptyForeground(t *terminals, json any, id uint32) (object, *failure) {
 	if terminal.kept != nil {
 		return nil, terminal.kept.foreground(id)
 	}
-	group, supported, err := terminal.foreground()
+	reply, err := terminal.foreground()
 	if err != nil {
 		return nil, ioFailure(err, "tcgetpgrp", "pty")
 	}
-	if !supported || group <= 0 || group == terminal.pid {
-		return object{"foreground": nil}, nil
-	}
-	var name any
-	if processName, ok := processName(group); ok {
-		name = processName
-	}
-	return object{"foreground": object{"pid": int64(group), "name": name}}, nil
+	return reply, nil
 }

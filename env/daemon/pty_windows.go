@@ -14,7 +14,9 @@ type terminal struct {
 
 func (t *terminal) setSize(uint16, uint16) error { return nil }
 
-func (t *terminal) foreground() (int, bool, error) { return 0, false, nil }
+// foreground: Windows has no process groups, so a Windows daemon cannot tell
+// a job from the program (upstream's pty/windows.rs answers unknown).
+func (t *terminal) foreground() (object, error) { return object{"kind": "unknown"}, nil }
 
 func runPty(uint32, ptyRequest, *output, *control, *groups, *terminals) (object, *failure) {
 	return nil, newFailure("ENOTSUP", "Terminals are not supported on this system yet")

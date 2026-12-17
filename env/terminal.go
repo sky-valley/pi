@@ -25,8 +25,11 @@ type TerminalKeep struct {
 type TerminalOptions struct {
 	// Cwd is the working directory of the program; it must exist.
 	Cwd string
-	// Argv is the program and its arguments; nil is the user's shell (SHELL
-	// in Env or the daemon's environment) as a login shell.
+	// Argv is the program and its arguments; nil is the user's shell, on
+	// Unix SHELL (in Env or the daemon's environment) as a login shell; on
+	// Windows OpenSSH's DefaultShell, else PowerShell 7 on PATH, Windows
+	// PowerShell, then ComSpec (upstream's daemon: the Go daemon runs no
+	// terminals on Windows yet).
 	Argv []string
 	// Env is added to the daemon's environment, or is the whole environment
 	// with InheritEnv false. Set TERM here.
@@ -35,8 +38,8 @@ type TerminalOptions struct {
 	InheritEnv *bool
 	Cols       int
 	Rows       int
-	// Keep keeps the program running when the connection ends (Unix daemons
-	// with feature keptPty); the terminal's Kept is its id.
+	// Keep keeps the program running when the connection ends (daemons with
+	// feature keptPty); the terminal's Kept is its id.
 	Keep *TerminalKeep
 	// OnData receives the terminal's raw output, in order, from one
 	// goroutine, with the offset of its first byte in the terminal's output
@@ -86,10 +89,27 @@ type KeptTerminal struct {
 	ExitCode *int `json:"exitCode"`
 }
 
-// TerminalForeground is the foreground job of a terminal: its process group
-// id, and its leader's name if the system tells.
+// ForegroundKind is what is in front of a terminal (TerminalForeground).
+type ForegroundKind string
+
+const (
+	// ForegroundProgram is the terminal's program itself: a shell at its
+	// prompt.
+	ForegroundProgram ForegroundKind = "program"
+	// ForegroundJob is a job the program started, such as an editor.
+	ForegroundJob ForegroundKind = "job"
+	// ForegroundUnknown is where the system can't tell (Windows, which has
+	// no process groups): a job may be running there.
+	ForegroundUnknown ForegroundKind = "unknown"
+)
+
+// TerminalForeground is what is in front of a terminal: its program itself,
+// a job the program started, or unknown.
 type TerminalForeground struct {
-	PID  int
+	Kind ForegroundKind
+	// PID is a job's process group id; 0 for other kinds.
+	PID int
+	// Name is a job's leader's name if the system tells; "" otherwise.
 	Name string
 }
 
@@ -139,7 +159,8 @@ func (t *RemoteTerminal) Write(data []byte) {
 	}
 }
 
-// Resize changes the size; the program receives SIGWINCH.
+// Resize changes the size; the program receives SIGWINCH (on Windows, a
+// console buffer size event).
 func (t *RemoteTerminal) Resize(cols, rows int) {
 	t.request("ptyResize", object{}.with("cols", cols).with("rows", rows), nil)
 }
@@ -161,30 +182,29 @@ func (t *RemoteTerminal) Close() {
 // unkept terminal is killed, as by Close.
 func (t *RemoteTerminal) Detach() { t.abort() }
 
-// Foreground is the job in the terminal's foreground when it is not the
-// program itself: what a shell runs, such as an editor. It is nil while the
-// program is in front (a shell at its prompt), and fails once the terminal
-// has ended.
-func (t *RemoteTerminal) Foreground(ctx context.Context) (*TerminalForeground, error) {
+// Foreground is what is in the terminal's foreground: the program itself, a
+// job it started (what a shell runs, such as an editor), or unknown
+// (Windows). It fails once the terminal has ended.
+func (t *RemoteTerminal) Foreground(ctx context.Context) (TerminalForeground, error) {
 	reply, err := t.connection.Request(ctx, "ptyForeground", object{}.with("target", t.id), &RequestOptions{Session: t.session})
 	if err != nil {
-		return nil, err
+		return TerminalForeground{}, err
 	}
-	var answer struct {
-		Foreground *struct {
-			PID  int     `json:"pid"`
-			Name *string `json:"name"`
-		} `json:"foreground"`
+	// Wire input, as docs/protocol.md has it.
+	var front struct {
+		Kind ForegroundKind `json:"kind"`
+		PID  int            `json:"pid"`
+		Name *string        `json:"name"`
 	}
-	if err := json.Unmarshal(reply.JSON, &answer); err != nil {
-		return nil, err
+	if err := json.Unmarshal(reply.JSON, &front); err != nil {
+		return TerminalForeground{}, err
 	}
-	if answer.Foreground == nil {
-		return nil, nil
+	if front.Kind != ForegroundJob {
+		return TerminalForeground{Kind: front.Kind}, nil
 	}
-	foreground := &TerminalForeground{PID: answer.Foreground.PID}
-	if answer.Foreground.Name != nil {
-		foreground.Name = *answer.Foreground.Name
+	foreground := TerminalForeground{Kind: ForegroundJob, PID: front.PID}
+	if front.Name != nil {
+		foreground.Name = *front.Name
 	}
 	return foreground, nil
 }
@@ -195,15 +215,29 @@ func (t *RemoteTerminal) request(op string, fields object, payload []byte) {
 	_, _ = t.connection.begin(context.Background(), op, fields.with("target", t.id), &RequestOptions{Session: t.session, Payload: payload})
 }
 
+// requireTerminals fails with not_supported when the daemon cannot run
+// terminals: a Windows daemon released before them (feature pty; Unix
+// daemons always could).
+func requireTerminals(ctx context.Context, connection *Connection) error {
+	info, err := connection.Info(ctx)
+	if err != nil {
+		return err
+	}
+	if info.OS == "windows" && !info.hasFeature("pty") {
+		return newRemoteError(map[string]any{"code": "not_supported", "message": "The pi-env daemon cannot run terminals on Windows; update it"})
+	}
+	return nil
+}
+
 // requireKept fails with not_supported when the daemon was released before
-// kept terminals or runs on Windows.
+// kept terminals (on Windows, before Windows' ones).
 func requireKept(ctx context.Context, connection *Connection) error {
 	info, err := connection.Info(ctx)
 	if err != nil {
 		return err
 	}
 	if !info.hasFeature("keptPty") {
-		return newRemoteError(map[string]any{"code": "not_supported", "message": "The pi-env daemon cannot keep terminals; update it (or it runs on Windows)"})
+		return newRemoteError(map[string]any{"code": "not_supported", "message": "The pi-env daemon cannot keep terminals; update it"})
 	}
 	return nil
 }
@@ -314,13 +348,16 @@ func follow(ctx context.Context, connection *Connection, op string, fields objec
 
 // OpenTerminal starts a program in a new pseudo-terminal of the daemon
 // behind connection. It returns once the program started; ending ctx before
-// then ends it. With Keep, it fails with not_supported when the daemon cannot
-// keep terminals.
+// then ends it. It fails with not_supported when the daemon cannot run
+// terminals (a Windows daemon released before them) or, with Keep, cannot
+// keep them.
 func OpenTerminal(ctx context.Context, connection *Connection, options TerminalOptions) (*RemoteTerminal, error) {
+	require := requireTerminals
 	if options.Keep != nil {
-		if err := requireKept(ctx, connection); err != nil {
-			return nil, err
-		}
+		require = requireKept
+	}
+	if err := require(ctx, connection); err != nil {
+		return nil, err
 	}
 	fields := object{}.with("cwd", options.Cwd)
 	if options.Argv != nil {

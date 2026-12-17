@@ -80,3 +80,31 @@ func TestACommandsJobLetsNoChildBreakAway(t *testing.T) {
 		t.Error("the job lets children break away silently")
 	}
 }
+
+// Upstream 4414d73c2 (sys/windows.rs, the_pipes_admit_only_the_user): the
+// daemon's end of a command's pipe has a protected access list with one
+// entry, full access for this process's user. Both sides are rendered the
+// same way, as SDDL names some users by an alias.
+func TestACommandsPipesAdmitOnlyTheUser(t *testing.T) {
+	ours, theirs, err := childPipe(true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer ours.Close()
+	defer theirs.Close()
+	got, err := windows.GetSecurityInfo(windows.Handle(ours.Fd()), windows.SE_KERNEL_OBJECT, windows.DACL_SECURITY_INFORMATION)
+	if err != nil {
+		t.Fatal(err)
+	}
+	user, err := windows.GetCurrentProcessToken().GetTokenUser()
+	if err != nil {
+		t.Fatal(err)
+	}
+	want, err := windows.SecurityDescriptorFromString("D:P(A;;FA;;;" + user.User.Sid.String() + ")")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got.String() != want.String() {
+		t.Fatalf("access list %s, want %s", got, want)
+	}
+}

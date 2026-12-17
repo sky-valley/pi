@@ -121,7 +121,7 @@ func TestTerminalReportsTheForegroundJobNotTheShellAtItsPrompt(t *testing.T) {
 	mustDo(t, err)
 	terminal.Write([]byte("echo READY\n"))
 	output.waitFor(t, "READY")
-	if foreground, err := terminal.Foreground(background()); err != nil || foreground != nil {
+	if foreground, err := terminal.Foreground(background()); err != nil || foreground != (TerminalForeground{Kind: ForegroundProgram}) {
 		t.Fatalf("foreground at the prompt: %+v, %v", foreground, err)
 	}
 	terminal.Write([]byte("sleep 100\n"))
@@ -129,11 +129,11 @@ func TestTerminalReportsTheForegroundJobNotTheShellAtItsPrompt(t *testing.T) {
 	// command itself, not the forked shell.
 	named := runtime.GOOS == "darwin" || runtime.GOOS == "linux"
 	foreground, _ := terminal.Foreground(background())
-	for tries := 0; (foreground == nil || (named && foreground.Name != "sleep")) && tries < 100; tries++ {
+	for tries := 0; (foreground.Kind != ForegroundJob || (named && foreground.Name != "sleep")) && tries < 100; tries++ {
 		time.Sleep(20 * time.Millisecond)
 		foreground, _ = terminal.Foreground(background())
 	}
-	if foreground == nil || foreground.PID <= 0 || foreground.PID == terminal.PID {
+	if foreground.Kind != ForegroundJob || foreground.PID <= 0 || foreground.PID == terminal.PID {
 		t.Fatalf("foreground %+v (terminal %d)", foreground, terminal.PID)
 	}
 	if named && foreground.Name != "sleep" {
@@ -281,5 +281,34 @@ func TestTerminalSendsLargeInputInOrder(t *testing.T) {
 	mustDo(t, err)
 	if string(got) != text.String() {
 		t.Fatal("large input arrived out of order")
+	}
+}
+
+// Upstream 4414d73c2: an unkept terminal fails with not_supported on a
+// Windows daemon released before its terminals (hello.features lacks pty),
+// before any pty request; a Unix daemon without the feature always could run
+// them, so its open goes ahead (and this old stand-in refuses the operation).
+// Kept terminals ask for keptPty alone, with a message that no longer blames
+// Windows.
+func TestTerminalsAreNotSupportedByAWindowsDaemonReleasedBeforeThem(t *testing.T) {
+	open := func(arg string, keep *TerminalKeep) error {
+		connection := NewConnection(ConnectionOptions{Command: []string{os.Args[0], arg}})
+		t.Cleanup(connection.Close)
+		_, err := OpenTerminal(background(), connection, TerminalOptions{Cwd: "/", Cols: 80, Rows: 24, Keep: keep, OnData: func([]byte, int64) {}})
+		return err
+	}
+	var remote *RemoteError
+	if err := open(oldWindowsDaemonArg, nil); !errors.As(err, &remote) || remote.Code != "not_supported" ||
+		remote.Message != "The pi-env daemon cannot run terminals on Windows; update it" {
+		t.Errorf("windows: %v", err)
+	}
+	if err := open(oldDaemonArg, nil); !errors.As(err, &remote) || remote.Code != "EINVAL" || remote.Message != "unknown operation pty" {
+		t.Errorf("linux: %v", err)
+	}
+	for _, arg := range []string{oldDaemonArg, oldWindowsDaemonArg} {
+		if err := open(arg, &TerminalKeep{Scope: "s"}); !errors.As(err, &remote) || remote.Code != "not_supported" ||
+			remote.Message != "The pi-env daemon cannot keep terminals; update it" {
+			t.Errorf("%s with keep: %v", arg, err)
+		}
 	}
 }

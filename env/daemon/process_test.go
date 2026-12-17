@@ -77,8 +77,10 @@ func expectFrames(t *testing.T, what string, frames []frame.Frame, want string) 
 func TestHelloReportsTheFeatures(t *testing.T) {
 	d := startDaemon(t, testedDaemon())
 	reply := d.request(`{"op":"hello","protocol":1}`, nil)
-	// Kept terminals need Unix.
-	want := `"features":["listFiles","process","fsyncdir","search","keptPty"]`
+	// Upstream 4414d73c2 lists pty and keptPty on every system; the Go
+	// daemon has no Windows terminals yet, so its Windows daemon keeps
+	// omitting both (docs/UPSTREAM.md).
+	want := `"features":["listFiles","process","fsyncdir","search","pty","keptPty"]`
 	if runtime.GOOS == "windows" {
 		want = `"features":["listFiles","process","fsyncdir","search"]`
 	}

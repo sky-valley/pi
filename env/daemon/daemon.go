@@ -41,8 +41,10 @@ const (
 )
 
 // features are operations added after protocol 1's first release; clients
-// check hello.features before using them. Kept terminals (keptPty) need Unix.
-var features = append([]string{"listFiles", "process", "fsyncdir", "search"}, keptFeatures...)
+// check hello.features before using them. pty marks terminals on every system
+// (Windows daemons before it answered pty with ENOTSUP), keptPty kept
+// terminals; the Go daemon has neither on Windows (terminalFeatures).
+var features = append([]string{"listFiles", "process", "fsyncdir", "search"}, terminalFeatures...)
 
 // handle is an open file, directory or search of the connection, valid
 // until close.

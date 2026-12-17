@@ -8,8 +8,11 @@ import (
 // Kept terminals need Unix: hello does not list keptPty, and pty with keep,
 // ptyAttach, ptyList and ptyClose fail with ENOTSUP.
 
-// keptFeatures: none on Windows.
-var keptFeatures []string
+// terminalFeatures: none on Windows. Upstream's Windows daemon lists pty and
+// keptPty since 4414d73c2 (ConPTY with a bundled console host); the Go
+// daemon has no Windows terminals yet and answers both with ENOTSUP, so it
+// lists neither and clients refuse it up front (docs/UPSTREAM.md).
+var terminalFeatures []string
 
 func keptUnsupported() *failure {
 	return newFailure("ENOTSUP", "Kept terminals are not supported on this system")

@@ -60,7 +60,11 @@ and `PiFoldersOn(platform, env, home)` the family folders of Pi's tools per kind
 
 `OpenTerminal(ctx, connection, options)` runs a program, by default the user's login shell, in a pseudo-terminal of the
 daemon: raw output, input, resizing and its exit code, for interactive terminals. `LocalDaemon()` is the daemon for
-this machine, for terminals without SSH. Terminals are not supported on Windows yet.
+this machine, for terminals without SSH. `terminal.Foreground(ctx)` answers what is in front: the program (a shell at its
+prompt, `ForegroundProgram`), a job it started (`ForegroundJob`, with its process group id and name), or, on Windows,
+which has no process groups, `ForegroundUnknown`: a program may be running there, so ask before killing it. The Go
+daemon runs no terminals on Windows yet (upstream's daemon runs them in a pseudo-console of Microsoft's console host,
+docs/protocol.md); a Windows daemon without them fails the open with `not_supported` (`hello.features` lacks `pty`).
 
 With `Keep: &env.TerminalKeep{Scope: scope, Tag: tag}`, the program outlives the connection, as under `dtach`: a
 holder process on the machine keeps it and the last 4 MiB of its output. `ListTerminals(ctx, connection, scope)` lists a
@@ -68,8 +72,10 @@ scope's kept terminals, `AttachTerminal(ctx, connection, env.AttachTerminalOptio
 and replays the output from an offset (`OnData` gets each chunk's offset), `terminal.Detach()` ends an attachment and
 `CloseTerminal` (or `terminal.Close()`) kills the program. When discarding a scope, stop opening terminals in it, then
 call `CloseTerminal(ctx, connection, scope, id)` for each listed terminal, including ended ones. Closing the connection
-only detaches. A daemon released before kept terminals, or on Windows, reports `not_supported` (`hello.features` lacks
-`keptPty`).
+only detaches. A daemon released before kept terminals (on Windows, before Windows' kept terminals, and the Go daemon on
+Windows) reports `not_supported` (`hello.features` lacks `keptPty`). On Windows upstream's holder is reached through a
+named pipe; a daemon started in a job that forbids leaving it (an SSH server's, say) keeps its holders in that job,
+which may end them with the connection.
 
 ```go
 terminal, err := env.OpenTerminal(ctx, connection, env.TerminalOptions{
