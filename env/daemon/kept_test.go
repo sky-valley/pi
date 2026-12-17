@@ -5,6 +5,8 @@ package daemon
 import (
 	"bufio"
 	"bytes"
+	"errors"
+	"io/fs"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -151,7 +153,7 @@ func TestTheHoldersMetadataWriteClaimsItsFolderAgain(t *testing.T) {
 		h.writeMetadata()
 		h.mu.Unlock()
 		_, err := os.Stat(metadataPath(h.folder, h.id))
-		if closing != os.IsNotExist(err) {
+		if closing != errors.Is(err, fs.ErrNotExist) {
 			t.Errorf("closing %v: the metadata after the write: %v", closing, err)
 		}
 		if err := os.RemoveAll(filepath.Dir(h.folder)); err != nil {

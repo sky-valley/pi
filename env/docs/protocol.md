@@ -84,10 +84,10 @@ daemon that opened them, so requests on them fail instead of reaching the new on
 first request. `version` is the npm package version the daemon shipped with; `os` and `arch` are Rust's
 `std::env::consts` values (`linux`, `android`, `macos`, `windows`; `x86_64`, `aarch64`), which the client's
 `nodePlatform` maps to Node's names; `dataHome` is `LOCALAPPDATA` on Windows (left out elsewhere and when unset), which
-places Pi's folders there ([paths.md](paths.md)); `tmpdir` follows the remote Node's `os.tmpdir()` rules; `cwd` and `driveCwds` (Windows' `=C:` variables) are
-what Node's `path.resolve` falls back to for drive-relative paths. `features` lists operations added to protocol 1
-after its first release (`listFiles`, `process`, `fsyncdir`, `search`, `pty`, `keptPty`); older daemons omit the field and refuse those operations as unknown, so clients
-check it first. `pty` marks a daemon that runs terminals on every system: Unix daemons always did, Windows daemons
+places Pi's folders there ([paths.md](paths.md)); `tmpdir` follows the remote Node's `os.tmpdir()` rules; `cwd` and
+`driveCwds` (Windows' `=C:` variables) are what Node's `path.resolve` falls back to for drive-relative paths.
+`features` lists operations added to protocol 1 after its first release (`listFiles`, `process`, `fsyncdir`, `search`,
+`pty`, `keptPty`); older daemons omit the field and refuse those operations as unknown, so clients check it first. `pty` marks a daemon that runs terminals on every system: Unix daemons always did, Windows daemons
 before it answered `pty` with `ENOTSUP` (the Go daemon's Windows daemon still does, and omits `pty`).
 
 File operations take `{ path }` (and the listed fields) and return `{}` unless noted:

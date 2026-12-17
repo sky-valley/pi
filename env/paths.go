@@ -124,13 +124,7 @@ func RemoteToolsDir(remote RemotePlatform) string {
 // answered info (hello): from its system, its home and, on Windows, the
 // LOCALAPPDATA it reported (DataHome).
 func RemoteUploadsDir(info RemoteInfo) string {
-	platform := "linux"
-	switch info.OS {
-	case "macos":
-		platform = "darwin"
-	case "windows":
-		platform = "win32"
-	}
+	platform, _ := NodePlatform(info)
 	var env map[string]string
 	if info.DataHome != "" {
 		env = map[string]string{"LOCALAPPDATA": info.DataHome}

@@ -69,17 +69,22 @@ func TestAHolderOutOfDescriptorsDoesNotSpin(t *testing.T) {
 	if err := unix.Connect(client, &unix.SockaddrUnix{Name: socketPath(folder, id)}); err != nil {
 		t.Fatal(err)
 	}
-	before := cpuTicks(t, holder)
+	before, _ := cpuTicks(t, holder)
 	time.Sleep(2 * time.Second)
+	after, state := cpuTicks(t, holder)
+	// A holder that exited uses no CPU either: it must still be running.
+	if state == "Z" || state == "X" {
+		t.Fatalf("the holder exited (state %s)", state)
+	}
 	// Clock ticks are hundredths of a second: spinning takes about 200.
-	if used := cpuTicks(t, holder) - before; used > 20 {
+	if used := after - before; used > 20 {
 		t.Fatalf("the holder used %d ticks of CPU in 2 s", used)
 	}
 }
 
 // cpuTicks is a process's user and system time in clock ticks
-// (/proc/<pid>/stat's utime and stime).
-func cpuTicks(t *testing.T, pid int) int {
+// (/proc/<pid>/stat's utime and stime), and its state.
+func cpuTicks(t *testing.T, pid int) (ticks int, state string) {
 	t.Helper()
 	stat, err := os.ReadFile("/proc/" + strconv.Itoa(pid) + "/stat")
 	if err != nil {
@@ -88,7 +93,13 @@ func cpuTicks(t *testing.T, pid int) int {
 	// The fields after the command's name, which ends with the last ")":
 	// utime and stime are the 14th and 15th of the line.
 	fields := strings.Fields(string(stat[strings.LastIndexByte(string(stat), ')')+2:]))
-	utime, _ := strconv.Atoi(fields[11])
-	stime, _ := strconv.Atoi(fields[12])
-	return utime + stime
+	utime, err := strconv.Atoi(fields[11])
+	if err != nil {
+		t.Fatal(err)
+	}
+	stime, err := strconv.Atoi(fields[12])
+	if err != nil {
+		t.Fatal(err)
+	}
+	return utime + stime, fields[0]
 }
