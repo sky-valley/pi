@@ -9,12 +9,10 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"math"
 	"regexp"
 	"sort"
 	"strings"
 	"sync"
-	"sync/atomic"
 	"time"
 
 	"github.com/sky-valley/pi/coding"
@@ -74,27 +72,28 @@ type RemoteExecutionEnvOptions struct {
 type RemoteExecutionEnv struct {
 	connection   *Connection
 	id           string
-	shellPath    string
-	shellEnv     map[string]string
 	watchOptions RemoteWatchOptions
+	commands     *daemonCommands
 
 	mu  sync.Mutex
 	cwd string
-	// running are the commands this environment started, for Cleanup.
-	running map[uint32]int
 }
 
 // NewRemoteExecutionEnv returns an environment over options.Connection.
 func NewRemoteExecutionEnv(options RemoteExecutionEnvOptions) *RemoteExecutionEnv {
-	return &RemoteExecutionEnv{
+	e := &RemoteExecutionEnv{
 		connection:   options.Connection,
 		id:           options.ID,
 		cwd:          options.Cwd,
-		shellPath:    options.ShellPath,
-		shellEnv:     options.ShellEnv,
 		watchOptions: options.Watch,
-		running:      map[uint32]int{},
 	}
+	e.commands = newDaemonCommands(options.Connection, options.ShellPath, options.ShellEnv, func(ctx context.Context, cwd string) (string, error) {
+		if cwd == "" {
+			return e.Cwd(), nil
+		}
+		return e.resolve(ctx, cwd)
+	})
+	return e
 }
 
 var _ coding.ExecutionEnv = (*RemoteExecutionEnv)(nil)
@@ -1366,222 +1365,26 @@ type RunResult struct {
 // RunShell runs command through the environment's shell (Durable's exec of
 // a string). Ending ctx or the timeout kills only this command's processes.
 func (e *RemoteExecutionEnv) RunShell(ctx context.Context, command string, options *RunOptions) (RunResult, error) {
-	return e.run(ctx, object{}.with("command", command), options)
+	return e.commands.runShell(ctx, command, options)
 }
 
 // RunProgram runs argv[0] with the rest as its arguments, without a shell,
 // so they reach the program unparsed (Durable's exec of an array).
 func (e *RemoteExecutionEnv) RunProgram(ctx context.Context, argv []string, options *RunOptions) (RunResult, error) {
-	if argv == nil {
-		argv = []string{}
-	}
-	return e.run(ctx, object{}.with("argv", argv), options)
-}
-
-func (e *RemoteExecutionEnv) run(ctx context.Context, command object, options *RunOptions) (RunResult, error) {
-	if options == nil {
-		options = &RunOptions{}
-	}
-	if ctx.Err() != nil {
-		return RunResult{}, &ExecutionError{Code: ExecAborted, Message: "aborted"}
-	}
-	timeout := options.Timeout
-	if timeout != 0 {
-		if math.IsNaN(timeout) || math.IsInf(timeout, 0) || timeout <= 0 {
-			return RunResult{}, &ExecutionError{Code: ExecTimeout, Message: "Invalid timeout: must be a finite number of seconds"}
-		}
-		if timeout*1000 > maxTimeoutMS {
-			return RunResult{}, &ExecutionError{Code: ExecTimeout, Message: "Invalid timeout: maximum is " + jstext.NumberToString(maxTimeoutMS/1000.0) + " seconds"}
-		}
-	}
-	inheritEnv := options.InheritEnv == nil || *options.InheritEnv
-	env := map[string]string{}
-	if inheritEnv {
-		for key, value := range e.shellEnv {
-			env[key] = value
-		}
-	}
-	for key, value := range options.Env {
-		env[key] = value
-	}
-
-	// Aborting ctx, the timeout or a failing callback cancels the request; it
-	// still settles with the daemon's answer, or as aborted after the grace.
-	requestCtx, cancel := context.WithCancel(ctx)
-	defer cancel()
-	// The daemon enforces the timeout once it runs the command. This timer
-	// also covers starting the connection and a daemon that stopped
-	// answering (a rebooting host), so the call ends on time whatever the
-	// remote host does.
-	var timedOut atomic.Bool
-	if timeout != 0 {
-		timer := time.AfterFunc(time.Duration(timeout*float64(time.Second)), func() {
-			if requestCtx.Err() != nil {
-				return
-			}
-			timedOut.Store(true)
-			cancel()
-		})
-		defer timer.Stop()
-	}
-	stopped := func() *ExecutionError {
-		if timedOut.Load() {
-			return &ExecutionError{Code: ExecTimeout, Message: "timeout:" + jstext.NumberToString(timeout), timeout: timeout}
-		}
-		return &ExecutionError{Code: ExecAborted, Message: "aborted"}
-	}
-	cwd := e.Cwd()
-	if options.Cwd != "" {
-		resolved, err := e.resolve(requestCtx, options.Cwd)
-		if err != nil {
-			if requestCtx.Err() != nil {
-				return RunResult{}, stopped()
-			}
-			return RunResult{}, &ExecutionError{Code: ExecUnknown, Message: err.Error(), Cause: err}
-		}
-		cwd = resolved
-	}
-	if requestCtx.Err() != nil {
-		return RunResult{}, stopped()
-	}
-	fields := append(command, object{}.with("cwd", cwd).with("env", env).with("inheritEnv", inheritEnv)...)
-	if e.shellPath != "" {
-		fields = fields.with("shellPath", e.shellPath)
-	}
-	if timeout != 0 {
-		fields = fields.with("timeoutMs", timeout*1000)
-	}
-	if options.Spill != nil {
-		fields = fields.with("spill", options.Spill)
-	}
-	if options.Window != nil {
-		fields = fields.with("window", options.Window)
-	}
-
-	var callbackErr *ExecutionError
-	settled := false
-	var running uint32
-	started := false
-	reply, err := e.connection.Request(requestCtx, "exec", fields, &RequestOptions{
-		OnStart: func(id uint32, session int) {
-			running, started = id, true
-			e.mu.Lock()
-			e.running[id] = session
-			e.mu.Unlock()
-		},
-		OnEvent: func(event json.RawMessage, payload []byte) {
-			if settled || callbackErr != nil {
-				return
-			}
-			var output struct {
-				Kind    string      `json:"kind"`
-				Stream  string      `json:"stream"`
-				Skipped *OutputSkip `json:"skipped"`
-			}
-			if json.Unmarshal(event, &output) != nil || output.Kind != "output" {
-				return
-			}
-			text := jstext.DecodeUTF8(payload)
-			if text == "" || options.OnOutput == nil {
-				return
-			}
-			info := OutputInfo{Stream: "stdout", Skipped: output.Skipped}
-			if output.Stream == "stderr" {
-				info.Stream = "stderr"
-			}
-			if err := options.OnOutput(text, info); err != nil {
-				callbackErr = &ExecutionError{Code: ExecCallbackError, Message: err.Error(), Cause: err}
-				cancel()
-			}
-		},
-	})
-	settled = true
-	if started {
-		e.mu.Lock()
-		delete(e.running, running)
-		e.mu.Unlock()
-	}
-	if callbackErr != nil {
-		return RunResult{}, callbackErr
-	}
-	if err != nil {
-		var remote *RemoteError
-		if !errors.As(err, &remote) {
-			return RunResult{}, &ExecutionError{Code: ExecUnknown, Message: err.Error(), Cause: err}
-		}
-		failure := &ExecutionError{Code: ExecUnknown, Message: remote.Message, timeout: timeout}
-		switch remote.Code {
-		case "timeout":
-			failure.Code, failure.Message = ExecTimeout, "timeout:"+jstext.NumberToString(timeout)
-		case "aborted":
-			failure = stopped()
-		case "shell_unavailable", "spawn_error":
-			failure.Code = ExecutionErrorCode(remote.Code)
-		}
-		if spillPath, ok := remote.Fields["spillPath"].(string); ok {
-			failure.SpillPath = spillPath
-		}
-		return RunResult{}, failure
-	}
-	var result struct {
-		ExitCode  int     `json:"exitCode"`
-		SpillPath *string `json:"spillPath"`
-	}
-	if err := json.Unmarshal(reply.JSON, &result); err != nil {
-		return RunResult{}, &ExecutionError{Code: ExecUnknown, Message: err.Error(), Cause: err}
-	}
-	run := RunResult{ExitCode: result.ExitCode}
-	if result.SpillPath != nil {
-		run.SpillPath = *result.SpillPath
-	}
-	return run, nil
+	return e.commands.runProgram(ctx, argv, options)
 }
 
 // Exec implements coding.Shell: the command runs through the environment's
 // shell, its output streams to OnStdout and OnStderr and is collected per
 // stream, and a non-zero exit is a result. Failures are *ExecutionError.
 func (e *RemoteExecutionEnv) Exec(ctx context.Context, command string, options *coding.ShellExecOptions) (coding.ShellResult, error) {
-	if options == nil {
-		options = &coding.ShellExecOptions{}
-	}
-	var stdout, stderr strings.Builder
-	run := &RunOptions{
-		Cwd:        options.Cwd,
-		Env:        options.Env,
-		InheritEnv: options.InheritEnv,
-		OnOutput: func(text string, info OutputInfo) error {
-			if info.Stream == "stderr" {
-				stderr.WriteString(text)
-				if options.OnStderr != nil {
-					options.OnStderr(text)
-				}
-			} else {
-				stdout.WriteString(text)
-				if options.OnStdout != nil {
-					options.OnStdout(text)
-				}
-			}
-			return nil
-		},
-	}
-	if options.TimeoutSeconds > 0 {
-		run.Timeout = float64(options.TimeoutSeconds)
-	}
-	result, err := e.RunShell(ctx, command, run)
-	shell := coding.ShellResult{Stdout: stdout.String(), Stderr: stderr.String(), ExitCode: result.ExitCode}
-	return shell, err
+	return e.commands.exec(ctx, command, options)
 }
 
 // Cleanup implements coding.Shell: it kills every command this environment
 // still runs, without aborting them, so they settle with their killed
 // status, as NodeExecutionEnv does.
 func (e *RemoteExecutionEnv) Cleanup() error {
-	e.mu.Lock()
-	running := e.running
-	e.running = map[uint32]int{}
-	e.mu.Unlock()
-	for id, session := range running {
-		e.connection.Kill(id, session)
-	}
+	e.commands.cleanup()
 	return nil
 }

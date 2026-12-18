@@ -39,7 +39,10 @@ without following symbolic links: files, directories and links as relative `/` p
 work trees, bounded by `MaxEntries`, `MaxBytes` and `TimeoutMS` with a `Truncated` flag, and stopped by ending the
 context. A daemon released before it reports `not_supported` (`hello.features` lacks `listFiles`), and callers fall
 back to their own walk. For local sessions, `LocalExecutionEnv` is the local environment (`coding.LocalEnv`) plus
-`ListFiles` through a daemon on the same machine:
+`ListFiles` and `OpenFileSearch` through a daemon on the same machine. `DaemonCommandsExecutionEnv`
+(`NewDaemonCommandsExecutionEnv`, with the same options plus `ShellPath` and `ShellEnv`) runs its `Exec`, `RunShell`
+and `RunProgram` in the daemon too, which ends everything a command started on a timeout, an abort or `Cleanup()` also
+on Windows (a job object per command); its files stay the local environment's:
 
 ```go
 daemon, err := env.LocalDaemon() // the embedded daemon for this machine, written to the user's cache directory

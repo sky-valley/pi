@@ -36,7 +36,17 @@ var shell = []string{"sh", "-c"}
 
 func withShell(script ...string) []string { return append(append([]string(nil), shell...), script...) }
 
-func execCollect(env *RemoteExecutionEnv, command []string, cwd string) (RunResult, error, string, string) {
+// commandsEnv is what the exec cases use: an environment's commands, with
+// enough of its files to check what they did.
+type commandsEnv interface {
+	RunShell(ctx context.Context, command string, options *RunOptions) (RunResult, error)
+	RunProgram(ctx context.Context, argv []string, options *RunOptions) (RunResult, error)
+	Exists(ctx context.Context, path string) (bool, error)
+	ReadTextFile(ctx context.Context, path string) (string, error)
+	createDir(t *testing.T, path string)
+}
+
+func execCollect(env commandsEnv, command []string, cwd string) (RunResult, error, string, string) {
 	var stdout, stderr strings.Builder
 	result, err := env.RunProgram(background(), command, &RunOptions{Cwd: cwd, OnOutput: collectInto(&stdout, &stderr)})
 	return result, err, stdout.String(), stderr.String()
@@ -75,12 +85,6 @@ func TestConformance(t *testing.T) {
 		{"watch keeps recursive coverage where a non-recursive target overlaps", conformWatchOverlap},
 		{"watch follows a directory replaced at the same path", conformWatchReplacedDirectory},
 		{"watch stops reporting once stopped", conformWatchStopped},
-		{"argv exec passes arguments to the program without shell parsing", conformArgv},
-		{"exec reports the stream of every chunk in both forms", conformStreams},
-		{"argv exec honors cwd and exit codes", conformCwdAndExitCodes},
-		{"argv exec reports missing programs and empty argv as spawn errors", conformSpawnErrors},
-		{"windowed exec keeps the exact tail and counts what it skips", conformWindow},
-		{"argv exec distinguishes timeout from abort", conformTimeoutAndAbort},
 		{"binary reader follows symlinks unless noFollow refuses the final one", conformReaderSymlinks},
 		{"watch reports changes to the file a watched symbolic link points to", conformWatchSymlink},
 	}
@@ -91,6 +95,9 @@ func TestConformance(t *testing.T) {
 			}
 			c.run(t, conformanceEnv(t, connection))
 		})
+	}
+	for _, c := range execCases {
+		t.Run(c.name, func(t *testing.T) { c.run(t, remoteListing{conformanceEnv(t, connection)}) })
 	}
 	for _, c := range listFilesCases {
 		t.Run(c.name, func(t *testing.T) {
@@ -112,6 +119,44 @@ func TestLocalExecutionEnvConformance(t *testing.T) {
 				t.Skip("Git Bash's ln -s copies unless native symlinks are enabled")
 			}
 			c.run(t, localListing{NewLocalExecutionEnv(LocalExecutionEnvOptions{Connection: connection, Cwd: tempDir(t, "pi-env-local-conformance-")})})
+		})
+	}
+}
+
+// execCases are the suite's exec cases, which every environment running its
+// commands in the daemon passes.
+var execCases = []struct {
+	name string
+	run  func(t *testing.T, env commandsEnv)
+}{
+	{"argv exec passes arguments to the program without shell parsing", conformArgv},
+	{"exec reports the stream of every chunk in both forms", conformStreams},
+	{"argv exec honors cwd and exit codes", conformCwdAndExitCodes},
+	{"argv exec reports missing programs and empty argv as spawn errors", conformSpawnErrors},
+	{"windowed exec keeps the exact tail and counts what it skips", conformWindow},
+	{"argv exec distinguishes timeout from abort", conformTimeoutAndAbort},
+}
+
+// TestDaemonCommandsExecutionEnvConformance runs the exec and listFiles
+// cases against DaemonCommandsExecutionEnv, as upstream's conformance.test.ts
+// runs the whole suite; its files are coding.LocalEnv's, whose conformance
+// is coding's.
+func TestDaemonCommandsExecutionEnvConformance(t *testing.T) {
+	connection := newConnection(t)
+	newEnv := func(t *testing.T) daemonCommandsListing {
+		return daemonCommandsListing{NewDaemonCommandsExecutionEnv(DaemonCommandsExecutionEnvOptions{
+			LocalExecutionEnvOptions: LocalExecutionEnvOptions{Connection: connection, Cwd: tempDir(t, "pi-env-local-commands-conformance-")},
+		})}
+	}
+	for _, c := range execCases {
+		t.Run(c.name, func(t *testing.T) { c.run(t, newEnv(t)) })
+	}
+	for _, c := range listFilesCases {
+		t.Run(c.name, func(t *testing.T) {
+			if runtime.GOOS == "windows" && strings.Contains(c.name, "symbolic") {
+				t.Skip("Git Bash's ln -s copies unless native symlinks are enabled")
+			}
+			c.run(t, newEnv(t))
 		})
 	}
 }
@@ -504,7 +549,7 @@ func conformWatchStopped(t *testing.T, env *RemoteExecutionEnv) {
 	}
 }
 
-func conformArgv(t *testing.T, env *RemoteExecutionEnv) {
+func conformArgv(t *testing.T, env commandsEnv) {
 	hostile := "it's $(touch pwned) `touch pwned` *; touch pwned"
 	result, err, stdout, _ := execCollect(env, withShell(`printf "%s|%s" "$1" "$2"`, "argv0", hostile, "a b"), "")
 	mustDo(t, err)
@@ -516,7 +561,7 @@ func conformArgv(t *testing.T, env *RemoteExecutionEnv) {
 	}
 }
 
-func conformStreams(t *testing.T, env *RemoteExecutionEnv) {
+func conformStreams(t *testing.T, env commandsEnv) {
 	script := "printf out; printf err >&2; printf more"
 	result, err, stdout, stderr := execCollect(env, withShell(script), "")
 	mustDo(t, err)
@@ -531,8 +576,8 @@ func conformStreams(t *testing.T, env *RemoteExecutionEnv) {
 	}
 }
 
-func conformCwdAndExitCodes(t *testing.T, env *RemoteExecutionEnv) {
-	mustDo(t, env.CreateDir(background(), "sub", nil))
+func conformCwdAndExitCodes(t *testing.T, env commandsEnv) {
+	env.createDir(t, "sub")
 	result, err, _, _ := execCollect(env, withShell("printf x > made.txt; exit 3"), "sub")
 	mustDo(t, err)
 	if result.ExitCode != 3 {
@@ -543,7 +588,7 @@ func conformCwdAndExitCodes(t *testing.T, env *RemoteExecutionEnv) {
 	}
 }
 
-func conformSpawnErrors(t *testing.T, env *RemoteExecutionEnv) {
+func conformSpawnErrors(t *testing.T, env commandsEnv) {
 	if _, err := env.RunProgram(background(), []string{"pi-durable-conformance-missing-program"}, nil); errorCode(err) != "spawn_error" {
 		t.Fatalf("missing program: %v", err)
 	}
@@ -552,7 +597,7 @@ func conformSpawnErrors(t *testing.T, env *RemoteExecutionEnv) {
 	}
 }
 
-func conformWindow(t *testing.T, env *RemoteExecutionEnv) {
+func conformWindow(t *testing.T, env commandsEnv) {
 	const lines = 2000
 	window := &OutputWindow{MaxBytes: 200, MaxLines: 5, MinIntervalMS: 0, BytesPerSecond: 1_000_000_000}
 	bytes, newlines := int64(0), int64(0)
@@ -591,7 +636,7 @@ func conformWindow(t *testing.T, env *RemoteExecutionEnv) {
 
 func itoa(i int) string { return jstext.NumberToString(float64(i)) }
 
-func conformTimeoutAndAbort(t *testing.T, env *RemoteExecutionEnv) {
+func conformTimeoutAndAbort(t *testing.T, env commandsEnv) {
 	if _, err := env.RunProgram(background(), withShell("sleep 2"), &RunOptions{Timeout: 0.1}); errorCode(err) != "timeout" {
 		t.Fatalf("timeout: %v", err)
 	}
@@ -685,6 +730,25 @@ func (e localListing) shell(t *testing.T, script string) int {
 	return result.ExitCode
 }
 func (e localListing) absolutePath(t *testing.T, path string) string {
+	absolute, err := e.AbsolutePath(background(), path)
+	mustDo(t, err)
+	return absolute
+}
+
+type daemonCommandsListing struct{ *DaemonCommandsExecutionEnv }
+
+func (e daemonCommandsListing) writeFile(t *testing.T, path, content string) {
+	mustDo(t, e.WriteFile(background(), path, []byte(content)))
+}
+func (e daemonCommandsListing) createDir(t *testing.T, path string) {
+	mustDo(t, os.MkdirAll(filepath.Join(e.Cwd(), path), 0o755))
+}
+func (e daemonCommandsListing) shell(t *testing.T, script string) int {
+	result, err := e.RunProgram(background(), withShell(script), nil)
+	mustDo(t, err)
+	return result.ExitCode
+}
+func (e daemonCommandsListing) absolutePath(t *testing.T, path string) string {
 	absolute, err := e.AbsolutePath(background(), path)
 	mustDo(t, err)
 	return absolute
