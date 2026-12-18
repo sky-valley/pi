@@ -106,7 +106,7 @@ func TestReadBMPConvertsToPNG(t *testing.T) {
 		t.Fatal(err)
 	}
 	txt := resultText(r)
-	if !strings.Contains(txt, "Read image file [image/png]") {
+	if !strings.Contains(txt, "Read image file image.bmp [image/png]") {
 		t.Fatalf("expected PNG note, got: %q", txt)
 	}
 	if !strings.Contains(txt, "[Image converted from image/bmp to image/png.]") {
@@ -190,7 +190,7 @@ func TestReadExtensionlessImage(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(resultText(r), "Read image file [image/png]") {
+	if !strings.Contains(resultText(r), "Read image file screenshot [image/png]") {
 		t.Fatalf("extensionless PNG should read as image: %q", resultText(r))
 	}
 	hasImage := false
@@ -253,5 +253,28 @@ func TestReadGIFPrefixedTextFile(t *testing.T) {
 	}
 	if got := resultText(r); !strings.Contains(got, "GIF notes") || strings.Contains(got, "Read image file") {
 		t.Fatalf("GIF-prefixed text should read as text: %q", got)
+	}
+}
+
+// pi d1c51309e: read's image note names the file by the spelling it was found
+// under, so a model that typed a plain space where the name holds U+202F reads
+// the name as it is on disk (pi's own output on src at d1c51309e, for the path
+// as written, relative and absolute).
+func TestReadImageNoteNamesTheFoundSpelling(t *testing.T) {
+	dir := t.TempDir()
+	name := "Shot 10.00.00\u202FAM.png"
+	os.WriteFile(filepath.Join(dir, name), minimalPNG(), 0o644)
+	for given, want := range map[string]string{
+		"Shot 10.00.00 AM.png": "Read image file " + name + " [image/png]",
+		"./" + name:            "Read image file ./" + name + " [image/png]",
+		filepath.Join(dir, "Shot 10.00.00 AM.png"): "Read image file " + filepath.Join(dir, name) + " [image/png]",
+	} {
+		r, err := run(t, readTool(dir), map[string]any{"path": given})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := resultText(r); got != want {
+			t.Errorf("read %q: note %q, want %q", given, got, want)
+		}
 	}
 }

@@ -458,11 +458,14 @@ func readFile(cwd string, ops ReadOperations, local bool, model toolModelFn) fun
 			// (utils/image-process.ts).
 			requestModel := model.get()
 			processed := processImage(data, mime, true, imageResizeOptionsOf(requestModel))
+			// Name the file as it was found: after several reads the model
+			// cannot otherwise tell which image is which (pi d1c51309e).
+			shown := found.spelling
 			if !processed.Ok {
-				text := fmt.Sprintf("Read image file [%s]\n%s", mime, processed.Message)
+				text := fmt.Sprintf("Read image file %s [%s]\n%s", shown, mime, processed.Message)
 				return agent.AgentToolResult{Content: ai.ContentList{ai.TextContent{Text: text}}}, nil
 			}
-			note := fmt.Sprintf("Read image file [%s]", processed.MimeType)
+			note := fmt.Sprintf("Read image file %s [%s]", shown, processed.MimeType)
 			if len(processed.Hints) > 0 {
 				note += "\n" + strings.Join(processed.Hints, "\n")
 			}

@@ -438,7 +438,7 @@ func TestReadStructuredContent(t *testing.T) {
 	if image.Data == "" || r.StructuredContent != want {
 		t.Fatalf("image structured content = %#v, want %#v", r.StructuredContent, want)
 	}
-	if got, err := json.Marshal(r.StructuredContent); err != nil || string(got) != `{"type":"image","data":"`+image.Data+`","mimeType":"image/png","note":"Read image file [image/png]"}` {
+	if got, err := json.Marshal(r.StructuredContent); err != nil || string(got) != `{"type":"image","data":"`+image.Data+`","mimeType":"image/png","note":"Read image file pixel.png [image/png]"}` {
 		t.Fatalf("image structured content JSON = %s, %v", got, err)
 	}
 
@@ -449,7 +449,7 @@ func TestReadStructuredContent(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if text := resultText(r); !strings.HasPrefix(text, "Read image file [image/png]\n") || r.StructuredContent != text {
+	if text := resultText(r); !strings.HasPrefix(text, "Read image file broken.png [image/png]\n") || r.StructuredContent != text {
 		t.Fatalf("unprocessable image structured content = %#v, want its text %q", r.StructuredContent, text)
 	}
 }

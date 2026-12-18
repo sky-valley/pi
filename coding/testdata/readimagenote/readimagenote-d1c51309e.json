@@ -1,5 +1,5 @@
 {
-	"piCodingAgentVersion": "1.6.0",
+	"piCodingAgentVersion": "src d1c51309e",
 	"rows": [
 		{
 			"file": "pixel.png",
@@ -8,7 +8,7 @@
 				"text",
 				"image"
 			],
-			"text": "Read image file [image/png]",
+			"text": "Read image file pixel.png [image/png]",
 			"blocks": [
 				"text",
 				"image"
@@ -17,7 +17,7 @@
 				"type": "image",
 				"data": "string",
 				"mimeType": "image/png",
-				"note": "Read image file [image/png]"
+				"note": "Read image file pixel.png [image/png]"
 			},
 			"details": null
 		},
@@ -27,7 +27,7 @@
 			"modelInput": [
 				"text"
 			],
-			"text": "Read image file [image/png]",
+			"text": "Read image file pixel.png [image/png]",
 			"blocks": [
 				"text",
 				"image"
@@ -36,7 +36,7 @@
 				"type": "image",
 				"data": "string",
 				"mimeType": "image/png",
-				"note": "Read image file [image/png]"
+				"note": "Read image file pixel.png [image/png]"
 			},
 			"details": {
 				"imageUnsupportedByModel": "text-only"
@@ -46,7 +46,7 @@
 			"file": "pixel.png",
 			"model": "none",
 			"modelInput": null,
-			"text": "Read image file [image/png]",
+			"text": "Read image file pixel.png [image/png]",
 			"blocks": [
 				"text",
 				"image"
@@ -55,7 +55,7 @@
 				"type": "image",
 				"data": "string",
 				"mimeType": "image/png",
-				"note": "Read image file [image/png]"
+				"note": "Read image file pixel.png [image/png]"
 			},
 			"details": null
 		},
@@ -66,11 +66,11 @@
 				"text",
 				"image"
 			],
-			"text": "Read image file [image/png]\n[Image omitted: could not be resized below the inline image size limit.]",
+			"text": "Read image file broken.png [image/png]\n[Image omitted: could not be resized below the inline image size limit.]",
 			"blocks": [
 				"text"
 			],
-			"structured": "Read image file [image/png]\n[Image omitted: could not be resized below the inline image size limit.]",
+			"structured": "Read image file broken.png [image/png]\n[Image omitted: could not be resized below the inline image size limit.]",
 			"details": null
 		},
 		{
@@ -79,22 +79,22 @@
 			"modelInput": [
 				"text"
 			],
-			"text": "Read image file [image/png]\n[Image omitted: could not be resized below the inline image size limit.]",
+			"text": "Read image file broken.png [image/png]\n[Image omitted: could not be resized below the inline image size limit.]",
 			"blocks": [
 				"text"
 			],
-			"structured": "Read image file [image/png]\n[Image omitted: could not be resized below the inline image size limit.]",
+			"structured": "Read image file broken.png [image/png]\n[Image omitted: could not be resized below the inline image size limit.]",
 			"details": null
 		},
 		{
 			"file": "broken.png",
 			"model": "none",
 			"modelInput": null,
-			"text": "Read image file [image/png]\n[Image omitted: could not be resized below the inline image size limit.]",
+			"text": "Read image file broken.png [image/png]\n[Image omitted: could not be resized below the inline image size limit.]",
 			"blocks": [
 				"text"
 			],
-			"structured": "Read image file [image/png]\n[Image omitted: could not be resized below the inline image size limit.]",
+			"structured": "Read image file broken.png [image/png]\n[Image omitted: could not be resized below the inline image size limit.]",
 			"details": null
 		}
 	]

@@ -630,7 +630,7 @@ func TestImageResizeProfileIsRaceFreeAcrossSetModel(t *testing.T) {
 }
 
 // TestReadImageNoteFollowsTheModel replays testdata/readimagenote (pi's read
-// tool on src at 4be4cb4f5): the text that goes with an image, and the
+// tool on src at d1c51309e, which names the file it read): the text that goes with an image, and the
 // structured content's note, are the same whatever the request's model takes.
 // The result is replayed after a switch to a vision model, so it keeps no note
 // saying the model cannot see the image; when the model has no image input
@@ -638,7 +638,7 @@ func TestImageResizeProfileIsRaceFreeAcrossSetModel(t *testing.T) {
 // the user instead (#12131). A vision model, no model at all, or an image
 // that could not be processed leaves the details undefined.
 func TestReadImageNoteFollowsTheModel(t *testing.T) {
-	data, err := os.ReadFile("testdata/readimagenote/readimagenote-1.6.0.json")
+	data, err := os.ReadFile("testdata/readimagenote/readimagenote-d1c51309e.json")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -742,8 +742,8 @@ func TestReadKeepsTextOnlyModelImageWarningOutOfModelContent(t *testing.T) {
 	// The result is replayed after a switch to a vision model, so it keeps the
 	// image and no note saying the model cannot see it; the provider replaces
 	// the image per request instead.
-	if got := resultText(res); got != "Read image file [image/png]" {
-		t.Fatalf("text = %q, want only the read note", got)
+	if got, want := resultText(res), "Read image file "+testFile+" [image/png]"; got != want {
+		t.Fatalf("text = %q, want only the read note %q", got, want)
 	}
 	if !slices.ContainsFunc(res.Content, func(c ai.Content) bool { _, ok := c.(ai.ImageContent); return ok }) {
 		t.Fatalf("content %v lacks the image", res.Content)
