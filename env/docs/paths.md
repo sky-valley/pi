@@ -1,6 +1,6 @@
 # Where Pi's tools keep their files
 
-Upstream's layout (`packages/env/docs/paths.md`, at `2fdc24792`). The Go client implements pi-env's part of it
+Upstream's layout (`packages/env/docs/paths.md`, at `1f4fc7021`). The Go client implements pi-env's part of it
 (`paths.go`: `PiFoldersOn`, `EnvPathsOn`, `RemoteToolsDir`, `RemoteUploadsDir`; the SSH deployment) and checks it
 against upstream's fixture, [`testdata/paths/platform-paths.json`](../testdata/paths/platform-paths.json). `pi-env agent` and its
 commands, `pi-env paths` among them, are not ported yet (`docs/UPSTREAM.md`, scope queue row 29), nor are Windows

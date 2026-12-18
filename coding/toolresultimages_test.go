@@ -630,8 +630,9 @@ func TestImageResizeProfileIsRaceFreeAcrossSetModel(t *testing.T) {
 }
 
 // TestReadImageNoteFollowsTheModel replays testdata/readimagenote (pi's read
-// tool on src at d1c51309e, which names the file it read): the text that goes with an image, and the
-// structured content's note, are the same whatever the request's model takes.
+// tool on src at d1c51309e, which names the file it read): the text that goes
+// with an image, and the structured content's note, are the same whatever the
+// request's model takes.
 // The result is replayed after a switch to a vision model, so it keeps no note
 // saying the model cannot see the image; when the model has no image input
 // and the image was processed, details.imageUnsupportedByModel names it for

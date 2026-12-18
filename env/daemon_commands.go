@@ -199,7 +199,6 @@ func (d *daemonCommands) run(ctx context.Context, command object, options *RunOp
 	}
 
 	var callbackErr *ExecutionError
-	settled := false
 	var running uint32
 	started := false
 	reply, err := d.connection.Request(requestCtx, "exec", fields, &RequestOptions{
@@ -210,7 +209,10 @@ func (d *daemonCommands) run(ctx context.Context, command object, options *RunOp
 			d.mu.Unlock()
 		},
 		OnEvent: func(event json.RawMessage, payload []byte) {
-			if settled || callbackErr != nil {
+			// OnEvent runs on this goroutine, inside Request (Connection's
+			// RequestOptions), so no event arrives once it returns: upstream's
+			// settled flag has nothing to guard here.
+			if callbackErr != nil {
 				return
 			}
 			var output struct {
@@ -235,7 +237,6 @@ func (d *daemonCommands) run(ctx context.Context, command object, options *RunOp
 			}
 		},
 	})
-	settled = true
 	if started {
 		d.mu.Lock()
 		delete(d.running, running)
