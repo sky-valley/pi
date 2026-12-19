@@ -438,3 +438,74 @@ func TestCatalogGemini4ThinkingConfigMatchesPi(t *testing.T) {
 		}
 	}
 }
+
+// --- compat.thinkingConfig (upstream ab4f5645a) ---
+
+// withCompat returns the model with its raw compat blob set.
+func withCompat(model *ai.Model, compat string) *ai.Model {
+	model.Compat = json.RawMessage(compat)
+	return model
+}
+
+// pi google-thinking-level-map.test.ts (ab4f5645a): a Gemini id without a
+// version, such as gemini-helium, sends thinking levels once
+// compat.thinkingConfig says "level". The test's google-vertex half waits for
+// that adapter (Scope queue entry 5).
+func TestGoogleSimpleCompatThinkingConfigLevelForIDWithoutVersion(t *testing.T) {
+	model := withCompat(googleLevelMapModel("gemini-helium", levelMap(map[ai.ModelThinkingLevel]string{
+		"minimal": "minimal", "xhigh": "xhigh",
+	})), `{"thinkingConfig":"level"}`)
+	cfg := googleThinkingConfig(t, captureGoogleSimplePayload(t, model, ai.ThinkingMinimal, nil))
+	assertGoogleThinkingConfig(t, cfg, map[string]any{"includeThoughts": true, "thinkingLevel": "MINIMAL"})
+}
+
+// pi: compat.thinkingConfig "budget" sends token budgets whatever the model
+// id says — gemini-4-argon would take levels by its id.
+func TestGoogleSimpleCompatThinkingConfigBudgetOverridesID(t *testing.T) {
+	model := withCompat(googleLevelMapModel("gemini-4-argon", ai.ThinkingLevelMap{}), `{"thinkingConfig":"budget"}`)
+	high := 1234
+	cfg := googleThinkingConfig(t, captureGoogleSimplePayload(t, model, ai.ThinkingHigh, &ai.ThinkingBudgets{High: &high}))
+	assertGoogleThinkingConfig(t, cfg, map[string]any{"includeThoughts": true, "thinkingBudget": float64(1234)})
+}
+
+// TestUsesGoogleThinkingLevelCompat locks pi's
+// `format !== undefined ? format === "level" : usesThinkingLevelById(id)`:
+// only an absent key falls back to the id. A present null, or any value other
+// than the string "level", selects the token budget — unlike the `??` keys,
+// where null falls through. Upstream's compat schema rejects such values for
+// built-in and models.json models; the Go port validates no compat keys, so
+// the JS semantics are what reach the wire.
+func TestUsesGoogleThinkingLevelCompat(t *testing.T) {
+	cases := []struct {
+		id, compat string
+		want       bool
+	}{
+		{"gemini-helium", ``, false},
+		{"gemini-helium", `{}`, false},
+		{"gemini-helium", `{"thinkingConfig":"level"}`, true},
+		{"gemini-2.5-flash", `{"thinkingConfig":"level"}`, true},
+		{"gemini-4-argon", ``, true},
+		{"gemini-4-argon", `{"thinkingConfig":"budget"}`, false},
+		{"gemini-4-argon", `{"thinkingConfig":null}`, false},
+		{"gemini-4-argon", `{"thinkingConfig":"LEVEL"}`, false},
+		{"gemini-4-argon", `{"thinkingConfig":1}`, false},
+		{"gemini-4-argon", `{"supportsStrictMode":false}`, true},
+		{"gemini-4-argon", `null`, true},
+		{"gemini-4-argon", `"level"`, true},
+	}
+	for _, c := range cases {
+		model := withCompat(&ai.Model{ID: c.id}, c.compat)
+		if got := usesGoogleThinkingLevel(model); got != c.want {
+			t.Errorf("usesGoogleThinkingLevel(%s, compat %s) = %v, want %v", c.id, c.compat, got, c.want)
+		}
+	}
+}
+
+// A null thinkingConfig reaches the wire as a token budget, not the id's
+// thinkingLevel.
+func TestGoogleSimpleCompatNullThinkingConfigSendsBudget(t *testing.T) {
+	model := withCompat(googleLevelMapModel("gemini-4-argon", ai.ThinkingLevelMap{}), `{"thinkingConfig":null}`)
+	high := 1234
+	cfg := googleThinkingConfig(t, captureGoogleSimplePayload(t, model, ai.ThinkingHigh, &ai.ThinkingBudgets{High: &high}))
+	assertGoogleThinkingConfig(t, cfg, map[string]any{"includeThoughts": true, "thinkingBudget": float64(1234)})
+}

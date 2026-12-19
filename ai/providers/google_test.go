@@ -1399,10 +1399,34 @@ func TestGoogleRequiresToolCallID(t *testing.T) {
 		{"claude-sonnet-4-5", true},
 		{"gpt-oss-120b", true},
 		{"other-model", false},
+		{"gemini-helium", false}, // no version: only compat can say Gemini 3+ (ab4f5645a)
 	}
 	for _, c := range cases {
-		if got := requiresToolCallID(c.modelID); got != c.want {
+		if got := requiresToolCallID(&ai.Model{ID: c.modelID}); got != c.want {
 			t.Errorf("requiresToolCallID(%q) = %v, want %v", c.modelID, got, c.want)
+		}
+	}
+}
+
+// TestGoogleRequiresToolCallIDCompat: compat.requiresToolCallId wins over the
+// model id (pi google-shared-gemini3-unsigned-tool-call.test.ts, upstream
+// ab4f5645a). pi reads it with `??`, so an explicit null falls back to the id.
+func TestGoogleRequiresToolCallIDCompat(t *testing.T) {
+	cases := []struct {
+		id, compat string
+		want       bool
+	}{
+		{"gemini-helium", `{"requiresToolCallId":true}`, true},
+		{"gemini-4-argon", `{"requiresToolCallId":false}`, false},
+		{"claude-sonnet-4-5", `{"requiresToolCallId":false}`, false},
+		{"gemini-helium", `{"requiresToolCallId":null}`, false},
+		{"gemini-4-argon", `{"requiresToolCallId":null}`, true},
+		{"gemini-4-argon", `{"supportsStrictMode":false}`, true},
+	}
+	for _, c := range cases {
+		model := &ai.Model{ID: c.id, Compat: json.RawMessage(c.compat)}
+		if got := requiresToolCallID(model); got != c.want {
+			t.Errorf("requiresToolCallID(%s, compat %s) = %v, want %v", c.id, c.compat, got, c.want)
 		}
 	}
 }
@@ -1439,6 +1463,45 @@ func TestGoogleGemini3PreservesToolCallIDs(t *testing.T) {
 		}
 		if got := googlePartIDs(contents, "functionResponse"); !slices.Equal(got, wantResp) {
 			t.Errorf("%s functionResponse ids = %v, want %v", modelID, got, wantResp)
+		}
+	}
+}
+
+// TestGoogleCompatRequiresToolCallIDOnTheWire: the request-body consequence
+// of compat.requiresToolCallId (upstream ab4f5645a) — a Gemini id without a
+// version sends the ids when compat asks for them, and a Gemini 4 id whose
+// compat turns them off sends none.
+func TestGoogleCompatRequiresToolCallIDOnTheWire(t *testing.T) {
+	cases := []struct {
+		id, compat string
+		wantIDs    bool
+	}{
+		{"gemini-helium", `{"requiresToolCallId":true}`, true},
+		{"gemini-4-argon", `{"requiresToolCallId":false}`, false},
+		{"gemini-4-argon", `{"requiresToolCallId":null}`, true},
+	}
+	for _, c := range cases {
+		model := &ai.Model{ID: c.id, Api: ai.APIGoogleGenerativeAI, Provider: "google", Compat: json.RawMessage(c.compat)}
+		req := ai.Context{Messages: []ai.Message{
+			ai.NewUserText("hi", 1),
+			ai.AssistantMessage{
+				Provider: "google", Model: c.id, Api: ai.APIGoogleGenerativeAI,
+				Content:    ai.ContentList{ai.ToolCall{ID: "call_1", Name: "bash", Arguments: map[string]any{"command": "ls"}}},
+				StopReason: ai.StopToolUse,
+			},
+			ai.ToolResultMessage{ToolCallID: "call_1", ToolName: "bash", Content: ai.ContentList{ai.TextContent{Text: "files"}}},
+		}}
+		body := roundtripBody(t, mustBuildGoogleParams(t, model, req, &GoogleOptions{}))
+		contents := body["contents"].([]any)
+
+		var want []string
+		if c.wantIDs {
+			want = []string{"call_1"}
+		}
+		for _, kind := range []string{"functionCall", "functionResponse"} {
+			if got := googlePartIDs(contents, kind); !slices.Equal(got, want) {
+				t.Errorf("%s compat %s: %s ids = %v, want %v", c.id, c.compat, kind, got, want)
+			}
 		}
 	}
 }

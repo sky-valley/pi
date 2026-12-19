@@ -124,28 +124,23 @@ func StreamSimpleGoogle(ctx context.Context, model *ai.Model, req ai.TranscriptC
 	return StreamGoogle(ctx, model, req, g)
 }
 
-var (
-	// Gemini 3 Pro/Flash ids with or without a minor version, such as
-	// gemini-3-flash-preview, gemini-3.1-pro-preview and gemini-3.8-flash.
-	gemini3LevelRe = regexp.MustCompile(`gemini-3(?:\.\d+)?-(?:pro|flash)`)
-	// Both hosted Gemma 4 naming forms: gemma-4-* and gemma4-*.
-	gemma4Re = regexp.MustCompile(`gemma-?4`)
-)
-
 // usesGoogleThinkingLevel reports whether the model uses Gemini's discrete
-// thinkingLevel control instead of the token-based thinkingBudget control (pi
-// google-shared.ts, upstream 16235fd93, 1692bba63). It only selects the wire
-// format: the levels the model supports come from its thinkingLevelMap.
+// thinkingLevel control instead of the token-based thinkingBudget control:
+// compat.thinkingConfig, else the model ID (pi google-shared.ts, upstream
+// 16235fd93, 1692bba63, ab4f5645a). It only selects the wire format: the
+// levels the model supports come from its thinkingLevelMap.
+//
+// pi tests `thinkingConfig !== undefined`, not `??`: a key that is present
+// decides on its own, so null or any value but the string "level" selects the
+// token budget, and only an absent key falls back to the ID. Hence the raw
+// presence check rather than applyCompat, which treats null as absent.
 func usesGoogleThinkingLevel(model *ai.Model) bool {
-	id := strings.ToLower(model.ID)
-	// Gemini 4 and later, such as gemini-4-argon (upstream 1692bba63, #10890),
-	// read off the major version since fe8a6f5dc; no version reads as 0.
-	major, _ := getGeminiMajorVersion(id)
-	return gemini3LevelRe.MatchString(id) ||
-		major >= 4 ||
-		id == "gemini-flash-latest" ||
-		id == "gemini-flash-lite-latest" ||
-		gemma4Re.MatchString(id)
+	raw, present := newCompatOverrides(model.Compat)["thinkingConfig"]
+	if !present {
+		return usesThinkingLevelByID(model.ID)
+	}
+	var format string
+	return json.Unmarshal(raw, &format) == nil && format == "level"
 }
 
 // toGoogleThinkingLevel maps a resolved level to Google's ThinkingLevel enum
@@ -278,14 +273,17 @@ func pick(level string, minimal, low, medium, high int) int {
 	return high
 }
 
-// requiresToolCallID reports whether a model reached via the Google APIs needs
-// explicit tool call IDs in its function calls/responses (pi google-shared).
-// Gemini 3 joined Claude and gpt-oss in cbaca6038.
-func requiresToolCallID(modelID string) bool {
-	if v, ok := getGeminiMajorVersion(modelID); ok && v >= 3 {
-		return true
-	}
-	return strings.HasPrefix(modelID, "claude-") || strings.HasPrefix(modelID, "gpt-oss-")
+// requiresToolCallID reports whether function calls and responses must carry
+// the tool call ID: compat.requiresToolCallId, else the model ID (pi
+// google-shared, upstream ab4f5645a). By ID, Claude and gpt-oss need them, and
+// Gemini 3 and later since cbaca6038. pi reads the flag with `??`, so a null
+// falls back to the ID.
+func requiresToolCallID(model *ai.Model) bool {
+	requires := strings.HasPrefix(model.ID, "claude-") ||
+		strings.HasPrefix(model.ID, "gpt-oss-") ||
+		isGemini3OrLaterByID(model.ID)
+	applyCompat(newCompatOverrides(model.Compat), "requiresToolCallId", &requires)
+	return requires
 }
 
 // base64SignaturePattern matches the base64 alphabet pi requires for thought
@@ -313,26 +311,6 @@ func resolveThoughtSignature(isSameProviderAndModel bool, sig string) string {
 	return ""
 }
 
-// getGeminiMajorVersion extracts the first Gemini major version in the ID,
-// wherever it sits (pi google-shared).
-func getGeminiMajorVersion(modelID string) (int, bool) {
-	m := geminiMajorRe.FindStringSubmatch(strings.ToLower(modelID))
-	if m == nil {
-		return 0, false
-	}
-	// pi's Number.parseInt never wraps (a long run is a huge number or
-	// Infinity, so always a later major); saturate rather than overflow.
-	n := 0
-	for _, c := range m[1] {
-		d := int(c - '0')
-		if n > (math.MaxInt-d)/10 {
-			return math.MaxInt, true
-		}
-		n = n*10 + d
-	}
-	return n, true
-}
-
 // supportsMultimodalFunctionResponse reports whether the model nests tool-result
 // images inside functionResponse.parts (Gemini ≥ 3); others need a separate user
 // image turn. Non-Gemini models default to true (pi google-shared).
@@ -342,10 +320,6 @@ func supportsMultimodalFunctionResponse(modelID string) bool {
 	}
 	return true
 }
-
-// geminiMajorRe is unanchored like usesGoogleThinkingLevel: some hosts prefix
-// the ID, e.g. randomprefix-gemini-4-argon (upstream fe8a6f5dc, #12321).
-var geminiMajorRe = regexp.MustCompile(`gemini(?:-live)?-(\d+)`)
 
 func modelSupportsImageInput(model *ai.Model) bool {
 	for _, in := range model.Input {
@@ -919,13 +893,11 @@ func buildGoogleParams(model *ai.Model, req ai.TranscriptContext, opts *GoogleOp
 }
 
 // supportsGoogleStrictToolSampling reports whether the model enforces required
-// function parameters in validated tool-calling modes — Gemini 3 and newer.
-// compat.supportsStrictMode (pi GoogleCompat, upstream fe8a6f5dc) overrides
-// the model ID detection, e.g. for Gemini models served under IDs without the
-// version.
+// function parameters in validated tool-calling modes — Gemini 3 and newer:
+// compat.supportsStrictMode (pi GoogleCompat, upstream fe8a6f5dc), else the
+// model ID (upstream ab4f5645a).
 func supportsGoogleStrictToolSampling(model *ai.Model) bool {
-	major, ok := getGeminiMajorVersion(model.ID)
-	supports := ok && major >= 3
+	supports := isGemini3OrLaterByID(model.ID)
 	applyCompat(newCompatOverrides(model.Compat), "supportsStrictMode", &supports)
 	return supports
 }
@@ -991,7 +963,7 @@ func googleContents(model *ai.Model, req ai.TranscriptContext) []any {
 	// as systemInstruction.
 	conversation := ai.WithoutInitialSystemMessage(ai.CollapseSystemMessages(req).Messages)
 	normalizeID := func(id string) string {
-		if !requiresToolCallID(model.ID) {
+		if !requiresToolCallID(model) {
 			return id
 		}
 		return normalizeToolCallID(id)
@@ -1064,7 +1036,7 @@ func googleContents(model *ai.Model, req ai.TranscriptContext) []any {
 					}
 				case ai.ToolCall:
 					fc := map[string]any{"name": v.Name, "args": orEmptyArguments(v)}
-					if requiresToolCallID(model.ID) {
+					if requiresToolCallID(model) {
 						fc["id"] = v.ID
 					}
 					part := map[string]any{"functionCall": fc}
@@ -1117,7 +1089,7 @@ func googleContents(model *ai.Model, req ai.TranscriptContext) []any {
 			if hasImages && nested {
 				fr["parts"] = imageParts
 			}
-			if requiresToolCallID(model.ID) {
+			if requiresToolCallID(model) {
 				fr["id"] = tr.ToolCallID
 			}
 			part := map[string]any{"functionResponse": fr}
