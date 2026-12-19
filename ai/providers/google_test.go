@@ -1506,6 +1506,31 @@ func TestGoogleCompatRequiresToolCallIDOnTheWire(t *testing.T) {
 	}
 }
 
+// TestGoogleCompatRequiresToolCallIDNormalizesForeignIDs: compat
+// requiresToolCallId also turns on the ID normalization transformMessages
+// applies to another model's tool calls (upstream ab4f5645a's normalizeToolCallId
+// site), so a foreign id reaches both parts sanitized.
+func TestGoogleCompatRequiresToolCallIDNormalizesForeignIDs(t *testing.T) {
+	model := &ai.Model{ID: "gemini-helium", Api: ai.APIGoogleGenerativeAI, Provider: "google", Compat: json.RawMessage(`{"requiresToolCallId":true}`)}
+	req := ai.Context{Messages: []ai.Message{
+		ai.NewUserText("hi", 1),
+		ai.AssistantMessage{
+			Provider: "openai", Model: "gpt-x", Api: ai.APIOpenAIResponses,
+			Content:    ai.ContentList{ai.ToolCall{ID: "call.1|x", Name: "bash", Arguments: map[string]any{"command": "ls"}}},
+			StopReason: ai.StopToolUse,
+		},
+		ai.ToolResultMessage{ToolCallID: "call.1|x", ToolName: "bash", Content: ai.ContentList{ai.TextContent{Text: "files"}}},
+	}}
+	body := roundtripBody(t, mustBuildGoogleParams(t, model, req, &GoogleOptions{}))
+	contents := body["contents"].([]any)
+	want := []string{"call_1_x"}
+	for _, kind := range []string{"functionCall", "functionResponse"} {
+		if got := googlePartIDs(contents, kind); !slices.Equal(got, want) {
+			t.Errorf("%s ids = %v, want %v", kind, got, want)
+		}
+	}
+}
+
 // TestGoogleGemini3ReplaysSameModelToolCallSignatures mirrors pi's
 // google-shared-gemini3-unsigned-tool-call.test.ts: a same provider/model
 // thoughtSignature on a tool call is replayed, in standard base64 and, since

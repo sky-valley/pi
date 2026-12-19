@@ -1600,7 +1600,12 @@ an object-valued key, in both `allowedFallbackModels` and
 is neither "enabled" nor "auto" and sends no key; the port keeps auto and sends
 one to api.openai.com or with long retention), and a truthy non-boolean
 `requiresNonNullAssistantContent` (`"yes"`, `1`, `{}` — pi sends `content: ""`,
-the port `null`).
+the port `null`). Two more on google-generative-ai, both unreachable
+through `models.json`, whose schema types them boolean: a non-boolean
+`requiresToolCallId` (`"yes"`, `1`, `{}`, `""`, `0` — pi uses its truthiness,
+since `??` keeps it; the port falls back to the model-ID check, since
+`ab4f5645a`), and a non-boolean `supportsStrictMode` (`fe8a6f5dc` — pi's
+truthiness picks strict sampling, the port keeps the Gemini 3+ ID check).
 
 **D4 — steering typed during compaction lands one turn later.** pi compacts
 inside `prepareNextTurn` and re-polls steering after compaction, sending one

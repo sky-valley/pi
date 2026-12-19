@@ -277,7 +277,7 @@ func pick(level string, minimal, low, medium, high int) int {
 // the tool call ID: compat.requiresToolCallId, else the model ID (pi
 // google-shared, upstream ab4f5645a). By ID, Claude and gpt-oss need them, and
 // Gemini 3 and later since cbaca6038. pi reads the flag with `??`, so a null
-// falls back to the ID.
+// falls back to the ID; a non-boolean value is Divergence D3.
 func requiresToolCallID(model *ai.Model) bool {
 	requires := strings.HasPrefix(model.ID, "claude-") ||
 		strings.HasPrefix(model.ID, "gpt-oss-") ||
@@ -962,8 +962,11 @@ func googleContents(model *ai.Model, req ai.TranscriptContext) []any {
 	// Gemini has no mid-conversation system messages; the leading prompt is sent
 	// as systemInstruction.
 	conversation := ai.WithoutInitialSystemMessage(ai.CollapseSystemMessages(req).Messages)
+	// Resolved once per request: it depends only on the model, and reading
+	// compat decodes the blob.
+	includeID := requiresToolCallID(model)
 	normalizeID := func(id string) string {
-		if !requiresToolCallID(model) {
+		if !includeID {
 			return id
 		}
 		return normalizeToolCallID(id)
@@ -1036,7 +1039,7 @@ func googleContents(model *ai.Model, req ai.TranscriptContext) []any {
 					}
 				case ai.ToolCall:
 					fc := map[string]any{"name": v.Name, "args": orEmptyArguments(v)}
-					if requiresToolCallID(model) {
+					if includeID {
 						fc["id"] = v.ID
 					}
 					part := map[string]any{"functionCall": fc}
@@ -1089,7 +1092,7 @@ func googleContents(model *ai.Model, req ai.TranscriptContext) []any {
 			if hasImages && nested {
 				fr["parts"] = imageParts
 			}
-			if requiresToolCallID(model) {
+			if includeID {
 				fr["id"] = tr.ToolCallID
 			}
 			part := map[string]any{"functionResponse": fr}
