@@ -2094,3 +2094,42 @@ func TestCreateProviderFiltersGetTheirOwnList(t *testing.T) {
 		})
 	}
 }
+
+// pi models-runtime.test.ts "forwards getDefaultModelId through createProvider"
+// (upstream 1b602e5b5).
+func TestCreateProviderForwardsDefaultModelID(t *testing.T) {
+	p := CreateProvider(CreateProviderOptions{
+		ID:             "custom",
+		Auth:           ProviderAuth{APIKey: EnvAPIKeyAuth("custom", "KEY")},
+		Models:         []*Model{{Provider: "custom", ID: "model-a"}, {Provider: "custom", ID: "model-b"}},
+		DefaultModelID: func() (string, bool) { return "model-b", true },
+		API:            stubAPI(),
+	})
+	d, ok := p.(DefaultModelIDer)
+	if !ok {
+		t.Fatal("CreateProvider's provider does not implement DefaultModelIDer")
+	}
+	if id, ok := d.DefaultModelID(); !ok || id != "model-b" {
+		t.Fatalf("DefaultModelID() = %q, %v; want \"model-b\", true", id, ok)
+	}
+
+	// The getter is read on every call, so a dynamic provider's later
+	// recommendation shows through.
+	current := "first"
+	p = CreateProvider(CreateProviderOptions{
+		ID:             "dynamic",
+		Auth:           ProviderAuth{APIKey: EnvAPIKeyAuth("dynamic", "KEY")},
+		DefaultModelID: func() (string, bool) { return current, true },
+		API:            stubAPI(),
+	})
+	current = "second"
+	if id, _ := p.(DefaultModelIDer).DefaultModelID(); id != "second" {
+		t.Fatalf("DefaultModelID() = %q after the getter changed; want \"second\"", id)
+	}
+
+	// Without the getter there is no recommendation.
+	p = CreateProvider(CreateProviderOptions{ID: "plain", Auth: ProviderAuth{APIKey: EnvAPIKeyAuth("plain", "KEY")}, API: stubAPI()})
+	if id, ok := p.(DefaultModelIDer).DefaultModelID(); ok || id != "" {
+		t.Fatalf("DefaultModelID() without a getter = %q, %v; want \"\", false", id, ok)
+	}
+}

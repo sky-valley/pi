@@ -158,6 +158,17 @@ type RefreshModelsAuther interface {
 	RefreshModelsAuth() RefreshModelsAuth
 }
 
+// DefaultModelIDer is the optional Provider capability of recommending a chat
+// model for the current account (pi's optional Provider.getDefaultModelId,
+// upstream 1b602e5b5). DefaultModelID reads from memory, without I/O, and
+// reports ok false when the provider has no recommendation; a dynamic provider
+// updates its answer in RefreshModels. The id may name a model the credential
+// does not allow, so a caller choosing a model checks it against the available
+// ones.
+type DefaultModelIDer interface {
+	DefaultModelID() (id string, ok bool)
+}
+
 // deferredUnsupportedHint tells the caller how to proceed when a provider has
 // no deferred (background-mode) support, rather than only naming what is
 // missing.
@@ -233,6 +244,9 @@ type CreateProviderOptions struct {
 	// across every model type (see AllModelsFilterer). Like FilterModels, it
 	// receives its own copy of the list.
 	FilterAllModels func(models []*Model, credential *Credential) []*Model
+	// DefaultModelID is the optional provider-recommended default chat model
+	// id (pi getDefaultModelId; see DefaultModelIDer).
+	DefaultModelID func() (id string, ok bool)
 	// API is the single chat implementation for all chat models. One whose
 	// functions are all nil is no implementation, as pi's `api: {}` is none.
 	API *ProviderStreams
@@ -255,6 +269,7 @@ type providerImpl struct {
 	fetchFn           func(ctx context.Context, req RefreshModelsContext) ([]*Model, error)
 	filterFn          func(models []*Model, credential *Credential) []*Model
 	filterAllFn       func(models []*Model, credential *Credential) []*Model
+	defaultModelIDFn  func() (string, bool)
 
 	baseline []*Model
 
@@ -301,6 +316,8 @@ func CreateProvider(input CreateProviderOptions) Provider {
 		filterFn:    input.FilterModels,
 		filterAllFn: input.FilterAllModels,
 		baseline:    input.Models,
+
+		defaultModelIDFn: input.DefaultModelID,
 	}
 	p.setDynamic(nil)
 
@@ -389,6 +406,18 @@ func (p *providerImpl) GetAllModels() []*Model {
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	return p.all
+}
+
+// DefaultModelID forwards CreateProviderOptions.DefaultModelID (pi
+// createProvider's getDefaultModelId). pi leaves the method off a provider
+// built without the getter; every CreateProvider provider implements
+// DefaultModelIDer, and one without the getter reports no recommendation,
+// which is how every pi caller treats the absent method.
+func (p *providerImpl) DefaultModelID() (string, bool) {
+	if p.defaultModelIDFn == nil {
+		return "", false
+	}
+	return p.defaultModelIDFn()
 }
 
 func (p *providerImpl) FilterModels(models []*Model, credential *Credential) []*Model {
