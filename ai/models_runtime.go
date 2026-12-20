@@ -162,9 +162,11 @@ type RefreshModelsAuther interface {
 // model for the current account (pi's optional Provider.getDefaultModelId,
 // upstream 1b602e5b5). DefaultModelID reads from memory, without I/O, and
 // reports ok false when the provider has no recommendation; a dynamic provider
-// updates its answer in RefreshModels. The id may name a model the credential
-// does not allow, so a caller choosing a model checks it against the available
-// ones.
+// updates its answer in RefreshModels. Models.Refresh runs RefreshModels on its
+// own goroutine, so an answer it updates must be safe to read concurrently
+// with it. The id may name a model the credential does not allow, so a caller
+// choosing a model checks it against the available ones. A provider without
+// it has no recommendation.
 type DefaultModelIDer interface {
 	DefaultModelID() (id string, ok bool)
 }
@@ -245,7 +247,8 @@ type CreateProviderOptions struct {
 	// receives its own copy of the list.
 	FilterAllModels func(models []*Model, credential *Credential) []*Model
 	// DefaultModelID is the optional provider-recommended default chat model
-	// id (pi getDefaultModelId; see DefaultModelIDer).
+	// id (pi getDefaultModelId; see DefaultModelIDer). It may be called
+	// concurrently with FetchModels.
 	DefaultModelID func() (id string, ok bool)
 	// API is the single chat implementation for all chat models. One whose
 	// functions are all nil is no implementation, as pi's `api: {}` is none.
