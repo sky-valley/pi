@@ -46,6 +46,14 @@ type identityRow struct {
 	Sent            map[string]string          `json:"sent"`
 }
 
+// identityFunctionRow is one call of a header function pi's capture made:
+// the target and identity it was given and the headers it returned.
+type identityFunctionRow struct {
+	Target   identityTargetJSON `json:"target"`
+	Identity json.RawMessage    `json:"identity"`
+	Headers  map[string]string  `json:"headers"`
+}
+
 type identityCapture struct {
 	SHA           string `json:"sha"`
 	Runtime       string `json:"runtime"`
@@ -56,17 +64,9 @@ type identityCapture struct {
 		Categories []string `json:"categories"`
 	} `json:"piAttribution"`
 	Functions struct {
-		Attribution []struct {
-			Target   identityTargetJSON `json:"target"`
-			Identity json.RawMessage    `json:"identity"`
-			Headers  map[string]string  `json:"headers"`
-		} `json:"attribution"`
-		IdentityHeaders []struct {
-			Target   identityTargetJSON `json:"target"`
-			Identity json.RawMessage    `json:"identity"`
-			Headers  map[string]string  `json:"headers"`
-		} `json:"identityHeaders"`
-		Session []struct {
+		Attribution     []identityFunctionRow `json:"attribution"`
+		IdentityHeaders []identityFunctionRow `json:"identityHeaders"`
+		Session         []struct {
 			Target  identityTargetJSON `json:"target"`
 			Headers map[string]string  `json:"headers"`
 		} `json:"session"`
@@ -410,16 +410,8 @@ func TestClientIdentityFunctionsMatchPi(t *testing.T) {
 		// subdomains get the client token.
 		target := ai.ClientIdentityTarget{Provider: row.Target.Provider, BaseURL: row.Target.BaseURL}
 		got := ai.GetIdentityHeaders(target, parseIdentity(t, row.Identity))
-		want := map[string]string{}
-		for name, value := range row.Headers {
-			want[strings.ToLower(name)] = value
-		}
-		want = wantIdentitySent(t, capture, want)
-		lowered := map[string]string{}
-		for name, value := range got {
-			lowered[strings.ToLower(name)] = value
-		}
-		if !reflect.DeepEqual(lowered, want) {
+		want := wantIdentitySent(t, capture, lowerKeys(row.Headers))
+		if !reflect.DeepEqual(lowerKeys(got), want) {
 			t.Errorf("GetIdentityHeaders(%+v, %s) = %v, pi %v", target, row.Identity, got, row.Headers)
 		}
 	}
@@ -498,4 +490,13 @@ func TestIdentityHeaderOrder(t *testing.T) {
 			}
 		}
 	}
+}
+
+// lowerKeys is headers with every name lowercased, as HTTP compares them.
+func lowerKeys(headers map[string]string) map[string]string {
+	lowered := make(map[string]string, len(headers))
+	for name, value := range headers {
+		lowered[strings.ToLower(name)] = value
+	}
+	return lowered
 }

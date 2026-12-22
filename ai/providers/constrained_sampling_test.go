@@ -488,12 +488,13 @@ func assertErrString(t *testing.T, err error, want string) {
 	}
 }
 
-// TestStrictSamplingHelpersCharacterization is a characterization test of the
-// two helpers upstream 842c73170 extracted from anthropic-messages.ts into
+// TestStrictSamplingHelpersCharacterization is a characterization test of a
+// helper upstream 842c73170 extracted from anthropic-messages.ts into
 // constrained-sampling.ts (a behaviour-neutral refactor there, as here): which
-// tools prefer strict JSON-schema sampling, and which provider messages name a
-// strict-tool limit. Each row is what the inline code answered before the
-// extraction; the anthropic strict-fallback tests cover the call sites.
+// tools prefer strict JSON-schema sampling. Each row is what the inline code
+// answered before the extraction; the anthropic strict-fallback tests cover
+// the call sites. Which provider messages reject strict tools is
+// TestStrictToolRejectionReason's.
 func TestStrictSamplingHelpersCharacterization(t *testing.T) {
 	plain := ai.Tool{Name: "plain", Description: "d", Parameters: grammarParams()}
 	for _, tc := range []struct {
@@ -509,27 +510,6 @@ func TestStrictSamplingHelpersCharacterization(t *testing.T) {
 	} {
 		if got := prefersJSONSchemaStrictSampling(tc.tool); got != tc.want {
 			t.Errorf("prefersJSONSchemaStrictSampling(%s) = %v, want %v", tc.name, got, tc.want)
-		}
-	}
-	// Since upstream 0f4cef67b strictToolRejectionReasonOf answers why; the
-	// limit rows answer strict_tool_limits_exceeded, the rest none.
-	for _, tc := range []struct {
-		message string
-		want    strictToolRejectionReason
-	}{
-		{"400 The compiled grammar is too large, try fewer tools", strictToolLimitsExceeded},
-		{"Too many strict tools (21). The maximum is 20.", strictToolLimitsExceeded},
-		{"Schemas contains too many parameters with union types (17 parameters with type arrays or anyOf).", strictToolLimitsExceeded},
-		// Each limit is a case-sensitive substring, and the parenthesis is part
-		// of it.
-		{"too many strict tools (21)", ""},
-		{"Too many strict tools", ""},
-		{"Schemas contains too many parameters with union types", ""},
-		{"The compiled grammar is too big", ""},
-		{"", ""},
-	} {
-		if got := strictToolRejectionReasonOf(tc.message); got != tc.want {
-			t.Errorf("strictToolRejectionReasonOf(%q) = %q, want %q", tc.message, got, tc.want)
 		}
 	}
 }

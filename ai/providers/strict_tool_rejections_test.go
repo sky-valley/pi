@@ -29,6 +29,13 @@ func TestStrictToolRejectionReason(t *testing.T) {
 			strictToolSchemaUnsupported,
 		},
 		{"Invalid tool schema", ""},
+		// Each limit is a case-sensitive substring, and the parenthesis is part
+		// of it.
+		{"too many strict tools (21)", ""},
+		{"Too many strict tools", ""},
+		{"Schemas contains too many parameters with union types", ""},
+		{"The compiled grammar is too big", ""},
+		{"", ""},
 	} {
 		if got := strictToolRejectionReasonOf(tc.message); got != tc.want {
 			t.Errorf("strictToolRejectionReasonOf(%q) = %q, want %q", tc.message, got, tc.want)
