@@ -163,8 +163,9 @@ func truncateOp(path string, size uint64) (object, *failure) {
 	}
 	defer f.Close()
 	if size > 1<<63-1 {
-		// Rust's set_len fails converting the size, before any system call.
-		return nil, ioFailure(errors.New("out of range integral type conversion attempted"), "ftruncate", path)
+		// Rust's set_len fails converting the size, before any system call;
+		// the text is TryFromIntError's since rustc 1.100 (pi-env 1.11.0).
+		return nil, ioFailure(errors.New("number too large to fit in target type"), "ftruncate", path)
 	}
 	if err := f.Truncate(int64(size)); err != nil {
 		return nil, ioFailure(err, "ftruncate", path)

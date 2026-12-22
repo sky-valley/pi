@@ -2761,7 +2761,7 @@
     {
       "label": "truncate huge",
       "kind": 3,
-      "json": "{\"code\":\"UNKNOWN\",\"message\":\"UNKNOWN: out of range integral type conversion attempted, ftruncate '\u003croot\u003e/file'\",\"path\":\"\u003croot\u003e/file\",\"syscall\":\"ftruncate\"}"
+      "json": "{\"code\":\"UNKNOWN\",\"message\":\"UNKNOWN: number too large to fit in target type, ftruncate '\u003croot\u003e/file'\",\"path\":\"\u003croot\u003e/file\",\"syscall\":\"ftruncate\"}"
     },
     {
       "label": "truncate no size",
