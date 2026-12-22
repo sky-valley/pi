@@ -2,11 +2,12 @@ package ai
 
 import (
 	"context"
-	"net/url"
 	"runtime"
 	"strings"
 	"unicode"
 	"unicode/utf8"
+
+	"github.com/sky-valley/pi/schema/formats"
 )
 
 // How requests identify the calling app to providers: the User-Agent and the
@@ -238,28 +239,18 @@ func nodeArch() string {
 }
 
 // matchesHost is pi's matchesHost: whether baseURL parses as a URL whose
-// hostname is expectedHost. A URL that does not parse matches nothing. pi
-// parses with the WHATWG URL parser, so the input is first normalized as that
-// parser normalizes it (see whatwgURLInput), and the host of a special-scheme
-// URL is compared lowercased, as the parser lowers it; any other scheme's
-// host stays as written.
+// hostname is expectedHost. A URL that does not parse matches nothing.
 func matchesHost(baseURL, expectedHost string) bool {
 	host, ok := whatwgHostname(baseURL)
 	return ok && host == expectedHost
 }
 
-// whatwgHostname is `new URL(raw).hostname`, with ok false where that throws
-// or the URL has no host (which no host test matches either).
+// whatwgHostname is `new URL(raw).hostname`, which pi reads hosts with, with
+// ok false where that throws or the URL has no host (which no host test
+// matches either).
 func whatwgHostname(raw string) (host string, ok bool) {
-	u, err := url.Parse(whatwgURLInput(raw))
-	if err != nil || u.Hostname() == "" {
-		return "", false
-	}
-	host = u.Hostname()
-	if whatwgSpecialSchemes[u.Scheme] { // url.Parse lowercases the scheme
-		host = strings.ToLower(host)
-	}
-	return host, true
+	host, ok = formats.WHATWGHostname(raw)
+	return host, ok && host != ""
 }
 
 // firstPartyHost is pi's own domain (pi FIRST_PARTY_HOST).
@@ -271,25 +262,6 @@ const firstPartyHost = "pi.dev"
 func isFirstParty(target ClientIdentityTarget) bool {
 	host, ok := whatwgHostname(target.BaseURL)
 	return ok && (host == firstPartyHost || strings.HasSuffix(host, "."+firstPartyHost))
-}
-
-var whatwgSpecialSchemes = map[string]bool{"http": true, "https": true, "ws": true, "wss": true, "ftp": true, "file": true}
-
-// whatwgURLInput is the WHATWG parser's preprocessing of a URL string: leading
-// and trailing C0 controls and spaces are trimmed, every tab and newline is
-// removed, and after a special scheme a backslash reads as a slash.
-func whatwgURLInput(raw string) string {
-	raw = strings.TrimFunc(raw, func(r rune) bool { return r <= 0x20 })
-	raw = strings.Map(func(r rune) rune {
-		if r == '\t' || r == '\n' || r == '\r' {
-			return -1
-		}
-		return r
-	}, raw)
-	if i := strings.IndexByte(raw, ':'); i > 0 && whatwgSpecialSchemes[strings.ToLower(raw[:i])] {
-		raw = raw[:i+1] + strings.ReplaceAll(raw[i+1:], `\`, "/")
-	}
-	return raw
 }
 
 func isOpenRouterTarget(target ClientIdentityTarget) bool {

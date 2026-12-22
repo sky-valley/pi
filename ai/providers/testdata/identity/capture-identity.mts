@@ -401,6 +401,30 @@ const firstPartyTargets = [
 	{ provider: "custom", baseUrl: "not a url" },
 	{ provider: "pi.dev", baseUrl: "" },
 ];
+// Hosts only a WHATWG parser reads as pi does: percent-encoded and Unicode
+// full stops, ignored code points, a missing "//", a path no other URL
+// parser accepts, and the ports and hosts that make new URL throw. These
+// feed every host test, after the rows above so those stay as captured.
+const whatwgTargets = [
+	{ provider: "custom", baseUrl: "https://pi%2Edev/x" },
+	{ provider: "custom", baseUrl: "https://pi\uFF0Edev/x" },
+	{ provider: "custom", baseUrl: "https://pi\u3002dev/x" },
+	{ provider: "custom", baseUrl: "https://pi\u00AD.dev/x" },
+	{ provider: "custom", baseUrl: "https:pi.dev" },
+	{ provider: "custom", baseUrl: "http://pi.dev/%zz" },
+	{ provider: "custom", baseUrl: "https://pi.dev:99999/" },
+	{ provider: "custom", baseUrl: "https://evil.com%2Fpi.dev/" },
+	{ provider: "custom", baseUrl: "https://RADIUS.PI%2EDEV/v1" },
+	{ provider: "custom", baseUrl: "https://\uFF30\uFF29.dev/x" },
+	{ provider: "custom", baseUrl: "https://opencode%2Eai/zen" },
+	{ provider: "custom", baseUrl: "https://opencode\u3002ai/zen" },
+	{ provider: "custom", baseUrl: "https:opencode.ai/zen" },
+	{ provider: "custom", baseUrl: "https://opencode.ai:99999/zen" },
+	{ provider: "custom", baseUrl: "https://integrate.api.nvidia.com/%zz" },
+	{ provider: "custom", baseUrl: "https://evil.com%2Fopencode.ai/" },
+	{ provider: "custom", baseUrl: "http://[::1]:9/v1" },
+	{ provider: "custom", baseUrl: "http://0x7f.1/v1" },
+];
 const userAgentIdentities: Identity[] = [
 	undefined,
 	{ userAgent: "short" },
@@ -430,13 +454,13 @@ const merges: Identity[][] = [
 	[{ client: "" }, { client: undefined }, {}],
 ];
 const functions = {
-	attribution: targets.flatMap((target) =>
+	attribution: [...targets, ...whatwgTargets].flatMap((target) =>
 		identities.map((identity) => ({ target, identity, headers: getAttributionHeaders(target, identity) })),
 	),
-	identityHeaders: firstPartyTargets.flatMap((target) =>
+	identityHeaders: [...firstPartyTargets, ...whatwgTargets].flatMap((target) =>
 		userAgentIdentities.map((identity) => ({ target, identity, headers: getIdentityHeaders(target, identity) })),
 	),
-	session: targets.map((target) => ({ target, headers: getOpenCodeSessionHeaders(target, "s") ?? null })),
+	session: [...targets, ...whatwgTargets].map((target) => ({ target, headers: getOpenCodeSessionHeaders(target, "s") ?? null })),
 	merge: merges.map((sources) => {
 		const merged = mergeClientIdentity(...sources);
 		return { sources, merged: merged === undefined ? "undefined" : merged };

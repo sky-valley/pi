@@ -1081,6 +1081,966 @@
 					}
 				},
 				"headers": {}
+			},
+			{
+				"target": {
+					"provider": "custom",
+					"baseUrl": "https://pi%2Edev/x"
+				},
+				"headers": {}
+			},
+			{
+				"target": {
+					"provider": "custom",
+					"baseUrl": "https://pi%2Edev/x"
+				},
+				"identity": {
+					"attribution": {
+						"name": "pi",
+						"url": "https://pi.dev",
+						"categories": [
+							"cli-agent"
+						]
+					}
+				},
+				"headers": {}
+			},
+			{
+				"target": {
+					"provider": "custom",
+					"baseUrl": "https://pi%2Edev/x"
+				},
+				"identity": {
+					"attribution": {
+						"name": "",
+						"url": ""
+					}
+				},
+				"headers": {}
+			},
+			{
+				"target": {
+					"provider": "custom",
+					"baseUrl": "https://pi%2Edev/x"
+				},
+				"identity": {
+					"attribution": {
+						"name": "a",
+						"url": "u",
+						"categories": [
+							""
+						]
+					}
+				},
+				"headers": {}
+			},
+			{
+				"target": {
+					"provider": "custom",
+					"baseUrl": "https://pi．dev/x"
+				},
+				"headers": {}
+			},
+			{
+				"target": {
+					"provider": "custom",
+					"baseUrl": "https://pi．dev/x"
+				},
+				"identity": {
+					"attribution": {
+						"name": "pi",
+						"url": "https://pi.dev",
+						"categories": [
+							"cli-agent"
+						]
+					}
+				},
+				"headers": {}
+			},
+			{
+				"target": {
+					"provider": "custom",
+					"baseUrl": "https://pi．dev/x"
+				},
+				"identity": {
+					"attribution": {
+						"name": "",
+						"url": ""
+					}
+				},
+				"headers": {}
+			},
+			{
+				"target": {
+					"provider": "custom",
+					"baseUrl": "https://pi．dev/x"
+				},
+				"identity": {
+					"attribution": {
+						"name": "a",
+						"url": "u",
+						"categories": [
+							""
+						]
+					}
+				},
+				"headers": {}
+			},
+			{
+				"target": {
+					"provider": "custom",
+					"baseUrl": "https://pi。dev/x"
+				},
+				"headers": {}
+			},
+			{
+				"target": {
+					"provider": "custom",
+					"baseUrl": "https://pi。dev/x"
+				},
+				"identity": {
+					"attribution": {
+						"name": "pi",
+						"url": "https://pi.dev",
+						"categories": [
+							"cli-agent"
+						]
+					}
+				},
+				"headers": {}
+			},
+			{
+				"target": {
+					"provider": "custom",
+					"baseUrl": "https://pi。dev/x"
+				},
+				"identity": {
+					"attribution": {
+						"name": "",
+						"url": ""
+					}
+				},
+				"headers": {}
+			},
+			{
+				"target": {
+					"provider": "custom",
+					"baseUrl": "https://pi。dev/x"
+				},
+				"identity": {
+					"attribution": {
+						"name": "a",
+						"url": "u",
+						"categories": [
+							""
+						]
+					}
+				},
+				"headers": {}
+			},
+			{
+				"target": {
+					"provider": "custom",
+					"baseUrl": "https://pi­.dev/x"
+				},
+				"headers": {}
+			},
+			{
+				"target": {
+					"provider": "custom",
+					"baseUrl": "https://pi­.dev/x"
+				},
+				"identity": {
+					"attribution": {
+						"name": "pi",
+						"url": "https://pi.dev",
+						"categories": [
+							"cli-agent"
+						]
+					}
+				},
+				"headers": {}
+			},
+			{
+				"target": {
+					"provider": "custom",
+					"baseUrl": "https://pi­.dev/x"
+				},
+				"identity": {
+					"attribution": {
+						"name": "",
+						"url": ""
+					}
+				},
+				"headers": {}
+			},
+			{
+				"target": {
+					"provider": "custom",
+					"baseUrl": "https://pi­.dev/x"
+				},
+				"identity": {
+					"attribution": {
+						"name": "a",
+						"url": "u",
+						"categories": [
+							""
+						]
+					}
+				},
+				"headers": {}
+			},
+			{
+				"target": {
+					"provider": "custom",
+					"baseUrl": "https:pi.dev"
+				},
+				"headers": {}
+			},
+			{
+				"target": {
+					"provider": "custom",
+					"baseUrl": "https:pi.dev"
+				},
+				"identity": {
+					"attribution": {
+						"name": "pi",
+						"url": "https://pi.dev",
+						"categories": [
+							"cli-agent"
+						]
+					}
+				},
+				"headers": {}
+			},
+			{
+				"target": {
+					"provider": "custom",
+					"baseUrl": "https:pi.dev"
+				},
+				"identity": {
+					"attribution": {
+						"name": "",
+						"url": ""
+					}
+				},
+				"headers": {}
+			},
+			{
+				"target": {
+					"provider": "custom",
+					"baseUrl": "https:pi.dev"
+				},
+				"identity": {
+					"attribution": {
+						"name": "a",
+						"url": "u",
+						"categories": [
+							""
+						]
+					}
+				},
+				"headers": {}
+			},
+			{
+				"target": {
+					"provider": "custom",
+					"baseUrl": "http://pi.dev/%zz"
+				},
+				"headers": {}
+			},
+			{
+				"target": {
+					"provider": "custom",
+					"baseUrl": "http://pi.dev/%zz"
+				},
+				"identity": {
+					"attribution": {
+						"name": "pi",
+						"url": "https://pi.dev",
+						"categories": [
+							"cli-agent"
+						]
+					}
+				},
+				"headers": {}
+			},
+			{
+				"target": {
+					"provider": "custom",
+					"baseUrl": "http://pi.dev/%zz"
+				},
+				"identity": {
+					"attribution": {
+						"name": "",
+						"url": ""
+					}
+				},
+				"headers": {}
+			},
+			{
+				"target": {
+					"provider": "custom",
+					"baseUrl": "http://pi.dev/%zz"
+				},
+				"identity": {
+					"attribution": {
+						"name": "a",
+						"url": "u",
+						"categories": [
+							""
+						]
+					}
+				},
+				"headers": {}
+			},
+			{
+				"target": {
+					"provider": "custom",
+					"baseUrl": "https://pi.dev:99999/"
+				},
+				"headers": {}
+			},
+			{
+				"target": {
+					"provider": "custom",
+					"baseUrl": "https://pi.dev:99999/"
+				},
+				"identity": {
+					"attribution": {
+						"name": "pi",
+						"url": "https://pi.dev",
+						"categories": [
+							"cli-agent"
+						]
+					}
+				},
+				"headers": {}
+			},
+			{
+				"target": {
+					"provider": "custom",
+					"baseUrl": "https://pi.dev:99999/"
+				},
+				"identity": {
+					"attribution": {
+						"name": "",
+						"url": ""
+					}
+				},
+				"headers": {}
+			},
+			{
+				"target": {
+					"provider": "custom",
+					"baseUrl": "https://pi.dev:99999/"
+				},
+				"identity": {
+					"attribution": {
+						"name": "a",
+						"url": "u",
+						"categories": [
+							""
+						]
+					}
+				},
+				"headers": {}
+			},
+			{
+				"target": {
+					"provider": "custom",
+					"baseUrl": "https://evil.com%2Fpi.dev/"
+				},
+				"headers": {}
+			},
+			{
+				"target": {
+					"provider": "custom",
+					"baseUrl": "https://evil.com%2Fpi.dev/"
+				},
+				"identity": {
+					"attribution": {
+						"name": "pi",
+						"url": "https://pi.dev",
+						"categories": [
+							"cli-agent"
+						]
+					}
+				},
+				"headers": {}
+			},
+			{
+				"target": {
+					"provider": "custom",
+					"baseUrl": "https://evil.com%2Fpi.dev/"
+				},
+				"identity": {
+					"attribution": {
+						"name": "",
+						"url": ""
+					}
+				},
+				"headers": {}
+			},
+			{
+				"target": {
+					"provider": "custom",
+					"baseUrl": "https://evil.com%2Fpi.dev/"
+				},
+				"identity": {
+					"attribution": {
+						"name": "a",
+						"url": "u",
+						"categories": [
+							""
+						]
+					}
+				},
+				"headers": {}
+			},
+			{
+				"target": {
+					"provider": "custom",
+					"baseUrl": "https://RADIUS.PI%2EDEV/v1"
+				},
+				"headers": {}
+			},
+			{
+				"target": {
+					"provider": "custom",
+					"baseUrl": "https://RADIUS.PI%2EDEV/v1"
+				},
+				"identity": {
+					"attribution": {
+						"name": "pi",
+						"url": "https://pi.dev",
+						"categories": [
+							"cli-agent"
+						]
+					}
+				},
+				"headers": {}
+			},
+			{
+				"target": {
+					"provider": "custom",
+					"baseUrl": "https://RADIUS.PI%2EDEV/v1"
+				},
+				"identity": {
+					"attribution": {
+						"name": "",
+						"url": ""
+					}
+				},
+				"headers": {}
+			},
+			{
+				"target": {
+					"provider": "custom",
+					"baseUrl": "https://RADIUS.PI%2EDEV/v1"
+				},
+				"identity": {
+					"attribution": {
+						"name": "a",
+						"url": "u",
+						"categories": [
+							""
+						]
+					}
+				},
+				"headers": {}
+			},
+			{
+				"target": {
+					"provider": "custom",
+					"baseUrl": "https://ＰＩ.dev/x"
+				},
+				"headers": {}
+			},
+			{
+				"target": {
+					"provider": "custom",
+					"baseUrl": "https://ＰＩ.dev/x"
+				},
+				"identity": {
+					"attribution": {
+						"name": "pi",
+						"url": "https://pi.dev",
+						"categories": [
+							"cli-agent"
+						]
+					}
+				},
+				"headers": {}
+			},
+			{
+				"target": {
+					"provider": "custom",
+					"baseUrl": "https://ＰＩ.dev/x"
+				},
+				"identity": {
+					"attribution": {
+						"name": "",
+						"url": ""
+					}
+				},
+				"headers": {}
+			},
+			{
+				"target": {
+					"provider": "custom",
+					"baseUrl": "https://ＰＩ.dev/x"
+				},
+				"identity": {
+					"attribution": {
+						"name": "a",
+						"url": "u",
+						"categories": [
+							""
+						]
+					}
+				},
+				"headers": {}
+			},
+			{
+				"target": {
+					"provider": "custom",
+					"baseUrl": "https://opencode%2Eai/zen"
+				},
+				"headers": {}
+			},
+			{
+				"target": {
+					"provider": "custom",
+					"baseUrl": "https://opencode%2Eai/zen"
+				},
+				"identity": {
+					"attribution": {
+						"name": "pi",
+						"url": "https://pi.dev",
+						"categories": [
+							"cli-agent"
+						]
+					}
+				},
+				"headers": {
+					"x-opencode-client": "pi"
+				}
+			},
+			{
+				"target": {
+					"provider": "custom",
+					"baseUrl": "https://opencode%2Eai/zen"
+				},
+				"identity": {
+					"attribution": {
+						"name": "",
+						"url": ""
+					}
+				},
+				"headers": {
+					"x-opencode-client": ""
+				}
+			},
+			{
+				"target": {
+					"provider": "custom",
+					"baseUrl": "https://opencode%2Eai/zen"
+				},
+				"identity": {
+					"attribution": {
+						"name": "a",
+						"url": "u",
+						"categories": [
+							""
+						]
+					}
+				},
+				"headers": {
+					"x-opencode-client": "a"
+				}
+			},
+			{
+				"target": {
+					"provider": "custom",
+					"baseUrl": "https://opencode。ai/zen"
+				},
+				"headers": {}
+			},
+			{
+				"target": {
+					"provider": "custom",
+					"baseUrl": "https://opencode。ai/zen"
+				},
+				"identity": {
+					"attribution": {
+						"name": "pi",
+						"url": "https://pi.dev",
+						"categories": [
+							"cli-agent"
+						]
+					}
+				},
+				"headers": {
+					"x-opencode-client": "pi"
+				}
+			},
+			{
+				"target": {
+					"provider": "custom",
+					"baseUrl": "https://opencode。ai/zen"
+				},
+				"identity": {
+					"attribution": {
+						"name": "",
+						"url": ""
+					}
+				},
+				"headers": {
+					"x-opencode-client": ""
+				}
+			},
+			{
+				"target": {
+					"provider": "custom",
+					"baseUrl": "https://opencode。ai/zen"
+				},
+				"identity": {
+					"attribution": {
+						"name": "a",
+						"url": "u",
+						"categories": [
+							""
+						]
+					}
+				},
+				"headers": {
+					"x-opencode-client": "a"
+				}
+			},
+			{
+				"target": {
+					"provider": "custom",
+					"baseUrl": "https:opencode.ai/zen"
+				},
+				"headers": {}
+			},
+			{
+				"target": {
+					"provider": "custom",
+					"baseUrl": "https:opencode.ai/zen"
+				},
+				"identity": {
+					"attribution": {
+						"name": "pi",
+						"url": "https://pi.dev",
+						"categories": [
+							"cli-agent"
+						]
+					}
+				},
+				"headers": {
+					"x-opencode-client": "pi"
+				}
+			},
+			{
+				"target": {
+					"provider": "custom",
+					"baseUrl": "https:opencode.ai/zen"
+				},
+				"identity": {
+					"attribution": {
+						"name": "",
+						"url": ""
+					}
+				},
+				"headers": {
+					"x-opencode-client": ""
+				}
+			},
+			{
+				"target": {
+					"provider": "custom",
+					"baseUrl": "https:opencode.ai/zen"
+				},
+				"identity": {
+					"attribution": {
+						"name": "a",
+						"url": "u",
+						"categories": [
+							""
+						]
+					}
+				},
+				"headers": {
+					"x-opencode-client": "a"
+				}
+			},
+			{
+				"target": {
+					"provider": "custom",
+					"baseUrl": "https://opencode.ai:99999/zen"
+				},
+				"headers": {}
+			},
+			{
+				"target": {
+					"provider": "custom",
+					"baseUrl": "https://opencode.ai:99999/zen"
+				},
+				"identity": {
+					"attribution": {
+						"name": "pi",
+						"url": "https://pi.dev",
+						"categories": [
+							"cli-agent"
+						]
+					}
+				},
+				"headers": {}
+			},
+			{
+				"target": {
+					"provider": "custom",
+					"baseUrl": "https://opencode.ai:99999/zen"
+				},
+				"identity": {
+					"attribution": {
+						"name": "",
+						"url": ""
+					}
+				},
+				"headers": {}
+			},
+			{
+				"target": {
+					"provider": "custom",
+					"baseUrl": "https://opencode.ai:99999/zen"
+				},
+				"identity": {
+					"attribution": {
+						"name": "a",
+						"url": "u",
+						"categories": [
+							""
+						]
+					}
+				},
+				"headers": {}
+			},
+			{
+				"target": {
+					"provider": "custom",
+					"baseUrl": "https://integrate.api.nvidia.com/%zz"
+				},
+				"headers": {}
+			},
+			{
+				"target": {
+					"provider": "custom",
+					"baseUrl": "https://integrate.api.nvidia.com/%zz"
+				},
+				"identity": {
+					"attribution": {
+						"name": "pi",
+						"url": "https://pi.dev",
+						"categories": [
+							"cli-agent"
+						]
+					}
+				},
+				"headers": {
+					"X-BILLING-INVOKE-ORIGIN": "Pi"
+				}
+			},
+			{
+				"target": {
+					"provider": "custom",
+					"baseUrl": "https://integrate.api.nvidia.com/%zz"
+				},
+				"identity": {
+					"attribution": {
+						"name": "",
+						"url": ""
+					}
+				},
+				"headers": {
+					"X-BILLING-INVOKE-ORIGIN": ""
+				}
+			},
+			{
+				"target": {
+					"provider": "custom",
+					"baseUrl": "https://integrate.api.nvidia.com/%zz"
+				},
+				"identity": {
+					"attribution": {
+						"name": "a",
+						"url": "u",
+						"categories": [
+							""
+						]
+					}
+				},
+				"headers": {
+					"X-BILLING-INVOKE-ORIGIN": "A"
+				}
+			},
+			{
+				"target": {
+					"provider": "custom",
+					"baseUrl": "https://evil.com%2Fopencode.ai/"
+				},
+				"headers": {}
+			},
+			{
+				"target": {
+					"provider": "custom",
+					"baseUrl": "https://evil.com%2Fopencode.ai/"
+				},
+				"identity": {
+					"attribution": {
+						"name": "pi",
+						"url": "https://pi.dev",
+						"categories": [
+							"cli-agent"
+						]
+					}
+				},
+				"headers": {}
+			},
+			{
+				"target": {
+					"provider": "custom",
+					"baseUrl": "https://evil.com%2Fopencode.ai/"
+				},
+				"identity": {
+					"attribution": {
+						"name": "",
+						"url": ""
+					}
+				},
+				"headers": {}
+			},
+			{
+				"target": {
+					"provider": "custom",
+					"baseUrl": "https://evil.com%2Fopencode.ai/"
+				},
+				"identity": {
+					"attribution": {
+						"name": "a",
+						"url": "u",
+						"categories": [
+							""
+						]
+					}
+				},
+				"headers": {}
+			},
+			{
+				"target": {
+					"provider": "custom",
+					"baseUrl": "http://[::1]:9/v1"
+				},
+				"headers": {}
+			},
+			{
+				"target": {
+					"provider": "custom",
+					"baseUrl": "http://[::1]:9/v1"
+				},
+				"identity": {
+					"attribution": {
+						"name": "pi",
+						"url": "https://pi.dev",
+						"categories": [
+							"cli-agent"
+						]
+					}
+				},
+				"headers": {}
+			},
+			{
+				"target": {
+					"provider": "custom",
+					"baseUrl": "http://[::1]:9/v1"
+				},
+				"identity": {
+					"attribution": {
+						"name": "",
+						"url": ""
+					}
+				},
+				"headers": {}
+			},
+			{
+				"target": {
+					"provider": "custom",
+					"baseUrl": "http://[::1]:9/v1"
+				},
+				"identity": {
+					"attribution": {
+						"name": "a",
+						"url": "u",
+						"categories": [
+							""
+						]
+					}
+				},
+				"headers": {}
+			},
+			{
+				"target": {
+					"provider": "custom",
+					"baseUrl": "http://0x7f.1/v1"
+				},
+				"headers": {}
+			},
+			{
+				"target": {
+					"provider": "custom",
+					"baseUrl": "http://0x7f.1/v1"
+				},
+				"identity": {
+					"attribution": {
+						"name": "pi",
+						"url": "https://pi.dev",
+						"categories": [
+							"cli-agent"
+						]
+					}
+				},
+				"headers": {}
+			},
+			{
+				"target": {
+					"provider": "custom",
+					"baseUrl": "http://0x7f.1/v1"
+				},
+				"identity": {
+					"attribution": {
+						"name": "",
+						"url": ""
+					}
+				},
+				"headers": {}
+			},
+			{
+				"target": {
+					"provider": "custom",
+					"baseUrl": "http://0x7f.1/v1"
+				},
+				"identity": {
+					"attribution": {
+						"name": "a",
+						"url": "u",
+						"categories": [
+							""
+						]
+					}
+				},
+				"headers": {}
 			}
 		],
 		"identityHeaders": [
@@ -4460,6 +5420,1486 @@
 				"headers": {
 					"User-Agent": "pi/9.9.9 (linux; node/v22.24.0; x64)"
 				}
+			},
+			{
+				"target": {
+					"provider": "custom",
+					"baseUrl": "https://pi%2Edev/x"
+				},
+				"headers": {
+					"User-Agent": "pi/1.11.0 (linux; node/v22.24.0; x64) pi-ai"
+				}
+			},
+			{
+				"target": {
+					"provider": "custom",
+					"baseUrl": "https://pi%2Edev/x"
+				},
+				"identity": {
+					"userAgent": "short"
+				},
+				"headers": {
+					"User-Agent": "pi pi-ai"
+				}
+			},
+			{
+				"target": {
+					"provider": "custom",
+					"baseUrl": "https://pi%2Edev/x"
+				},
+				"identity": {
+					"userAgent": "short",
+					"client": "pi-coding-agent"
+				},
+				"headers": {
+					"User-Agent": "pi pi-coding-agent"
+				}
+			},
+			{
+				"target": {
+					"provider": "custom",
+					"baseUrl": "https://pi%2Edev/x"
+				},
+				"identity": {
+					"userAgent": "short",
+					"client": ""
+				},
+				"headers": {
+					"User-Agent": "pi"
+				}
+			},
+			{
+				"target": {
+					"provider": "custom",
+					"baseUrl": "https://pi%2Edev/x"
+				},
+				"identity": {
+					"userAgent": {
+						"custom": "acme/1.0"
+					},
+					"client": "pi-coding-agent"
+				},
+				"headers": {
+					"User-Agent": "acme/1.0"
+				}
+			},
+			{
+				"target": {
+					"provider": "custom",
+					"baseUrl": "https://pi%2Edev/x"
+				},
+				"identity": {
+					"version": "9.9.9",
+					"client": "pi-roam",
+					"attribution": {
+						"name": "pi",
+						"url": "https://pi.dev",
+						"categories": [
+							"cli-agent"
+						]
+					}
+				},
+				"headers": {
+					"User-Agent": "pi/9.9.9 (linux; node/v22.24.0; x64) pi-roam"
+				}
+			},
+			{
+				"target": {
+					"provider": "custom",
+					"baseUrl": "https://pi．dev/x"
+				},
+				"headers": {
+					"User-Agent": "pi/1.11.0 (linux; node/v22.24.0; x64) pi-ai"
+				}
+			},
+			{
+				"target": {
+					"provider": "custom",
+					"baseUrl": "https://pi．dev/x"
+				},
+				"identity": {
+					"userAgent": "short"
+				},
+				"headers": {
+					"User-Agent": "pi pi-ai"
+				}
+			},
+			{
+				"target": {
+					"provider": "custom",
+					"baseUrl": "https://pi．dev/x"
+				},
+				"identity": {
+					"userAgent": "short",
+					"client": "pi-coding-agent"
+				},
+				"headers": {
+					"User-Agent": "pi pi-coding-agent"
+				}
+			},
+			{
+				"target": {
+					"provider": "custom",
+					"baseUrl": "https://pi．dev/x"
+				},
+				"identity": {
+					"userAgent": "short",
+					"client": ""
+				},
+				"headers": {
+					"User-Agent": "pi"
+				}
+			},
+			{
+				"target": {
+					"provider": "custom",
+					"baseUrl": "https://pi．dev/x"
+				},
+				"identity": {
+					"userAgent": {
+						"custom": "acme/1.0"
+					},
+					"client": "pi-coding-agent"
+				},
+				"headers": {
+					"User-Agent": "acme/1.0"
+				}
+			},
+			{
+				"target": {
+					"provider": "custom",
+					"baseUrl": "https://pi．dev/x"
+				},
+				"identity": {
+					"version": "9.9.9",
+					"client": "pi-roam",
+					"attribution": {
+						"name": "pi",
+						"url": "https://pi.dev",
+						"categories": [
+							"cli-agent"
+						]
+					}
+				},
+				"headers": {
+					"User-Agent": "pi/9.9.9 (linux; node/v22.24.0; x64) pi-roam"
+				}
+			},
+			{
+				"target": {
+					"provider": "custom",
+					"baseUrl": "https://pi。dev/x"
+				},
+				"headers": {
+					"User-Agent": "pi/1.11.0 (linux; node/v22.24.0; x64) pi-ai"
+				}
+			},
+			{
+				"target": {
+					"provider": "custom",
+					"baseUrl": "https://pi。dev/x"
+				},
+				"identity": {
+					"userAgent": "short"
+				},
+				"headers": {
+					"User-Agent": "pi pi-ai"
+				}
+			},
+			{
+				"target": {
+					"provider": "custom",
+					"baseUrl": "https://pi。dev/x"
+				},
+				"identity": {
+					"userAgent": "short",
+					"client": "pi-coding-agent"
+				},
+				"headers": {
+					"User-Agent": "pi pi-coding-agent"
+				}
+			},
+			{
+				"target": {
+					"provider": "custom",
+					"baseUrl": "https://pi。dev/x"
+				},
+				"identity": {
+					"userAgent": "short",
+					"client": ""
+				},
+				"headers": {
+					"User-Agent": "pi"
+				}
+			},
+			{
+				"target": {
+					"provider": "custom",
+					"baseUrl": "https://pi。dev/x"
+				},
+				"identity": {
+					"userAgent": {
+						"custom": "acme/1.0"
+					},
+					"client": "pi-coding-agent"
+				},
+				"headers": {
+					"User-Agent": "acme/1.0"
+				}
+			},
+			{
+				"target": {
+					"provider": "custom",
+					"baseUrl": "https://pi。dev/x"
+				},
+				"identity": {
+					"version": "9.9.9",
+					"client": "pi-roam",
+					"attribution": {
+						"name": "pi",
+						"url": "https://pi.dev",
+						"categories": [
+							"cli-agent"
+						]
+					}
+				},
+				"headers": {
+					"User-Agent": "pi/9.9.9 (linux; node/v22.24.0; x64) pi-roam"
+				}
+			},
+			{
+				"target": {
+					"provider": "custom",
+					"baseUrl": "https://pi­.dev/x"
+				},
+				"headers": {
+					"User-Agent": "pi/1.11.0 (linux; node/v22.24.0; x64) pi-ai"
+				}
+			},
+			{
+				"target": {
+					"provider": "custom",
+					"baseUrl": "https://pi­.dev/x"
+				},
+				"identity": {
+					"userAgent": "short"
+				},
+				"headers": {
+					"User-Agent": "pi pi-ai"
+				}
+			},
+			{
+				"target": {
+					"provider": "custom",
+					"baseUrl": "https://pi­.dev/x"
+				},
+				"identity": {
+					"userAgent": "short",
+					"client": "pi-coding-agent"
+				},
+				"headers": {
+					"User-Agent": "pi pi-coding-agent"
+				}
+			},
+			{
+				"target": {
+					"provider": "custom",
+					"baseUrl": "https://pi­.dev/x"
+				},
+				"identity": {
+					"userAgent": "short",
+					"client": ""
+				},
+				"headers": {
+					"User-Agent": "pi"
+				}
+			},
+			{
+				"target": {
+					"provider": "custom",
+					"baseUrl": "https://pi­.dev/x"
+				},
+				"identity": {
+					"userAgent": {
+						"custom": "acme/1.0"
+					},
+					"client": "pi-coding-agent"
+				},
+				"headers": {
+					"User-Agent": "acme/1.0"
+				}
+			},
+			{
+				"target": {
+					"provider": "custom",
+					"baseUrl": "https://pi­.dev/x"
+				},
+				"identity": {
+					"version": "9.9.9",
+					"client": "pi-roam",
+					"attribution": {
+						"name": "pi",
+						"url": "https://pi.dev",
+						"categories": [
+							"cli-agent"
+						]
+					}
+				},
+				"headers": {
+					"User-Agent": "pi/9.9.9 (linux; node/v22.24.0; x64) pi-roam"
+				}
+			},
+			{
+				"target": {
+					"provider": "custom",
+					"baseUrl": "https:pi.dev"
+				},
+				"headers": {
+					"User-Agent": "pi/1.11.0 (linux; node/v22.24.0; x64) pi-ai"
+				}
+			},
+			{
+				"target": {
+					"provider": "custom",
+					"baseUrl": "https:pi.dev"
+				},
+				"identity": {
+					"userAgent": "short"
+				},
+				"headers": {
+					"User-Agent": "pi pi-ai"
+				}
+			},
+			{
+				"target": {
+					"provider": "custom",
+					"baseUrl": "https:pi.dev"
+				},
+				"identity": {
+					"userAgent": "short",
+					"client": "pi-coding-agent"
+				},
+				"headers": {
+					"User-Agent": "pi pi-coding-agent"
+				}
+			},
+			{
+				"target": {
+					"provider": "custom",
+					"baseUrl": "https:pi.dev"
+				},
+				"identity": {
+					"userAgent": "short",
+					"client": ""
+				},
+				"headers": {
+					"User-Agent": "pi"
+				}
+			},
+			{
+				"target": {
+					"provider": "custom",
+					"baseUrl": "https:pi.dev"
+				},
+				"identity": {
+					"userAgent": {
+						"custom": "acme/1.0"
+					},
+					"client": "pi-coding-agent"
+				},
+				"headers": {
+					"User-Agent": "acme/1.0"
+				}
+			},
+			{
+				"target": {
+					"provider": "custom",
+					"baseUrl": "https:pi.dev"
+				},
+				"identity": {
+					"version": "9.9.9",
+					"client": "pi-roam",
+					"attribution": {
+						"name": "pi",
+						"url": "https://pi.dev",
+						"categories": [
+							"cli-agent"
+						]
+					}
+				},
+				"headers": {
+					"User-Agent": "pi/9.9.9 (linux; node/v22.24.0; x64) pi-roam"
+				}
+			},
+			{
+				"target": {
+					"provider": "custom",
+					"baseUrl": "http://pi.dev/%zz"
+				},
+				"headers": {
+					"User-Agent": "pi/1.11.0 (linux; node/v22.24.0; x64) pi-ai"
+				}
+			},
+			{
+				"target": {
+					"provider": "custom",
+					"baseUrl": "http://pi.dev/%zz"
+				},
+				"identity": {
+					"userAgent": "short"
+				},
+				"headers": {
+					"User-Agent": "pi pi-ai"
+				}
+			},
+			{
+				"target": {
+					"provider": "custom",
+					"baseUrl": "http://pi.dev/%zz"
+				},
+				"identity": {
+					"userAgent": "short",
+					"client": "pi-coding-agent"
+				},
+				"headers": {
+					"User-Agent": "pi pi-coding-agent"
+				}
+			},
+			{
+				"target": {
+					"provider": "custom",
+					"baseUrl": "http://pi.dev/%zz"
+				},
+				"identity": {
+					"userAgent": "short",
+					"client": ""
+				},
+				"headers": {
+					"User-Agent": "pi"
+				}
+			},
+			{
+				"target": {
+					"provider": "custom",
+					"baseUrl": "http://pi.dev/%zz"
+				},
+				"identity": {
+					"userAgent": {
+						"custom": "acme/1.0"
+					},
+					"client": "pi-coding-agent"
+				},
+				"headers": {
+					"User-Agent": "acme/1.0"
+				}
+			},
+			{
+				"target": {
+					"provider": "custom",
+					"baseUrl": "http://pi.dev/%zz"
+				},
+				"identity": {
+					"version": "9.9.9",
+					"client": "pi-roam",
+					"attribution": {
+						"name": "pi",
+						"url": "https://pi.dev",
+						"categories": [
+							"cli-agent"
+						]
+					}
+				},
+				"headers": {
+					"User-Agent": "pi/9.9.9 (linux; node/v22.24.0; x64) pi-roam"
+				}
+			},
+			{
+				"target": {
+					"provider": "custom",
+					"baseUrl": "https://pi.dev:99999/"
+				},
+				"headers": {
+					"User-Agent": "pi/1.11.0 (linux; node/v22.24.0; x64)"
+				}
+			},
+			{
+				"target": {
+					"provider": "custom",
+					"baseUrl": "https://pi.dev:99999/"
+				},
+				"identity": {
+					"userAgent": "short"
+				},
+				"headers": {
+					"User-Agent": "pi"
+				}
+			},
+			{
+				"target": {
+					"provider": "custom",
+					"baseUrl": "https://pi.dev:99999/"
+				},
+				"identity": {
+					"userAgent": "short",
+					"client": "pi-coding-agent"
+				},
+				"headers": {
+					"User-Agent": "pi"
+				}
+			},
+			{
+				"target": {
+					"provider": "custom",
+					"baseUrl": "https://pi.dev:99999/"
+				},
+				"identity": {
+					"userAgent": "short",
+					"client": ""
+				},
+				"headers": {
+					"User-Agent": "pi"
+				}
+			},
+			{
+				"target": {
+					"provider": "custom",
+					"baseUrl": "https://pi.dev:99999/"
+				},
+				"identity": {
+					"userAgent": {
+						"custom": "acme/1.0"
+					},
+					"client": "pi-coding-agent"
+				},
+				"headers": {
+					"User-Agent": "acme/1.0"
+				}
+			},
+			{
+				"target": {
+					"provider": "custom",
+					"baseUrl": "https://pi.dev:99999/"
+				},
+				"identity": {
+					"version": "9.9.9",
+					"client": "pi-roam",
+					"attribution": {
+						"name": "pi",
+						"url": "https://pi.dev",
+						"categories": [
+							"cli-agent"
+						]
+					}
+				},
+				"headers": {
+					"User-Agent": "pi/9.9.9 (linux; node/v22.24.0; x64)"
+				}
+			},
+			{
+				"target": {
+					"provider": "custom",
+					"baseUrl": "https://evil.com%2Fpi.dev/"
+				},
+				"headers": {
+					"User-Agent": "pi/1.11.0 (linux; node/v22.24.0; x64)"
+				}
+			},
+			{
+				"target": {
+					"provider": "custom",
+					"baseUrl": "https://evil.com%2Fpi.dev/"
+				},
+				"identity": {
+					"userAgent": "short"
+				},
+				"headers": {
+					"User-Agent": "pi"
+				}
+			},
+			{
+				"target": {
+					"provider": "custom",
+					"baseUrl": "https://evil.com%2Fpi.dev/"
+				},
+				"identity": {
+					"userAgent": "short",
+					"client": "pi-coding-agent"
+				},
+				"headers": {
+					"User-Agent": "pi"
+				}
+			},
+			{
+				"target": {
+					"provider": "custom",
+					"baseUrl": "https://evil.com%2Fpi.dev/"
+				},
+				"identity": {
+					"userAgent": "short",
+					"client": ""
+				},
+				"headers": {
+					"User-Agent": "pi"
+				}
+			},
+			{
+				"target": {
+					"provider": "custom",
+					"baseUrl": "https://evil.com%2Fpi.dev/"
+				},
+				"identity": {
+					"userAgent": {
+						"custom": "acme/1.0"
+					},
+					"client": "pi-coding-agent"
+				},
+				"headers": {
+					"User-Agent": "acme/1.0"
+				}
+			},
+			{
+				"target": {
+					"provider": "custom",
+					"baseUrl": "https://evil.com%2Fpi.dev/"
+				},
+				"identity": {
+					"version": "9.9.9",
+					"client": "pi-roam",
+					"attribution": {
+						"name": "pi",
+						"url": "https://pi.dev",
+						"categories": [
+							"cli-agent"
+						]
+					}
+				},
+				"headers": {
+					"User-Agent": "pi/9.9.9 (linux; node/v22.24.0; x64)"
+				}
+			},
+			{
+				"target": {
+					"provider": "custom",
+					"baseUrl": "https://RADIUS.PI%2EDEV/v1"
+				},
+				"headers": {
+					"User-Agent": "pi/1.11.0 (linux; node/v22.24.0; x64) pi-ai"
+				}
+			},
+			{
+				"target": {
+					"provider": "custom",
+					"baseUrl": "https://RADIUS.PI%2EDEV/v1"
+				},
+				"identity": {
+					"userAgent": "short"
+				},
+				"headers": {
+					"User-Agent": "pi pi-ai"
+				}
+			},
+			{
+				"target": {
+					"provider": "custom",
+					"baseUrl": "https://RADIUS.PI%2EDEV/v1"
+				},
+				"identity": {
+					"userAgent": "short",
+					"client": "pi-coding-agent"
+				},
+				"headers": {
+					"User-Agent": "pi pi-coding-agent"
+				}
+			},
+			{
+				"target": {
+					"provider": "custom",
+					"baseUrl": "https://RADIUS.PI%2EDEV/v1"
+				},
+				"identity": {
+					"userAgent": "short",
+					"client": ""
+				},
+				"headers": {
+					"User-Agent": "pi"
+				}
+			},
+			{
+				"target": {
+					"provider": "custom",
+					"baseUrl": "https://RADIUS.PI%2EDEV/v1"
+				},
+				"identity": {
+					"userAgent": {
+						"custom": "acme/1.0"
+					},
+					"client": "pi-coding-agent"
+				},
+				"headers": {
+					"User-Agent": "acme/1.0"
+				}
+			},
+			{
+				"target": {
+					"provider": "custom",
+					"baseUrl": "https://RADIUS.PI%2EDEV/v1"
+				},
+				"identity": {
+					"version": "9.9.9",
+					"client": "pi-roam",
+					"attribution": {
+						"name": "pi",
+						"url": "https://pi.dev",
+						"categories": [
+							"cli-agent"
+						]
+					}
+				},
+				"headers": {
+					"User-Agent": "pi/9.9.9 (linux; node/v22.24.0; x64) pi-roam"
+				}
+			},
+			{
+				"target": {
+					"provider": "custom",
+					"baseUrl": "https://ＰＩ.dev/x"
+				},
+				"headers": {
+					"User-Agent": "pi/1.11.0 (linux; node/v22.24.0; x64) pi-ai"
+				}
+			},
+			{
+				"target": {
+					"provider": "custom",
+					"baseUrl": "https://ＰＩ.dev/x"
+				},
+				"identity": {
+					"userAgent": "short"
+				},
+				"headers": {
+					"User-Agent": "pi pi-ai"
+				}
+			},
+			{
+				"target": {
+					"provider": "custom",
+					"baseUrl": "https://ＰＩ.dev/x"
+				},
+				"identity": {
+					"userAgent": "short",
+					"client": "pi-coding-agent"
+				},
+				"headers": {
+					"User-Agent": "pi pi-coding-agent"
+				}
+			},
+			{
+				"target": {
+					"provider": "custom",
+					"baseUrl": "https://ＰＩ.dev/x"
+				},
+				"identity": {
+					"userAgent": "short",
+					"client": ""
+				},
+				"headers": {
+					"User-Agent": "pi"
+				}
+			},
+			{
+				"target": {
+					"provider": "custom",
+					"baseUrl": "https://ＰＩ.dev/x"
+				},
+				"identity": {
+					"userAgent": {
+						"custom": "acme/1.0"
+					},
+					"client": "pi-coding-agent"
+				},
+				"headers": {
+					"User-Agent": "acme/1.0"
+				}
+			},
+			{
+				"target": {
+					"provider": "custom",
+					"baseUrl": "https://ＰＩ.dev/x"
+				},
+				"identity": {
+					"version": "9.9.9",
+					"client": "pi-roam",
+					"attribution": {
+						"name": "pi",
+						"url": "https://pi.dev",
+						"categories": [
+							"cli-agent"
+						]
+					}
+				},
+				"headers": {
+					"User-Agent": "pi/9.9.9 (linux; node/v22.24.0; x64) pi-roam"
+				}
+			},
+			{
+				"target": {
+					"provider": "custom",
+					"baseUrl": "https://opencode%2Eai/zen"
+				},
+				"headers": {
+					"User-Agent": "pi/1.11.0 (linux; node/v22.24.0; x64)"
+				}
+			},
+			{
+				"target": {
+					"provider": "custom",
+					"baseUrl": "https://opencode%2Eai/zen"
+				},
+				"identity": {
+					"userAgent": "short"
+				},
+				"headers": {
+					"User-Agent": "pi"
+				}
+			},
+			{
+				"target": {
+					"provider": "custom",
+					"baseUrl": "https://opencode%2Eai/zen"
+				},
+				"identity": {
+					"userAgent": "short",
+					"client": "pi-coding-agent"
+				},
+				"headers": {
+					"User-Agent": "pi"
+				}
+			},
+			{
+				"target": {
+					"provider": "custom",
+					"baseUrl": "https://opencode%2Eai/zen"
+				},
+				"identity": {
+					"userAgent": "short",
+					"client": ""
+				},
+				"headers": {
+					"User-Agent": "pi"
+				}
+			},
+			{
+				"target": {
+					"provider": "custom",
+					"baseUrl": "https://opencode%2Eai/zen"
+				},
+				"identity": {
+					"userAgent": {
+						"custom": "acme/1.0"
+					},
+					"client": "pi-coding-agent"
+				},
+				"headers": {
+					"User-Agent": "acme/1.0"
+				}
+			},
+			{
+				"target": {
+					"provider": "custom",
+					"baseUrl": "https://opencode%2Eai/zen"
+				},
+				"identity": {
+					"version": "9.9.9",
+					"client": "pi-roam",
+					"attribution": {
+						"name": "pi",
+						"url": "https://pi.dev",
+						"categories": [
+							"cli-agent"
+						]
+					}
+				},
+				"headers": {
+					"User-Agent": "pi/9.9.9 (linux; node/v22.24.0; x64)",
+					"x-opencode-client": "pi"
+				}
+			},
+			{
+				"target": {
+					"provider": "custom",
+					"baseUrl": "https://opencode。ai/zen"
+				},
+				"headers": {
+					"User-Agent": "pi/1.11.0 (linux; node/v22.24.0; x64)"
+				}
+			},
+			{
+				"target": {
+					"provider": "custom",
+					"baseUrl": "https://opencode。ai/zen"
+				},
+				"identity": {
+					"userAgent": "short"
+				},
+				"headers": {
+					"User-Agent": "pi"
+				}
+			},
+			{
+				"target": {
+					"provider": "custom",
+					"baseUrl": "https://opencode。ai/zen"
+				},
+				"identity": {
+					"userAgent": "short",
+					"client": "pi-coding-agent"
+				},
+				"headers": {
+					"User-Agent": "pi"
+				}
+			},
+			{
+				"target": {
+					"provider": "custom",
+					"baseUrl": "https://opencode。ai/zen"
+				},
+				"identity": {
+					"userAgent": "short",
+					"client": ""
+				},
+				"headers": {
+					"User-Agent": "pi"
+				}
+			},
+			{
+				"target": {
+					"provider": "custom",
+					"baseUrl": "https://opencode。ai/zen"
+				},
+				"identity": {
+					"userAgent": {
+						"custom": "acme/1.0"
+					},
+					"client": "pi-coding-agent"
+				},
+				"headers": {
+					"User-Agent": "acme/1.0"
+				}
+			},
+			{
+				"target": {
+					"provider": "custom",
+					"baseUrl": "https://opencode。ai/zen"
+				},
+				"identity": {
+					"version": "9.9.9",
+					"client": "pi-roam",
+					"attribution": {
+						"name": "pi",
+						"url": "https://pi.dev",
+						"categories": [
+							"cli-agent"
+						]
+					}
+				},
+				"headers": {
+					"User-Agent": "pi/9.9.9 (linux; node/v22.24.0; x64)",
+					"x-opencode-client": "pi"
+				}
+			},
+			{
+				"target": {
+					"provider": "custom",
+					"baseUrl": "https:opencode.ai/zen"
+				},
+				"headers": {
+					"User-Agent": "pi/1.11.0 (linux; node/v22.24.0; x64)"
+				}
+			},
+			{
+				"target": {
+					"provider": "custom",
+					"baseUrl": "https:opencode.ai/zen"
+				},
+				"identity": {
+					"userAgent": "short"
+				},
+				"headers": {
+					"User-Agent": "pi"
+				}
+			},
+			{
+				"target": {
+					"provider": "custom",
+					"baseUrl": "https:opencode.ai/zen"
+				},
+				"identity": {
+					"userAgent": "short",
+					"client": "pi-coding-agent"
+				},
+				"headers": {
+					"User-Agent": "pi"
+				}
+			},
+			{
+				"target": {
+					"provider": "custom",
+					"baseUrl": "https:opencode.ai/zen"
+				},
+				"identity": {
+					"userAgent": "short",
+					"client": ""
+				},
+				"headers": {
+					"User-Agent": "pi"
+				}
+			},
+			{
+				"target": {
+					"provider": "custom",
+					"baseUrl": "https:opencode.ai/zen"
+				},
+				"identity": {
+					"userAgent": {
+						"custom": "acme/1.0"
+					},
+					"client": "pi-coding-agent"
+				},
+				"headers": {
+					"User-Agent": "acme/1.0"
+				}
+			},
+			{
+				"target": {
+					"provider": "custom",
+					"baseUrl": "https:opencode.ai/zen"
+				},
+				"identity": {
+					"version": "9.9.9",
+					"client": "pi-roam",
+					"attribution": {
+						"name": "pi",
+						"url": "https://pi.dev",
+						"categories": [
+							"cli-agent"
+						]
+					}
+				},
+				"headers": {
+					"User-Agent": "pi/9.9.9 (linux; node/v22.24.0; x64)",
+					"x-opencode-client": "pi"
+				}
+			},
+			{
+				"target": {
+					"provider": "custom",
+					"baseUrl": "https://opencode.ai:99999/zen"
+				},
+				"headers": {
+					"User-Agent": "pi/1.11.0 (linux; node/v22.24.0; x64)"
+				}
+			},
+			{
+				"target": {
+					"provider": "custom",
+					"baseUrl": "https://opencode.ai:99999/zen"
+				},
+				"identity": {
+					"userAgent": "short"
+				},
+				"headers": {
+					"User-Agent": "pi"
+				}
+			},
+			{
+				"target": {
+					"provider": "custom",
+					"baseUrl": "https://opencode.ai:99999/zen"
+				},
+				"identity": {
+					"userAgent": "short",
+					"client": "pi-coding-agent"
+				},
+				"headers": {
+					"User-Agent": "pi"
+				}
+			},
+			{
+				"target": {
+					"provider": "custom",
+					"baseUrl": "https://opencode.ai:99999/zen"
+				},
+				"identity": {
+					"userAgent": "short",
+					"client": ""
+				},
+				"headers": {
+					"User-Agent": "pi"
+				}
+			},
+			{
+				"target": {
+					"provider": "custom",
+					"baseUrl": "https://opencode.ai:99999/zen"
+				},
+				"identity": {
+					"userAgent": {
+						"custom": "acme/1.0"
+					},
+					"client": "pi-coding-agent"
+				},
+				"headers": {
+					"User-Agent": "acme/1.0"
+				}
+			},
+			{
+				"target": {
+					"provider": "custom",
+					"baseUrl": "https://opencode.ai:99999/zen"
+				},
+				"identity": {
+					"version": "9.9.9",
+					"client": "pi-roam",
+					"attribution": {
+						"name": "pi",
+						"url": "https://pi.dev",
+						"categories": [
+							"cli-agent"
+						]
+					}
+				},
+				"headers": {
+					"User-Agent": "pi/9.9.9 (linux; node/v22.24.0; x64)"
+				}
+			},
+			{
+				"target": {
+					"provider": "custom",
+					"baseUrl": "https://integrate.api.nvidia.com/%zz"
+				},
+				"headers": {
+					"User-Agent": "pi/1.11.0 (linux; node/v22.24.0; x64)"
+				}
+			},
+			{
+				"target": {
+					"provider": "custom",
+					"baseUrl": "https://integrate.api.nvidia.com/%zz"
+				},
+				"identity": {
+					"userAgent": "short"
+				},
+				"headers": {
+					"User-Agent": "pi"
+				}
+			},
+			{
+				"target": {
+					"provider": "custom",
+					"baseUrl": "https://integrate.api.nvidia.com/%zz"
+				},
+				"identity": {
+					"userAgent": "short",
+					"client": "pi-coding-agent"
+				},
+				"headers": {
+					"User-Agent": "pi"
+				}
+			},
+			{
+				"target": {
+					"provider": "custom",
+					"baseUrl": "https://integrate.api.nvidia.com/%zz"
+				},
+				"identity": {
+					"userAgent": "short",
+					"client": ""
+				},
+				"headers": {
+					"User-Agent": "pi"
+				}
+			},
+			{
+				"target": {
+					"provider": "custom",
+					"baseUrl": "https://integrate.api.nvidia.com/%zz"
+				},
+				"identity": {
+					"userAgent": {
+						"custom": "acme/1.0"
+					},
+					"client": "pi-coding-agent"
+				},
+				"headers": {
+					"User-Agent": "acme/1.0"
+				}
+			},
+			{
+				"target": {
+					"provider": "custom",
+					"baseUrl": "https://integrate.api.nvidia.com/%zz"
+				},
+				"identity": {
+					"version": "9.9.9",
+					"client": "pi-roam",
+					"attribution": {
+						"name": "pi",
+						"url": "https://pi.dev",
+						"categories": [
+							"cli-agent"
+						]
+					}
+				},
+				"headers": {
+					"User-Agent": "pi/9.9.9 (linux; node/v22.24.0; x64)",
+					"X-BILLING-INVOKE-ORIGIN": "Pi"
+				}
+			},
+			{
+				"target": {
+					"provider": "custom",
+					"baseUrl": "https://evil.com%2Fopencode.ai/"
+				},
+				"headers": {
+					"User-Agent": "pi/1.11.0 (linux; node/v22.24.0; x64)"
+				}
+			},
+			{
+				"target": {
+					"provider": "custom",
+					"baseUrl": "https://evil.com%2Fopencode.ai/"
+				},
+				"identity": {
+					"userAgent": "short"
+				},
+				"headers": {
+					"User-Agent": "pi"
+				}
+			},
+			{
+				"target": {
+					"provider": "custom",
+					"baseUrl": "https://evil.com%2Fopencode.ai/"
+				},
+				"identity": {
+					"userAgent": "short",
+					"client": "pi-coding-agent"
+				},
+				"headers": {
+					"User-Agent": "pi"
+				}
+			},
+			{
+				"target": {
+					"provider": "custom",
+					"baseUrl": "https://evil.com%2Fopencode.ai/"
+				},
+				"identity": {
+					"userAgent": "short",
+					"client": ""
+				},
+				"headers": {
+					"User-Agent": "pi"
+				}
+			},
+			{
+				"target": {
+					"provider": "custom",
+					"baseUrl": "https://evil.com%2Fopencode.ai/"
+				},
+				"identity": {
+					"userAgent": {
+						"custom": "acme/1.0"
+					},
+					"client": "pi-coding-agent"
+				},
+				"headers": {
+					"User-Agent": "acme/1.0"
+				}
+			},
+			{
+				"target": {
+					"provider": "custom",
+					"baseUrl": "https://evil.com%2Fopencode.ai/"
+				},
+				"identity": {
+					"version": "9.9.9",
+					"client": "pi-roam",
+					"attribution": {
+						"name": "pi",
+						"url": "https://pi.dev",
+						"categories": [
+							"cli-agent"
+						]
+					}
+				},
+				"headers": {
+					"User-Agent": "pi/9.9.9 (linux; node/v22.24.0; x64)"
+				}
+			},
+			{
+				"target": {
+					"provider": "custom",
+					"baseUrl": "http://[::1]:9/v1"
+				},
+				"headers": {
+					"User-Agent": "pi/1.11.0 (linux; node/v22.24.0; x64)"
+				}
+			},
+			{
+				"target": {
+					"provider": "custom",
+					"baseUrl": "http://[::1]:9/v1"
+				},
+				"identity": {
+					"userAgent": "short"
+				},
+				"headers": {
+					"User-Agent": "pi"
+				}
+			},
+			{
+				"target": {
+					"provider": "custom",
+					"baseUrl": "http://[::1]:9/v1"
+				},
+				"identity": {
+					"userAgent": "short",
+					"client": "pi-coding-agent"
+				},
+				"headers": {
+					"User-Agent": "pi"
+				}
+			},
+			{
+				"target": {
+					"provider": "custom",
+					"baseUrl": "http://[::1]:9/v1"
+				},
+				"identity": {
+					"userAgent": "short",
+					"client": ""
+				},
+				"headers": {
+					"User-Agent": "pi"
+				}
+			},
+			{
+				"target": {
+					"provider": "custom",
+					"baseUrl": "http://[::1]:9/v1"
+				},
+				"identity": {
+					"userAgent": {
+						"custom": "acme/1.0"
+					},
+					"client": "pi-coding-agent"
+				},
+				"headers": {
+					"User-Agent": "acme/1.0"
+				}
+			},
+			{
+				"target": {
+					"provider": "custom",
+					"baseUrl": "http://[::1]:9/v1"
+				},
+				"identity": {
+					"version": "9.9.9",
+					"client": "pi-roam",
+					"attribution": {
+						"name": "pi",
+						"url": "https://pi.dev",
+						"categories": [
+							"cli-agent"
+						]
+					}
+				},
+				"headers": {
+					"User-Agent": "pi/9.9.9 (linux; node/v22.24.0; x64)"
+				}
+			},
+			{
+				"target": {
+					"provider": "custom",
+					"baseUrl": "http://0x7f.1/v1"
+				},
+				"headers": {
+					"User-Agent": "pi/1.11.0 (linux; node/v22.24.0; x64)"
+				}
+			},
+			{
+				"target": {
+					"provider": "custom",
+					"baseUrl": "http://0x7f.1/v1"
+				},
+				"identity": {
+					"userAgent": "short"
+				},
+				"headers": {
+					"User-Agent": "pi"
+				}
+			},
+			{
+				"target": {
+					"provider": "custom",
+					"baseUrl": "http://0x7f.1/v1"
+				},
+				"identity": {
+					"userAgent": "short",
+					"client": "pi-coding-agent"
+				},
+				"headers": {
+					"User-Agent": "pi"
+				}
+			},
+			{
+				"target": {
+					"provider": "custom",
+					"baseUrl": "http://0x7f.1/v1"
+				},
+				"identity": {
+					"userAgent": "short",
+					"client": ""
+				},
+				"headers": {
+					"User-Agent": "pi"
+				}
+			},
+			{
+				"target": {
+					"provider": "custom",
+					"baseUrl": "http://0x7f.1/v1"
+				},
+				"identity": {
+					"userAgent": {
+						"custom": "acme/1.0"
+					},
+					"client": "pi-coding-agent"
+				},
+				"headers": {
+					"User-Agent": "acme/1.0"
+				}
+			},
+			{
+				"target": {
+					"provider": "custom",
+					"baseUrl": "http://0x7f.1/v1"
+				},
+				"identity": {
+					"version": "9.9.9",
+					"client": "pi-roam",
+					"attribution": {
+						"name": "pi",
+						"url": "https://pi.dev",
+						"categories": [
+							"cli-agent"
+						]
+					}
+				},
+				"headers": {
+					"User-Agent": "pi/9.9.9 (linux; node/v22.24.0; x64)"
+				}
 			}
 		],
 		"session": [
@@ -4613,6 +7053,138 @@
 				"target": {
 					"provider": "",
 					"baseUrl": ""
+				},
+				"headers": null
+			},
+			{
+				"target": {
+					"provider": "custom",
+					"baseUrl": "https://pi%2Edev/x"
+				},
+				"headers": null
+			},
+			{
+				"target": {
+					"provider": "custom",
+					"baseUrl": "https://pi．dev/x"
+				},
+				"headers": null
+			},
+			{
+				"target": {
+					"provider": "custom",
+					"baseUrl": "https://pi。dev/x"
+				},
+				"headers": null
+			},
+			{
+				"target": {
+					"provider": "custom",
+					"baseUrl": "https://pi­.dev/x"
+				},
+				"headers": null
+			},
+			{
+				"target": {
+					"provider": "custom",
+					"baseUrl": "https:pi.dev"
+				},
+				"headers": null
+			},
+			{
+				"target": {
+					"provider": "custom",
+					"baseUrl": "http://pi.dev/%zz"
+				},
+				"headers": null
+			},
+			{
+				"target": {
+					"provider": "custom",
+					"baseUrl": "https://pi.dev:99999/"
+				},
+				"headers": null
+			},
+			{
+				"target": {
+					"provider": "custom",
+					"baseUrl": "https://evil.com%2Fpi.dev/"
+				},
+				"headers": null
+			},
+			{
+				"target": {
+					"provider": "custom",
+					"baseUrl": "https://RADIUS.PI%2EDEV/v1"
+				},
+				"headers": null
+			},
+			{
+				"target": {
+					"provider": "custom",
+					"baseUrl": "https://ＰＩ.dev/x"
+				},
+				"headers": null
+			},
+			{
+				"target": {
+					"provider": "custom",
+					"baseUrl": "https://opencode%2Eai/zen"
+				},
+				"headers": {
+					"x-opencode-session": "s"
+				}
+			},
+			{
+				"target": {
+					"provider": "custom",
+					"baseUrl": "https://opencode。ai/zen"
+				},
+				"headers": {
+					"x-opencode-session": "s"
+				}
+			},
+			{
+				"target": {
+					"provider": "custom",
+					"baseUrl": "https:opencode.ai/zen"
+				},
+				"headers": {
+					"x-opencode-session": "s"
+				}
+			},
+			{
+				"target": {
+					"provider": "custom",
+					"baseUrl": "https://opencode.ai:99999/zen"
+				},
+				"headers": null
+			},
+			{
+				"target": {
+					"provider": "custom",
+					"baseUrl": "https://integrate.api.nvidia.com/%zz"
+				},
+				"headers": null
+			},
+			{
+				"target": {
+					"provider": "custom",
+					"baseUrl": "https://evil.com%2Fopencode.ai/"
+				},
+				"headers": null
+			},
+			{
+				"target": {
+					"provider": "custom",
+					"baseUrl": "http://[::1]:9/v1"
+				},
+				"headers": null
+			},
+			{
+				"target": {
+					"provider": "custom",
+					"baseUrl": "http://0x7f.1/v1"
 				},
 				"headers": null
 			}
