@@ -765,10 +765,11 @@ func StreamAnthropic(ctx context.Context, model *ai.Model, req ai.TranscriptCont
 			fail(errOperationAborted)
 			return
 		}
-		// A session whose strict tools Claude already rejected for its limits
-		// sends its strict:"prefer" tools non-strict from the start (upstream
-		// 45344bd3a); a request without a session tries strict every time.
-		disablePreferredStrictTools := strictToolLimitSessions.exceeded(opts.SessionID)
+		// A session whose strict tools Claude already rejected or could not
+		// follow sends its strict:"prefer" tools non-strict from the start
+		// (upstream 45344bd3a, 0f4cef67b); a request without a session tries
+		// strict every time.
+		disablePreferredStrictTools := strictToolRejectedSessions.rejected(opts.SessionID)
 		params, hasPreferredStrictTools, err := prepare(disablePreferredStrictTools)
 		if err != nil {
 			fail(err)
@@ -911,18 +912,21 @@ func StreamAnthropic(ctx context.Context, model *ai.Model, req ai.TranscriptCont
 				fail(err)
 				return
 			}
-			if (ctx != nil && ctx.Err() != nil) || disablePreferredStrictTools || !hasPreferredStrictTools ||
-				!isAnthropicStrictToolLimitError(rejected.status, rejected.body, rejected.message) {
+			var reason strictToolRejectionReason
+			if (ctx == nil || ctx.Err() == nil) && !disablePreferredStrictTools && hasPreferredStrictTools {
+				reason = anthropicStrictToolRejectionReason(rejected.status, rejected.body, rejected.message)
+			}
+			if reason == "" {
 				fail(errors.New(rejected.message))
 				return
 			}
 			disablePreferredStrictTools = true
-			strictToolLimitSessions.mark(opts.SessionID)
+			strictToolRejectedSessions.markRejected(opts.SessionID)
 			output.Diagnostics = append(output.Diagnostics, ai.Diagnostic{
 				Type:      "anthropic_strict_tools_fallback",
 				Timestamp: nowMillis(),
 				Error:     &ai.DiagnosticErrorInfo{Message: rejected.message},
-				Details:   ai.OrderedObject{{Key: "reason", Value: "strict_tool_limits_exceeded"}},
+				Details:   ai.OrderedObject{{Key: "reason", Value: string(reason)}},
 			})
 			if ctx != nil && ctx.Err() != nil {
 				fail(errOperationAborted)
@@ -1294,6 +1298,17 @@ func StreamAnthropic(ctx context.Context, model *ai.Model, req ai.TranscriptCont
 			fail(fmt.Errorf("Anthropic stream ended without a stop reason"))
 			return
 		}
+		if output.RawStopReason == string(schemaEnforcementFailed) && hasPreferredStrictTools {
+			// The reply is unusable and must be sent again (the error is
+			// retryable). Its preferred strict tools go non-strict from now on,
+			// so the next attempt cannot fail the same way (upstream 0f4cef67b).
+			strictToolRejectedSessions.markRejected(opts.SessionID)
+			output.Diagnostics = append(output.Diagnostics, ai.Diagnostic{
+				Type:      "anthropic_strict_tools_fallback",
+				Timestamp: nowMillis(),
+				Details:   ai.OrderedObject{{Key: "reason", Value: string(schemaEnforcementFailed)}},
+			})
+		}
 		if output.StopReason == ai.StopAborted || output.StopReason == ai.StopError {
 			// pi: `new Error(output.errorMessage || "An unknown error occurred")`.
 			msg := "An unknown error occurred"
@@ -1657,25 +1672,25 @@ func insertAnthropicThinkingLevelMessages(messages []map[string]any, levels map[
 	return append(out, effortMessage(activeEffort))
 }
 
-// isAnthropicStrictToolLimitError is pi's fallback test on the SDK's APIError
-// (upstream d4d53612b): status 400, `type` (the body's error.type)
-// "invalid_request_error", and a message naming one of the strict-tool limits
-// (isStrictToolLimitErrorMessage).
-func isAnthropicStrictToolLimitError(status int, body []byte, message string) bool {
+// anthropicStrictToolRejectionReason is pi's fallback test on the SDK's
+// APIError (upstream d4d53612b, 0f4cef67b): status 400, `type` (the body's
+// error.type) "invalid_request_error", and a message rejecting the strict
+// tools, whose reason it returns; "" for any other error.
+func anthropicStrictToolRejectionReason(status int, body []byte, message string) strictToolRejectionReason {
 	if status != http.StatusBadRequest {
-		return false
+		return ""
 	}
 	// The SDK reads `type` as errJSON?.error?.type off the decoded text; only a
 	// string can equal "invalid_request_error".
 	text := []byte(jstext.DecodeUTF8(stripBOM(body)))
 	if !json.Valid(text) {
-		return false
+		return ""
 	}
 	errType, _ := rawString(rawOptional(rawOptional(text)["error"])["type"])
 	if errType != "invalid_request_error" {
-		return false
+		return ""
 	}
-	return isStrictToolLimitErrorMessage(message)
+	return strictToolRejectionReasonOf(message)
 }
 
 // anthropicParams is what pi's buildParams returns: the params; whether a
@@ -2565,6 +2580,14 @@ func mapAnthropicStopReason(reason, stopDetails json.RawMessage) (ai.StopReason,
 		return ai.StopStop, nil, nil
 	case "sensitive": // Content flagged by safety filters (not yet in SDK types)
 		return ai.StopError, message(providerStoppedPrefix + "sensitive"), nil
+	case string(schemaEnforcementFailed):
+		// Stop reason of Claude 5.6 and later when its output cannot match a
+		// strict tool schema or output format. The reply holds only thinking,
+		// text before the failure, or nothing; Anthropic advises discarding it
+		// and sending the request again (upstream 0f4cef67b).
+		// https://platform.claude.com/docs/en/build-with-claude/structured-outputs/output-that-never-matches
+		return ai.StopError, message("Claude's output did not match a strict schema (" +
+			string(schemaEnforcementFailed) + "); the request can be sent again"), nil
 	default:
 		// `Unhandled stop reason: ${reason}` — the template takes String().
 		text, err := rawToString(reason)

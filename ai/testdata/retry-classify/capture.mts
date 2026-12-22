@@ -3,12 +3,22 @@
 // in package ai.
 //
 //   node --experimental-strip-types capture.mts <extraction> <out.json> <sha>
-//   e.g. ... capture.mts <dir> classify-1a6ac0bd5.json 1a6ac0bd5
+//   e.g. ... capture.mts <dir> classify-968e93846.json 968e93846
 //
 // <extraction> holds packages/ai at <sha> (`git archive <sha> packages/ai` from
 // the upstream clone) and a node_modules resolving pi-ai's dependencies (the npm
 // build's). It is a src capture, checked against the build when a release
-// ships the source it read (the BUILD wins): classify-1a6ac0bd5.json was
+// ships the source it read (the BUILD wins): classify-968e93846.json was
+// captured from src at the v1.11.0 release commit 968e93846 with the 1.11.0
+// build's node_modules, and the 1.11.0 build's dist/utils/retry.js, evaluated
+// with the same export appended, gives its two pattern sources, flags "i".
+// Between 1a6ac0bd5 and 968e93846 only 0f4cef67b touched retry.ts (its
+// "schema_enforcement_failed" alternative). Control: this script before
+// 0f4cef67b's rows were added, at 1a6ac0bd5 with the 1.11.0 node_modules,
+// reproduced classify-1a6ac0bd5.json byte for byte; with those rows, at
+// 1a6ac0bd5, it differs from classify-968e93846.json only in the sha, the
+// retryable source and the 2 rows 0f4cef67b's alternative decides
+// (retryable false there). classify-1a6ac0bd5.json was
 // captured from src at the v1.9.0 release commit 1a6ac0bd5 with the 1.9.0
 // build's node_modules, and the 1.9.0 build's dist/utils/retry.js, evaluated
 // with the same export appended, gives its two pattern sources, flags "i"
@@ -261,6 +271,12 @@ const rows: Row[] = [
 	error("pi: Bedrock throttling (#12573)", "Throttling error: Too many tokens, please wait before trying again."),
 	error("pi: Bedrock throttling (#12573)", "Throttling error: Too many requests, please wait before trying again."),
 	error("pi: does not retry (#12573)", "Validation error: unexpected Throttling error: prefix"),
+	// The error 0f4cef67b's Anthropic adapter makes of Claude 5.6's
+	// schema_enforcement_failed stop reason, which retries.
+	error(
+		"pi: Claude schema_enforcement_failed (0f4cef67b)",
+		"Claude's output did not match a strict schema (schema_enforcement_failed); the request can be sent again",
+	),
 
 	// isRetryableAssistantError's guard: only stopReason "error" with error text.
 	{ covers: "guard: stop", stopReason: "stop", errorMessage: "overloaded" },
@@ -340,6 +356,7 @@ const rows: Row[] = [
 	error("timed? out", "time out"),
 	error("timeout", "Request timeout"),
 	error("terminated", "Terminated"),
+	error("schema_enforcement_failed", "SCHEMA_ENFORCEMENT_FAILED"),
 	error("websocket.?closed", "WebSocket closed"),
 	error("websocket.?error", "WebSocket error"),
 	error("websocket.?connection.?limit.?reached", "WebSocket-Connection-Limit-Reached"),
@@ -552,6 +569,8 @@ const rows: Row[] = [
 	error("near-miss", "Throttling error slow down"),
 	error("near-miss", "Throttling-error: slow down"),
 	error("near-miss", "ThrottlingException: slow down"),
+	error("near-miss", "schema enforcement failed"),
+	error("near-miss", "schema_enforcement_error"),
 
 	// The socket-code boundaries: one UTF-16 code unit on each side that is not
 	// [a-z0-9_] under "i" (ASCII letters only), or the start or end of the text.

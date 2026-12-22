@@ -13,12 +13,13 @@ import (
 )
 
 // anthropicStrictFallbackCaptureFile is what testdata/anthropic-strict-fallback/
-// capture.mjs recorded from the pi-ai 1.6.1 build's anthropic-messages stream,
-// replaying upstream's anthropic-strict-tool-fallback.test.ts. It matches the
-// earlier src capture at 8a57d42a5 but for the source label. The session rows
-// are upstream 45344bd3a's; at its parent, and in the pi-ai 1.5.0 build, every
-// other row reproduces the file this one supersedes (strict-fallback-1.3.0.json).
-const anthropicStrictFallbackCaptureFile = "testdata/anthropic-strict-fallback/strict-fallback-1.6.1.json"
+// capture.mjs recorded from the pi-ai 1.11.0 build's anthropic-messages stream,
+// replaying upstream's anthropic-strict-tool-fallback.test.ts. The schema
+// keyword and schema_enforcement_failed rows, and each result's rawStopReason
+// and retryable, are upstream 0f4cef67b's; the script without them reproduces
+// the file this one supersedes (strict-fallback-1.6.1.json) but for the source
+// label, with the 1.10.0 build and with the 1.11.0 build.
+const anthropicStrictFallbackCaptureFile = "testdata/anthropic-strict-fallback/strict-fallback-1.11.0.json"
 
 // When Anthropic rejects strict tools for its own limits — a 400
 // invalid_request_error saying the compiled grammar is too large, or there are
@@ -31,17 +32,24 @@ const anthropicStrictFallbackCaptureFile = "testdata/anthropic-strict-fallback/s
 // error event after the response started is surfaced as before. Since
 // upstream 45344bd3a the rejection is remembered per session: that session's
 // later requests send their prefer tools non-strict from the start, and never
-// fall back again, until ai.CleanupSessionResources forgets it.
+// fall back again, until ai.CleanupSessionResources forgets it. Since upstream
+// 0f4cef67b Claude 5.6's rejection of a strict schema keyword outside JSON
+// Schema falls back too (reason strict_tool_schema_unsupported), and a reply
+// stopping with schema_enforcement_failed is a retryable error that, when the
+// request sent a prefer tool strict, marks the session and carries a
+// diagnostic without an error.
 func TestAnthropicStrictToolFallbackMatchesPi(t *testing.T) {
 	data, err := os.ReadFile(anthropicStrictFallbackCaptureFile)
 	if err != nil {
 		t.Fatal(err)
 	}
 	type result struct {
-		Events       []string        `json:"events"`
-		StopReason   string          `json:"stopReason"`
-		ErrorMessage *string         `json:"errorMessage"`
-		Diagnostics  json.RawMessage `json:"diagnostics"`
+		Events        []string        `json:"events"`
+		StopReason    string          `json:"stopReason"`
+		RawStopReason *string         `json:"rawStopReason"`
+		Retryable     bool            `json:"retryable"`
+		ErrorMessage  *string         `json:"errorMessage"`
+		Diagnostics   json.RawMessage `json:"diagnostics"`
 	}
 	var capture struct {
 		Rows []struct {
@@ -136,7 +144,10 @@ func TestAnthropicStrictToolFallbackMatchesPi(t *testing.T) {
 					events = append(events, string(ev.Type))
 				}
 				final := stream.Result()
-				r := result{Events: events, StopReason: string(final.StopReason)}
+				r := result{Events: events, StopReason: string(final.StopReason), Retryable: ai.IsRetryableAssistantError(*final)}
+				if final.RawStopReason != "" {
+					r.RawStopReason = &final.RawStopReason
+				}
 				if final.ErrorMessage != "" {
 					r.ErrorMessage = &final.ErrorMessage
 				}

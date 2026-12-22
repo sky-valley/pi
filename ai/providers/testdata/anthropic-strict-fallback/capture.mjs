@@ -8,7 +8,7 @@
 // TestAnthropicStrictToolFallbackMatchesPi.
 //
 //   node capture.mjs <pi-ai package dir | src extraction> <out.json>
-//   e.g. node capture.mjs .../npm-1.6.1/node_modules/@earendil-works/pi-ai strict-fallback-1.6.1.json
+//   e.g. node capture.mjs .../npm-1.11.0/node_modules/@earendil-works/pi-ai strict-fallback-1.11.0.json
 //
 // The rows replay upstream's anthropic-strict-tool-fallback.test.ts: its model,
 // tools and responses (served through options.fetch, one per request, the last
@@ -23,6 +23,17 @@
 // cleaned up. Rows with sessionIds run each stream with that session, and every
 // row ends with cleanupSessionResources(), as the upstream test's afterEach
 // does, so no row sees another's sessions.
+//
+// Since 0f4cef67b the fallback also answers Claude 5.6's rejection of a strict
+// schema keyword outside JSON Schema (reason strict_tool_schema_unsupported),
+// and a reply that stops with schema_enforcement_failed is a retryable error
+// that marks its session, when the request sent a prefer tool strict, with an
+// anthropic_strict_tools_fallback diagnostic of no error. Each result also
+// records the reply's rawStopReason and isRetryableAssistantError of it.
+//
+// Control: this script before 0f4cef67b's rows and result fields were added
+// reproduced strict-fallback-1.6.1.json, which this file supersedes, but for
+// the source label, with both the 1.10.0 and the 1.11.0 build.
 import fs from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
@@ -38,6 +49,7 @@ const load = (file) =>
 const anthropic = await load("api/anthropic-messages");
 const { normalizeContext } = await load("utils/transcript");
 const { cleanupSessionResources } = await load("session-resources");
+const { isRetryableAssistantError } = await load("utils/retry");
 const source = dist
 	? `pi-ai ${JSON.parse(fs.readFileSync(path.join(dir, "package.json"), "utf8")).version}`
 	: `src ${path.basename(dir)}`;
@@ -48,6 +60,9 @@ const tooManyStrict =
 	"Too many strict tools (32). The maximum number of strict tools supported is 20. Try reducing the number of tools marked as strict.";
 const tooManyUnions =
 	"Schemas contains too many parameters with union types (480 parameters with type arrays or anyOf). This causes exponential compilation cost. Reduce the number of nullable or union-typed parameters (limit: 16 parameters with unions).";
+// Observed from the live API on Claude Opus 5.6 and Sonnet 5.6, which reject keywords outside JSON Schema.
+const schemaKeyword =
+	"tools.create_ticket.input_schema: property 'x-order' at '#/properties/title' is not supported, because it is not a JSON Schema keyword. Remove it. Text for the model can go in 'description'.";
 const model = {
 	id: "claude-haiku-4-5",
 	name: "Test Claude",
@@ -82,17 +97,19 @@ const errorResponse = (message = grammarError, status = 400, type = "invalid_req
 	contentType: "application/json",
 	body: JSON.stringify({ type: "error", error: { type, message } }),
 });
-const success = {
+const successResponse = (stopReason = "end_turn") => ({
 	status: 200,
 	contentType: "text/event-stream",
 	body: [
 		{ type: "message_start", message: { id: "msg_test", model: model.id, usage: { input_tokens: 10, output_tokens: 0 } } },
-		{ type: "message_delta", delta: { stop_reason: "end_turn" }, usage: { output_tokens: 1 } },
+		{ type: "message_delta", delta: { stop_reason: stopReason }, usage: { output_tokens: 1 } },
 		{ type: "message_stop" },
 	]
 		.map((event) => `event: ${event.type}\ndata: ${JSON.stringify(event)}\n\n`)
 		.join(""),
-};
+});
+const success = successResponse();
+const schemaEnforcementFailed = successResponse("schema_enforcement_failed");
 const sseError = {
 	status: 200,
 	contentType: "text/event-stream",
@@ -146,6 +163,8 @@ async function row(name, m, messages, responses, opts = {}) {
 		results.push({
 			events,
 			stopReason: message.stopReason,
+			rawStopReason: message.rawStopReason ?? null,
+			retryable: isRetryableAssistantError(message),
 			errorMessage: message.errorMessage ?? null,
 			diagnostics: message.diagnostics?.map((d) => ({ ...d, timestamp: 0 })) ?? null,
 		});
@@ -159,6 +178,7 @@ for (const [label, message] of [
 	["compiled grammar", grammarError],
 	["too many strict tools", tooManyStrict],
 	["too many unions", tooManyUnions],
+	["a schema keyword outside JSON Schema", schemaKeyword],
 ]) {
 	await row(
 		`retries ${label} with prefer non-strict`,
@@ -231,6 +251,28 @@ await row(
 	[system([tool("lookup", "prefer"), tool("required", "require")]), user],
 	[errorResponse(), success, errorResponse()],
 	{ streams: 2, sessionIds: ["required", "required"] },
+);
+
+await row(
+	"schema_enforcement_failed fails retryably and marks the session",
+	model,
+	[system([tool("lookup", "prefer"), tool("required", "require")]), user],
+	[schemaEnforcementFailed, success],
+	{ streams: 2, sessionIds: ["failed", "failed"] },
+);
+await row(
+	"schema_enforcement_failed keeps required tools strict",
+	model,
+	[system([tool("required", "require")]), user],
+	[schemaEnforcementFailed, success],
+	{ streams: 2, sessionIds: ["required", "required"] },
+);
+await row(
+	"schema_enforcement_failed without a session",
+	model,
+	[system([tool("lookup", "prefer")]), user],
+	[schemaEnforcementFailed, success],
+	{ streams: 2 },
 );
 
 fs.writeFileSync(outFile, `${JSON.stringify({ source, rows }, null, "\t")}\n`);

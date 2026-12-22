@@ -511,23 +511,25 @@ func TestStrictSamplingHelpersCharacterization(t *testing.T) {
 			t.Errorf("prefersJSONSchemaStrictSampling(%s) = %v, want %v", tc.name, got, tc.want)
 		}
 	}
+	// Since upstream 0f4cef67b strictToolRejectionReasonOf answers why; the
+	// limit rows answer strict_tool_limits_exceeded, the rest none.
 	for _, tc := range []struct {
 		message string
-		want    bool
+		want    strictToolRejectionReason
 	}{
-		{"400 The compiled grammar is too large, try fewer tools", true},
-		{"Too many strict tools (21). The maximum is 20.", true},
-		{"Schemas contains too many parameters with union types (17 parameters with type arrays or anyOf).", true},
+		{"400 The compiled grammar is too large, try fewer tools", strictToolLimitsExceeded},
+		{"Too many strict tools (21). The maximum is 20.", strictToolLimitsExceeded},
+		{"Schemas contains too many parameters with union types (17 parameters with type arrays or anyOf).", strictToolLimitsExceeded},
 		// Each limit is a case-sensitive substring, and the parenthesis is part
 		// of it.
-		{"too many strict tools (21)", false},
-		{"Too many strict tools", false},
-		{"Schemas contains too many parameters with union types", false},
-		{"The compiled grammar is too big", false},
-		{"", false},
+		{"too many strict tools (21)", ""},
+		{"Too many strict tools", ""},
+		{"Schemas contains too many parameters with union types", ""},
+		{"The compiled grammar is too big", ""},
+		{"", ""},
 	} {
-		if got := isStrictToolLimitErrorMessage(tc.message); got != tc.want {
-			t.Errorf("isStrictToolLimitErrorMessage(%q) = %v, want %v", tc.message, got, tc.want)
+		if got := strictToolRejectionReasonOf(tc.message); got != tc.want {
+			t.Errorf("strictToolRejectionReasonOf(%q) = %q, want %q", tc.message, got, tc.want)
 		}
 	}
 }
