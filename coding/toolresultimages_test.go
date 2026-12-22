@@ -629,8 +629,8 @@ func TestImageResizeProfileIsRaceFreeAcrossSetModel(t *testing.T) {
 	<-done
 }
 
-// TestReadImageNoteFollowsTheModel replays testdata/readimagenote (pi's read
-// tool on src at d1c51309e, which names the file it read): the text that goes
+// TestReadImageNoteFollowsTheModel replays testdata/readimagenote (pi 1.11.0's
+// read tool, which names the file it read, from d1c51309e): the text that goes
 // with an image, and the structured content's note, are the same whatever the
 // request's model takes.
 // The result is replayed after a switch to a vision model, so it keeps no note
@@ -639,7 +639,7 @@ func TestImageResizeProfileIsRaceFreeAcrossSetModel(t *testing.T) {
 // the user instead (#12131). A vision model, no model at all, or an image
 // that could not be processed leaves the details undefined.
 func TestReadImageNoteFollowsTheModel(t *testing.T) {
-	data, err := os.ReadFile("testdata/readimagenote/readimagenote-d1c51309e.json")
+	data, err := os.ReadFile("testdata/readimagenote/readimagenote-1.11.0.json")
 	if err != nil {
 		t.Fatal(err)
 	}

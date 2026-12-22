@@ -11,14 +11,13 @@
 // build's node_modules beside it, read from its .ts files and labelled
 // "src <dir name>".
 //
-// readimagenote-d1c51309e.json is the capture on src at d1c51309e, which names
-// the file in the note (`Read image file pixel.png [image/png]`); no npm build
-// ships it yet (1.10.0 predates it). Its control, src at the pin 4cccadc95,
-// reproduced the 1.6.0 build's capture (readimagenote-1.6.0.json, dropped here)
-// byte for byte but for the version label: the first build that ships
-// 4be4cb4f5 (the non-vision note leaves the text and
-// details.imageUnsupportedByModel is set instead). Re-capture from the npm build
-// at the next release.
+// readimagenote-1.11.0.json is the capture on the 1.11.0 build, the first
+// that ships d1c51309e, which names the file in the note (`Read image file
+// pixel.png [image/png]`). Its rows are byte for byte those of the capture on
+// src at d1c51309e that it replaces, but for the version label; that one's
+// control, src at 4cccadc95, had in turn reproduced the 1.6.0 build's capture,
+// the first build that ships 4be4cb4f5 (the non-vision note leaves the text
+// and details.imageUnsupportedByModel is set instead).
 //
 // createReadToolDefinition(cwd).execute runs with an execution context whose
 // model accepts images, accepts only text, or is absent, over a decodable PNG
