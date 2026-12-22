@@ -6,6 +6,7 @@ import (
 	"os"
 	"regexp"
 	"runtime"
+	"strconv"
 	"strings"
 	"testing"
 )
@@ -124,11 +125,41 @@ func TestFormatUserAgentClient(t *testing.T) {
 			t.Errorf("FormatUserAgent(%+v) = %q, want %q", tc.identity, got, tc.want)
 		}
 	}
-	if got := GetClientName(nil); got != "pi-ai" {
-		t.Errorf("GetClientName(nil) = %q, want pi-ai", got)
+}
+
+// identity.test.ts "adds the client token only to first-party requests:
+// pi.dev and its subdomains" (upstream aaf8155f37), and its "sends no
+// attribution by default" cell: a provider's request carries the token-less
+// User-Agent.
+func TestIdentityHeadersClientFirstPartyOnly(t *testing.T) {
+	userAgent := func(baseURL string, client *string) string {
+		identity := &ClientIdentity{UserAgent: UserAgentShort, Client: client}
+		return GetIdentityHeaders(ClientIdentityTarget{Provider: "custom", BaseURL: baseURL}, identity)["User-Agent"]
 	}
-	if got := GetClientName(&ClientIdentity{Client: new("pi-coding-agent")}); got != "pi-coding-agent" {
-		t.Errorf("GetClientName(pi-coding-agent) = %q", got)
+	for _, tc := range []struct {
+		baseURL string
+		client  *string
+		want    string
+	}{
+		{"https://pi.dev/api", nil, "pi pi-ai"},
+		{"https://radius.pi.dev/v1", new("pi-coding-agent"), "pi pi-coding-agent"},
+		{"https://radius.pi.dev/v1", new(""), "pi"},
+		{"https://openrouter.ai/api/v1", new("pi-coding-agent"), "pi"},
+		{"https://notpi.dev/v1", new("pi-coding-agent"), "pi"},
+		{"https://pi.dev.example.com/v1", new("pi-coding-agent"), "pi"},
+		{"not a url", new("pi-coding-agent"), "pi"},
+	} {
+		if got := userAgent(tc.baseURL, tc.client); got != tc.want {
+			client := "unset"
+			if tc.client != nil {
+				client = strconv.Quote(*tc.client)
+			}
+			t.Errorf("User-Agent to %q (client %s) = %q, want %q", tc.baseURL, client, got, tc.want)
+		}
+	}
+	openRouter := ClientIdentityTarget{Provider: "openrouter", BaseURL: "https://openrouter.ai/api/v1"}
+	if got, want := GetIdentityHeaders(openRouter, nil), FormatUserAgent(&ClientIdentity{Client: new("")}); len(got) != 1 || got["User-Agent"] != want {
+		t.Errorf("GetIdentityHeaders(openrouter, nil) = %v, want only User-Agent %q", got, want)
 	}
 }
 

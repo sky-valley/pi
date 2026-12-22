@@ -17,12 +17,19 @@ import (
 // openai adapters, 70e878d4c). 87af49dec spread it FIRST into each adapter's
 // header merge instead, and adc5fa9f8 replaced the fixed string with the
 // request identity's (ai.FormatUserAgent; pi/<version> (<platform>; <runtime>;
-// <arch>) pi-ai by default), still first: every later source wins. These pin the
-// slot and spelling mechanics around it; TestIdentityHeadersMatchPi pins the
-// values against pi's own adapters.
+// <arch>) by default, the client token only on pi.dev hosts since aaf8155f37),
+// still first: every later source wins. These pin the slot and spelling
+// mechanics around it; TestIdentityHeadersMatchPi pins the values against pi's
+// own adapters.
 //
 // Request headers are outside the bodies-only differential harness, so this
 // surface is pinned here on the wire instead.
+
+// piUserAgent is the User-Agent a provider gets by default: the detailed form
+// without the client token, which only pi.dev and its subdomains receive
+// (upstream aaf8155f37; pi's tests' formatUserAgent({ client: "" })). Every
+// server here is local, so no request is first-party.
+var piUserAgent = ai.FormatUserAgent(&ai.ClientIdentity{Client: new("")})
 
 // captureOpenAIResponsesHeaders runs one openai-responses request against a
 // local server and returns the headers that reached the wire.
@@ -105,7 +112,7 @@ func anthropicUAOptions(opts ai.ProviderRequestOptions) *AnthropicOptions {
 func TestPiUserAgentIsTheDefaultOnEveryAdapter(t *testing.T) {
 	t.Run("anthropic api key", func(t *testing.T) {
 		h := captureAnthropicHeaders(t, anthropicUAModel(), anthropicUAOptions(ai.ProviderRequestOptions{APIKey: "k"}))
-		wantUserAgent(t, h, ai.FormatUserAgent(nil))
+		wantUserAgent(t, h, piUserAgent)
 	})
 	// The ANTHROPIC_AUTH_TOKEN bearer branch (upstream 24e5cc04) sits ahead of
 	// the other three and merges the same client headers.
@@ -116,7 +123,7 @@ func TestPiUserAgentIsTheDefaultOnEveryAdapter(t *testing.T) {
 		if got := h.Get("authorization"); got != "Bearer my-auth-token" {
 			t.Fatalf("authorization = %q, want the bearer branch", got)
 		}
-		wantUserAgent(t, h, ai.FormatUserAgent(nil))
+		wantUserAgent(t, h, piUserAgent)
 	})
 	// The copilot branch, on a model that carries no catalog user agent of its
 	// own (the shipped ones do — see TestModelHeadersOverridePiUserAgent).
@@ -127,13 +134,13 @@ func TestPiUserAgentIsTheDefaultOnEveryAdapter(t *testing.T) {
 		if got := h.Get("authorization"); got != "Bearer gh-token" {
 			t.Fatalf("authorization = %q, want the copilot branch", got)
 		}
-		wantUserAgent(t, h, ai.FormatUserAgent(nil))
+		wantUserAgent(t, h, piUserAgent)
 	})
 	t.Run("openai-completions", func(t *testing.T) {
 		h := captureOpenAIHeaders(t, openAITestModel(), ai.StreamOptions{
 			ProviderRequestOptions: ai.ProviderRequestOptions{APIKey: "k"},
 		})
-		wantUserAgent(t, h, ai.FormatUserAgent(nil))
+		wantUserAgent(t, h, piUserAgent)
 	})
 	t.Run("openai-responses", func(t *testing.T) {
 		model := &ai.Model{ID: "gpt-5", Api: ai.APIOpenAIResponses, Provider: "openai",
@@ -141,7 +148,7 @@ func TestPiUserAgentIsTheDefaultOnEveryAdapter(t *testing.T) {
 		h := captureOpenAIResponsesHeaders(t, model, ai.StreamOptions{
 			ProviderRequestOptions: ai.ProviderRequestOptions{APIKey: "k"},
 		})
-		wantUserAgent(t, h, ai.FormatUserAgent(nil))
+		wantUserAgent(t, h, piUserAgent)
 	})
 	t.Run("google", func(t *testing.T) {
 		model := &ai.Model{ID: "gemini-2.5-flash", Api: ai.APIGoogleGenerativeAI, Provider: "google",
@@ -149,7 +156,7 @@ func TestPiUserAgentIsTheDefaultOnEveryAdapter(t *testing.T) {
 		h := captureGoogleHeaders(t, model, ai.StreamOptions{
 			ProviderRequestOptions: ai.ProviderRequestOptions{APIKey: "g-key"},
 		})
-		wantUserAgent(t, h, ai.FormatUserAgent(nil))
+		wantUserAgent(t, h, piUserAgent)
 	})
 	// xai is the interesting one on the openai adapters: it used to force pi's
 	// agent last; now it merely gets the same default as everyone else.
@@ -159,7 +166,7 @@ func TestPiUserAgentIsTheDefaultOnEveryAdapter(t *testing.T) {
 		h := captureOpenAIHeaders(t, model, ai.StreamOptions{
 			ProviderRequestOptions: ai.ProviderRequestOptions{APIKey: "xai-test-token"},
 		})
-		wantUserAgent(t, h, ai.FormatUserAgent(nil))
+		wantUserAgent(t, h, piUserAgent)
 	})
 	t.Run("xai responses", func(t *testing.T) {
 		model := &ai.Model{ID: "grok-4.5", Api: ai.APIOpenAIResponses, Provider: "xai",
@@ -167,7 +174,7 @@ func TestPiUserAgentIsTheDefaultOnEveryAdapter(t *testing.T) {
 		h := captureOpenAIResponsesHeaders(t, model, ai.StreamOptions{
 			ProviderRequestOptions: ai.ProviderRequestOptions{APIKey: "xai-test-token"},
 		})
-		wantUserAgent(t, h, ai.FormatUserAgent(nil))
+		wantUserAgent(t, h, piUserAgent)
 	})
 }
 
@@ -338,7 +345,7 @@ func TestUserAgentMarkerBeatsPiDefault(t *testing.T) {
 		}))
 		// net/http supplies a transport agent once ours is gone, exactly as
 		// fetch does for pi; what must not survive is pi's default.
-		if got := h.Get("User-Agent"); got == ai.FormatUserAgent(nil) {
+		if got := h.Get("User-Agent"); got == piUserAgent {
 			t.Fatalf("a marker must suppress pi's default user agent, got %q", got)
 		}
 	})
@@ -350,7 +357,7 @@ func TestUserAgentMarkerBeatsPiDefault(t *testing.T) {
 			APIKey:  "sk-ant-oat-token",
 			Headers: ai.ProviderHeaders{"User-Agent": nil},
 		}))
-		if got := h.Get("User-Agent"); got == "claude-cli/"+claudeCodeVersion || got == ai.FormatUserAgent(nil) {
+		if got := h.Get("User-Agent"); got == "claude-cli/"+claudeCodeVersion || got == piUserAgent {
 			t.Fatalf("a marker must suppress every source's user agent, got %q", got)
 		}
 	})
@@ -363,7 +370,7 @@ func TestUserAgentMarkerBeatsPiDefault(t *testing.T) {
 				Headers: ai.ProviderHeaders{"User-Agent": nil},
 			},
 		})
-		if got := h.Get("User-Agent"); got == ai.FormatUserAgent(nil) {
+		if got := h.Get("User-Agent"); got == piUserAgent {
 			t.Fatalf("a marker must suppress pi's default user agent, got %q", got)
 		}
 	})
@@ -376,7 +383,7 @@ func TestUserAgentMarkerBeatsPiDefault(t *testing.T) {
 				Headers: ai.ProviderHeaders{"User-Agent": nil},
 			},
 		})
-		if got := h.Get("User-Agent"); got == ai.FormatUserAgent(nil) {
+		if got := h.Get("User-Agent"); got == piUserAgent {
 			t.Fatalf("a marker must suppress pi's default user agent, got %q", got)
 		}
 	})
@@ -391,7 +398,7 @@ func TestUserAgentMarkerBeatsPiDefault(t *testing.T) {
 				Headers: ai.ProviderHeaders{"User-Agent": nil},
 			},
 		})
-		if got := h.Get("User-Agent"); got == ai.FormatUserAgent(nil) {
+		if got := h.Get("User-Agent"); got == piUserAgent {
 			t.Fatalf("a marker on the same name must drop pi's default, got %q", got)
 		}
 	})
@@ -412,7 +419,7 @@ func TestUserAgentMarkerBeatsPiDefault(t *testing.T) {
 				Headers: ai.ProviderHeaders{"user-agent": nil},
 			},
 		})
-		if got := h.Get("User-Agent"); got == ai.FormatUserAgent(nil) {
+		if got := h.Get("User-Agent"); got == piUserAgent {
 			t.Fatalf("a case-variant marker must drop pi's default, got %q", got)
 		}
 	})
@@ -437,7 +444,7 @@ func TestGoogleCaseVariantMarkerDeletesEarlierSource(t *testing.T) {
 	if values, present := h["X-Trace"]; present {
 		t.Fatalf("X-Trace = %q, want it absent: the later marker deletes the model's spelling", values)
 	}
-	wantUserAgent(t, h, ai.FormatUserAgent(nil))
+	wantUserAgent(t, h, piUserAgent)
 }
 
 // The record path must not depend on Go map iteration order either. Two
@@ -446,7 +453,7 @@ func TestGoogleCaseVariantMarkerDeletesEarlierSource(t *testing.T) {
 // "User-Agent", so it takes the last slot and the fold keeps it alone.
 func TestHeaderObjectRecordCaseCollisionIsDeterministic(t *testing.T) {
 	source := ai.ProviderHeaders{
-		"User-Agent": strPtr(ai.FormatUserAgent(nil)),
+		"User-Agent": strPtr(piUserAgent),
 		"user-agent": strPtr("from-model"),
 		"X-Keep":     strPtr("keep"),
 		// A marker with no other spelling leaves nothing to write.

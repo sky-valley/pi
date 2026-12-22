@@ -19,8 +19,10 @@ import (
 
 // identityCaptureFile is written by testdata/identity/capture-identity.mts,
 // which sends each request through upstream's own adapters and Models under
-// node and records the identity headers that reach fetch.
-const identityCaptureFile = "testdata/identity/identity-ad224e730.json"
+// node and records the identity headers that reach fetch. It is captured from
+// the npm 1.11.0 build, the first carrying the client token (upstream
+// ad224e730) and its first-party rule (aaf8155f37).
+const identityCaptureFile = "testdata/identity/identity-1.11.0.json"
 
 type identityTargetJSON struct {
 	Provider string `json:"provider"`
@@ -47,6 +49,7 @@ type identityRow struct {
 type identityCapture struct {
 	SHA           string `json:"sha"`
 	Runtime       string `json:"runtime"`
+	PiAIVersion   string `json:"piAiVersion"`
 	PiAttribution struct {
 		Name       string   `json:"name"`
 		URL        string   `json:"url"`
@@ -58,6 +61,11 @@ type identityCapture struct {
 			Identity json.RawMessage    `json:"identity"`
 			Headers  map[string]string  `json:"headers"`
 		} `json:"attribution"`
+		IdentityHeaders []struct {
+			Target   identityTargetJSON `json:"target"`
+			Identity json.RawMessage    `json:"identity"`
+			Headers  map[string]string  `json:"headers"`
+		} `json:"identityHeaders"`
 		Session []struct {
 			Target  identityTargetJSON `json:"target"`
 			Headers map[string]string  `json:"headers"`
@@ -209,9 +217,10 @@ func identityWireValue(value string) string {
 
 // wantIdentitySent is a row's expected headers with a detailed User-Agent's
 // platform, runtime and arch replaced by the port's: pi writes node's
-// runtime there, the port Go's (ai.FormatUserAgent with no client token). The
-// client token after them (upstream ad224e730), or its absence, is kept as pi
-// sent it.
+// runtime there, the port Go's (ai.FormatUserAgent with no client token), and
+// the build's default version is swapped for ai.PiAIVersion. The
+// client token after them (upstream ad224e730; first-party hosts only since
+// aaf8155f37), or its absence, is kept as pi sent it.
 var detailedUserAgent = regexp.MustCompile(`^pi/([^ ]*) \(([^;]+); ([^;]+); ([^)]+)\)((?: .+)?)$`)
 
 func wantIdentitySent(t *testing.T, capture identityCapture, sent map[string]string) map[string]string {
@@ -223,7 +232,12 @@ func wantIdentitySent(t *testing.T, capture identityCapture, sent map[string]str
 				if m[3] != capture.Runtime {
 					t.Fatalf("captured runtime slot %q, header says %q", m[3], capture.Runtime)
 				}
-				value = ai.FormatUserAgent(&ai.ClientIdentity{Version: m[1], Client: new("")}) + m[5]
+				version := m[1]
+				if version == capture.PiAIVersion {
+					// The default version is each build's own, ai.PiAIVersion here.
+					version = ai.PiAIVersion
+				}
+				value = ai.FormatUserAgent(&ai.ClientIdentity{Version: version, Client: new("")}) + m[5]
 				if m[1] == "" {
 					t.Fatalf("an empty version cannot be replayed (see TestClientIdentityFunctionsMatchPi)")
 				}
@@ -389,6 +403,24 @@ func TestClientIdentityFunctionsMatchPi(t *testing.T) {
 		got := ai.GetAttributionHeaders(target, parseIdentity(t, row.Identity))
 		if !reflect.DeepEqual(got, row.Headers) {
 			t.Errorf("GetAttributionHeaders(%+v, %s) = %v, pi %v", target, row.Identity, got, row.Headers)
+		}
+	}
+	for _, row := range capture.Functions.IdentityHeaders {
+		// The first-party test (upstream aaf8155f37): only pi.dev and its
+		// subdomains get the client token.
+		target := ai.ClientIdentityTarget{Provider: row.Target.Provider, BaseURL: row.Target.BaseURL}
+		got := ai.GetIdentityHeaders(target, parseIdentity(t, row.Identity))
+		want := map[string]string{}
+		for name, value := range row.Headers {
+			want[strings.ToLower(name)] = value
+		}
+		want = wantIdentitySent(t, capture, want)
+		lowered := map[string]string{}
+		for name, value := range got {
+			lowered[strings.ToLower(name)] = value
+		}
+		if !reflect.DeepEqual(lowered, want) {
+			t.Errorf("GetIdentityHeaders(%+v, %s) = %v, pi %v", target, row.Identity, got, row.Headers)
 		}
 	}
 	for _, row := range capture.Functions.Session {

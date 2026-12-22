@@ -18,11 +18,13 @@ import (
 // requests to pi (upstream 484da3a86 removed the install-telemetry gate).
 
 // UserAgentMode is the User-Agent a request sends (pi UserAgentMode):
-//   - UserAgentDetailed: pi/<version> (<platform>; <runtime>/<runtime version>; <arch>) <client>
-//   - UserAgentShort: pi <client>
+//   - UserAgentDetailed: pi/<version> (<platform>; <runtime>/<runtime version>; <arch>)
+//   - UserAgentShort: pi
 //   - UserAgentCustom(value): the given value
 //
-// <client> is GetClientName's token; an empty one is left out with its space.
+// First-party requests (pi.dev and its subdomains, such as Radius) add
+// ClientIdentity.Client to the detailed and short forms (upstream
+// aaf8155f37).
 //
 // The zero value is unset, which an identity merge skips and which formats
 // as detailed.
@@ -41,10 +43,10 @@ const (
 )
 
 var (
-	// UserAgentShort sends "pi" and the client token.
+	// UserAgentShort sends "pi", and the client token to first-party hosts.
 	UserAgentShort = UserAgentMode{kind: userAgentShort}
 	// UserAgentDetailed sends pi's version, platform, runtime and arch, and
-	// the client token.
+	// the client token to first-party hosts.
 	UserAgentDetailed = UserAgentMode{kind: userAgentDetailed}
 )
 
@@ -92,11 +94,13 @@ type ClientIdentity struct {
 	Attribution *ClientAttribution
 	// Version is the version in the detailed User-Agent. Default: PiAIVersion.
 	Version string
-	// Client is the trailing product token appended to the detailed and
-	// short User-Agent: one token without spaces, optionally with a version
-	// ("my-app", "my-app/1.2"). Nil leaves it to the identity merged beneath
-	// ("pi-ai" by default); a pointer to "" appends none, as pi's
-	// client "" does — so set it with new("my-app").
+	// Client is the trailing product token of the detailed and short
+	// User-Agent in first-party requests (pi.dev and its subdomains, such as
+	// Radius) and of FormatUserAgent: one token without spaces, optionally
+	// with a version ("my-app", "my-app/1.2"). Second- and third-party
+	// requests never carry it. Nil leaves it to the identity merged beneath
+	// ("pi-ai" by default); a pointer to "" appends none, as pi's client ""
+	// does — so set it with new("my-app").
 	Client *string
 }
 
@@ -160,21 +164,29 @@ func GetClientVersion(identity *ClientIdentity) string {
 	return PiAIVersion
 }
 
-// GetClientName is the trailing client token in the User-Agent (pi
-// getClientName): the identity's Client, else "pi-ai".
-func GetClientName(identity *ClientIdentity) string {
+// clientName is the identity's client token, else "pi-ai" (pi's
+// `identity?.client ?? DEFAULT_CLIENT`).
+func clientName(identity *ClientIdentity) string {
 	if identity != nil && identity.Client != nil {
 		return *identity.Client
 	}
 	return defaultClient
 }
 
-// FormatUserAgent is the User-Agent value of an identity (pi
-// formatUserAgent). pi's detailed form names the Node.js or Bun runtime it
-// runs on, and its platform and arch in Node's spelling; the port names the
-// Go runtime in that slot, as go/<version>, and keeps Node's spelling for the
-// other two (win32, x64, ia32), so only the runtime differs from pi's string.
+// FormatUserAgent is the User-Agent value of an identity with its client
+// token, for an app's own requests to pi.dev (pi formatUserAgent); a
+// provider request's is GetIdentityHeaders'. pi's detailed form names the
+// Node.js or Bun runtime it runs on, and its platform and arch in Node's
+// spelling; the port names the Go runtime in that slot, as go/<version>, and
+// keeps Node's spelling for the other two (win32, x64, ia32), so only the
+// runtime differs from pi's string.
 func FormatUserAgent(identity *ClientIdentity) string {
+	return formatUserAgentWithClient(identity, clientName(identity))
+}
+
+// formatUserAgentWithClient is the User-Agent of an identity ending in client,
+// or in no token when client is "".
+func formatUserAgentWithClient(identity *ClientIdentity, client string) string {
 	mode := UserAgentDetailed
 	if identity != nil && identity.UserAgent.IsSet() {
 		mode = identity.UserAgent
@@ -183,7 +195,7 @@ func FormatUserAgent(identity *ClientIdentity) string {
 		return mode.custom
 	}
 	suffix := ""
-	if client := GetClientName(identity); client != "" {
+	if client != "" {
 		suffix = " " + client
 	}
 	if mode.kind == userAgentShort {
@@ -232,15 +244,33 @@ func nodeArch() string {
 // URL is compared lowercased, as the parser lowers it; any other scheme's
 // host stays as written.
 func matchesHost(baseURL, expectedHost string) bool {
-	u, err := url.Parse(whatwgURLInput(baseURL))
+	host, ok := whatwgHostname(baseURL)
+	return ok && host == expectedHost
+}
+
+// whatwgHostname is `new URL(raw).hostname`, with ok false where that throws
+// or the URL has no host (which no host test matches either).
+func whatwgHostname(raw string) (host string, ok bool) {
+	u, err := url.Parse(whatwgURLInput(raw))
 	if err != nil || u.Hostname() == "" {
-		return false
+		return "", false
 	}
-	host := u.Hostname()
+	host = u.Hostname()
 	if whatwgSpecialSchemes[u.Scheme] { // url.Parse lowercases the scheme
 		host = strings.ToLower(host)
 	}
-	return host == expectedHost
+	return host, true
+}
+
+// firstPartyHost is pi's own domain (pi FIRST_PARTY_HOST).
+const firstPartyHost = "pi.dev"
+
+// isFirstParty reports whether a request goes to pi's own services: pi.dev
+// and its subdomains, such as Radius (pi isFirstParty, upstream aaf8155f37).
+// A base URL that does not parse is not first-party.
+func isFirstParty(target ClientIdentityTarget) bool {
+	host, ok := whatwgHostname(target.BaseURL)
+	return ok && (host == firstPartyHost || strings.HasSuffix(host, "."+firstPartyHost))
 }
 
 var whatwgSpecialSchemes = map[string]bool{"http": true, "https": true, "ws": true, "wss": true, "ftp": true, "file": true}
@@ -338,7 +368,13 @@ func GetOpenCodeSessionHeaders(target ClientIdentityTarget, sessionID string) ma
 // headers override them and a deletion marker in request headers removes them.
 func GetIdentityHeaders(target ClientIdentityTarget, identity *ClientIdentity) map[string]string {
 	headers := GetAttributionHeaders(target, identity)
-	headers["User-Agent"] = FormatUserAgent(identity)
+	// Only pi's own services learn which app built on pi-ai sent a request;
+	// second and third parties get pi's version and platform alone.
+	client := ""
+	if isFirstParty(target) {
+		client = clientName(identity)
+	}
+	headers["User-Agent"] = formatUserAgentWithClient(identity, client)
 	return headers
 }
 

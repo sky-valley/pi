@@ -286,8 +286,9 @@ func filterToolCalls(m *ai.AssistantMessage) []ai.ToolCall {
 }
 
 // DefaultAgentIdentity is the request identity of agent loops: pi-ai's
-// defaults with the client token "pi-agent-core" and provider attribution to
-// pi (pi DEFAULT_AGENT_IDENTITY, upstream adc5fa9f8, ad224e730).
+// defaults with the client token "pi-agent-core", which only pi.dev hosts
+// receive (upstream aaf8155f37), and provider attribution to pi (pi
+// DEFAULT_AGENT_IDENTITY, upstream adc5fa9f8, ad224e730).
 // AgentLoopConfig.Identity overrides it field by field.
 var DefaultAgentIdentity = ai.ClientIdentity{Attribution: &ai.PiAttribution, Client: new("pi-agent-core")}
 

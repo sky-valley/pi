@@ -146,7 +146,7 @@ func TestOpenAIClientFoldsCustomHeadersEnv(t *testing.T) {
 	rows := []sdkEnvRow{
 		{name: "lines", env: custom("X-Custom: one\nX-Other : two \nnocolon\nX-Over:env\r"), headers: ai.ProviderHeaders{"X-Over": strPtr("opt")},
 			want: map[string]string{"x-custom": "one", "x-other": "two", "x-over": "opt", "nocolon": ""}},
-		{name: "pi's object wins", env: custom("User-Agent: env"), want: map[string]string{"user-agent": ai.FormatUserAgent(nil)}},
+		{name: "pi's object wins", env: custom("User-Agent: env"), want: map[string]string{"user-agent": piUserAgent}},
 		{name: "later line wins", env: custom("X-A: 1\nx-a: 2\nX-A: 3"), want: map[string]string{"x-a": "2"}},
 		{name: "marker", env: custom("X-A: v"), headers: ai.ProviderHeaders{"x-a": nil}, want: map[string]string{"x-a": ""}},
 		{name: "replaces the auth header", env: custom("Authorization: env"), want: map[string]string{"authorization": "env"}},
@@ -197,7 +197,7 @@ func TestAnthropicClientSpreadsCustomHeadersEnv(t *testing.T) {
 	custom := func(v string) map[string]string { return map[string]string{"ANTHROPIC_CUSTOM_HEADERS": v} }
 	for _, row := range []sdkEnvRow{
 		{name: "lines", env: custom("X-Custom: a1\nUser-Agent: env\nnocolon"),
-			want: map[string]string{"x-custom": "a1", "user-agent": ai.FormatUserAgent(nil), "nocolon": ""}},
+			want: map[string]string{"x-custom": "a1", "user-agent": piUserAgent, "nocolon": ""}},
 		{name: "replaces the auth header", env: custom("x-api-key: env"), want: map[string]string{"x-api-key": "env"}},
 		{name: "marker across spellings", env: custom("X-A: v"), headers: ai.ProviderHeaders{"x-a": nil}, want: map[string]string{"x-a": ""}},
 		{name: "marker in its slot", env: custom("X-A: v"), headers: ai.ProviderHeaders{"X-A": nil}, want: map[string]string{"x-a": ""}},
