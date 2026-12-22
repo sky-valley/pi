@@ -39,6 +39,11 @@ import (
 //     provider, renamed from azure-openai-responses.
 //   - a3f265b1c  "excludes off for always-thinking Kimi Coding Highspeed".
 //
+// From the 1.11.0 regen:
+//
+//   - d115dd4976  supports-xhigh.test.ts "includes %s with always-on managed
+//     effort levels and official pricing" (Claude Opus 5.6 and Sonnet 5.6).
+//
 // The expectations are upstream's own. The catalog is the published build's
 // data, so these pass exactly when that data is what pi's tests say it is.
 //
@@ -219,6 +224,24 @@ func TestCatalogClaudeSonnet55(t *testing.T) {
 		},
 		levels: []ModelThinkingLevel{"low", "medium", "high", "xhigh", "max"},
 	}.check(t)
+}
+
+func TestCatalogClaude56(t *testing.T) {
+	for _, c := range []catalogCase{
+		{provider: "anthropic", id: "claude-opus-5-6", cost: &ModelCost{Input: 4, Output: 20, CacheRead: 0.2, CacheWrite: 5}},
+		{provider: "anthropic", id: "claude-sonnet-5-6", cost: &ModelCost{Input: 2, Output: 10, CacheRead: 0.1, CacheWrite: 2.5}},
+	} {
+		c.contextWindow, c.maxTokens = 1_000_000, 128_000
+		c.compat = map[string]any{
+			"forceAdaptiveThinking":          true,
+			"supportsMidConvoEffort":         true,
+			"supportsMidConvoSystemMessages": true,
+			"supportsMidConvoToolChanges":    true,
+			"supportsTemperature":            false,
+		}
+		c.levels = []ModelThinkingLevel{"low", "medium", "high", "xhigh", "max"}
+		t.Run(c.provider+"/"+c.id, c.check)
+	}
 }
 
 func TestCatalogGPT61Sol(t *testing.T) {

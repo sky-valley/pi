@@ -2,7 +2,7 @@
 // bit — the oracle behind TestResponsesServiceTierPricingMatchesPi.
 //
 //   node capture.mjs <pi npm dir> <out.json>
-//   e.g. node capture.mjs ~/.cache/pi-npm/1.10.0 service-tier-1.10.0.json
+//   e.g. node capture.mjs ~/.cache/pi-npm/1.11.0 service-tier-1.11.0.json
 //
 // Each row streams the published build's openai-responses adapter against a
 // loopback server that answers with the row's SSE body, so neither side needs a
@@ -20,7 +20,8 @@
 // has cacheWrite 0, and the other multipliers are powers of two), so the last
 // row prices gpt-5.5 at a synthetic cacheWrite rate, which the row records like
 // any other. The x2 and x0.5 rows are exact either way and pin the multiplier
-// selection.
+// selection; they price gpt-5.1, which took over from gpt-5 when pi 1.11.0
+// retired it (the same rates, 1.25/10/0.125 with no tiers, so the same costs).
 import http from "node:http";
 import fs from "node:fs";
 import path from "node:path";
@@ -68,8 +69,8 @@ const cases = [
 	["gpt-5.5", "priority", "", usage(256288, 31010, 8780, 0)],
 	["gpt-5.5", "", "priority", usage(77945, 61893, 23632, 0)],
 	["gpt-5.5", "priority", "", usage(190001, 40961, 90000, 12345)],
-	["gpt-5", "priority", "", usage(77945, 61893, 23632, 0)],
-	["gpt-5", "flex", "", usage(256288, 31010, 8780, 0)],
+	["gpt-5.1", "priority", "", usage(77945, 61893, 23632, 0)],
+	["gpt-5.1", "flex", "", usage(256288, 31010, 8780, 0)],
 	["gpt-5.5", "priority", "default", usage(77945, 61893, 23632, 0)],
 	["gpt-5.5", "priority", "", usage(890, 17103, 149970, 17074)],
 	["gpt-5.5", "priority", "", usage(89278, 1675, 10506, 18820), { cacheWrite: 6.25 }],

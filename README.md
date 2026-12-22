@@ -113,7 +113,7 @@ returns a structured `RunResult` rather than writing to a writer, supports custo
 tools, streaming via `Subscribe`, and exposes the full provider control surface.
 
 ```go
-model, _ := coding.ResolveModel("openai/gpt-5")            // uses the Responses API
+model, _ := coding.ResolveModel("openai/gpt-5.5")          // uses the Responses API
 
 sess, err := coding.NewSession(coding.SessionOptions{
     Model: model,                                           // auth: OPENAI_API_KEY

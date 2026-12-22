@@ -256,15 +256,19 @@ func mustWrite(t *testing.T, dir, name, content string) {
 	}
 }
 
-// --- reasoning round-trip: a reasoning model (gpt-5-mini, Responses API) makes a
+// --- reasoning round-trip: a reasoning model (gpt-5.4-mini, Responses API) makes a
 // tool call, gets a result, and answers — which requires REPLAYING the first
 // assistant turn's reasoning item on the second provider call. If the
 // thinkingSignature round-trip is broken, OpenAI rejects the second call. ---
 func liveReasoningRoundtrip(t *testing.T, key string) {
-	model, err := ResolveModel("openai/gpt-5-mini")
+	r, err := ResolveModelPattern("openai/gpt-5.4-mini")
 	if err != nil {
 		t.Fatal(err)
 	}
+	if r.Warning != "" || r.Model.ID != "gpt-5.4-mini" {
+		t.Fatalf("openai/gpt-5.4-mini resolved to %s/%s (warning %q), not the catalog model", r.Model.Provider, r.Model.ID, r.Warning)
+	}
+	model := r.Model
 	if !model.Reasoning {
 		t.Fatalf("expected a reasoning model")
 	}

@@ -31,10 +31,29 @@ func TestImportingCodingRegistersBuiltinProviders(t *testing.T) {
 // registration error (it must be a transport/auth-level failure instead — we
 // point BaseURL at an unroutable address so no real request leaves the box).
 func TestResolvedCatalogModelIsStreamable(t *testing.T) {
-	model, err := ResolveModel("openai/gpt-5")
+	// Derive the model from the catalog, so a regen that retires it cannot leave
+	// the test resolving something else (pi 1.11.0 retired openai/gpt-5, which
+	// then partial-matched gpt-5.6-terra).
+	var id string
+	for _, m := range ai.GetModels("openai") {
+		if m.Api == ai.APIOpenAIResponses {
+			id = m.ID
+			break
+		}
+	}
+	if id == "" {
+		t.Fatal("catalog has no openai model on the Responses API")
+	}
+	r, err := ResolveModelPattern("openai/" + id)
 	if err != nil {
 		t.Fatal(err)
 	}
+	// A retired id still resolves, to a custom-id fallback or (pi's partial
+	// match) to another model; neither is the catalog model this test is about.
+	if r.Warning != "" || r.Model.Provider != "openai" || r.Model.ID != id {
+		t.Fatalf("openai/%s resolved to %s/%s (warning %q), not the catalog model", id, r.Model.Provider, r.Model.ID, r.Warning)
+	}
+	model := r.Model
 	clone := *model
 	clone.BaseURL = "http://127.0.0.1:1" // unroutable: fail fast at dial
 	t.Setenv("OPENAI_API_KEY", "test-key")

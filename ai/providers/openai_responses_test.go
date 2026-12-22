@@ -1046,7 +1046,7 @@ func TestResponsesServiceTierPricing(t *testing.T) {
 
 // serviceTierCaptureFile is written by testdata/service-tier/capture.mjs, which
 // streams the published pi-ai build's openai-responses adapter.
-const serviceTierCaptureFile = "testdata/service-tier/service-tier-1.10.0.json"
+const serviceTierCaptureFile = "testdata/service-tier/service-tier-1.11.0.json"
 
 // TestResponsesServiceTierPricingMatchesPi replays each captured stream at the
 // captured rates and requires pi's exact usage.cost doubles, not a tolerance:
@@ -2338,7 +2338,9 @@ func TestResponsesPromptCacheParamsFromCatalog(t *testing.T) {
 // unsupported", driven by the real catalog. With no reasoning requested, pi
 // sends reasoning {effort: thinkingLevelMap.off ?? "none"} unless off is null,
 // so each row's wire value comes from its catalog off entry. A regen that moves
-// one of these off entries fails here.
+// one of these off entries fails here. pi 1.11.0 retired gpt-5, gpt-5-mini,
+// gpt-5-nano and gpt-5-pro, and the omit list drops them as upstream 7175d0663
+// did.
 func TestResponsesReasoningOffFromCatalog(t *testing.T) {
 	req := ai.Context{SystemPrompt: "sys", Messages: []ai.Message{ai.NewUserText("hi", 1)}}
 	for _, id := range []string{
@@ -2359,7 +2361,7 @@ func TestResponsesReasoningOffFromCatalog(t *testing.T) {
 			}
 		})
 	}
-	for _, id := range []string{"gpt-5", "gpt-5-mini", "gpt-5-nano", "gpt-5-pro", "gpt-5.2-pro", "gpt-5.4-pro", "gpt-5.5-pro"} {
+	for _, id := range []string{"gpt-5.2-pro", "gpt-5.4-pro", "gpt-5.5-pro"} {
 		t.Run("omits/"+id, func(t *testing.T) {
 			model := ai.GetModel("openai", id)
 			if model == nil {

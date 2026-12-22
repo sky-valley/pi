@@ -15,8 +15,8 @@ import (
 )
 
 func main() {
-	// 1. Resolve a model from the embedded catalog. gpt-5 uses the Responses API.
-	model, err := coding.ResolveModel("openai/gpt-5")
+	// 1. Resolve a model from the embedded catalog. gpt-5.5 uses the Responses API.
+	model, err := coding.ResolveModel("openai/gpt-5.5")
 	if err != nil {
 		fail(err)
 	}

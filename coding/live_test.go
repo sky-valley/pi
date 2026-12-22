@@ -25,11 +25,16 @@ func liveModel(t *testing.T, spec, keyEnv string) (*ai.Model, string) {
 	if key == "" {
 		t.Skipf("skipping live test: %s not set", keyEnv)
 	}
-	model, err := ResolveModel(spec)
+	r, err := ResolveModelPattern(spec)
 	if err != nil {
 		t.Fatal(err)
 	}
-	return model, key
+	// A model the catalog retired still resolves, by partial match or to a
+	// custom-id fallback; fail rather than test something else.
+	if r.Warning != "" || r.Model.Provider+"/"+r.Model.ID != spec {
+		t.Fatalf("%s resolved to %s/%s (warning %q), not the catalog model", spec, r.Model.Provider, r.Model.ID, r.Warning)
+	}
+	return r.Model, key
 }
 
 // TestLiveOpenAIToolCall drives a real end-to-end agent turn against OpenAI: the
@@ -37,7 +42,7 @@ func liveModel(t *testing.T, spec, keyEnv string) (*ai.Model, string) {
 // tool and answer. This exercises the actual wire format, SSE parsing, tool
 // streaming, the agent loop, and usage/cost accounting against the live API.
 func TestLiveOpenAIToolCall(t *testing.T) {
-	model, key := liveModel(t, "openai/gpt-5-mini", "OPENAI_API_KEY")
+	model, key := liveModel(t, "openai/gpt-5.4-mini", "OPENAI_API_KEY")
 	runLiveToolCall(t, model, key)
 }
 
