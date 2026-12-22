@@ -2,7 +2,7 @@
 // of the daemon's search reads, for every character. Built and run with the
 // daemon's pinned toolchain (packages/env/daemon/rust-toolchain.toml):
 //
-//	rustc +1.96.0 -O chars.rs -o /tmp/chars && /tmp/chars > chars.txt
+//	rustc +1.100.1 -O chars.rs -o /tmp/chars && /tmp/chars > chars.txt
 //
 // Each property is a line per range of characters that have it ("lowercase
 // 61 7a"), and "lower" lines give char::to_lowercase where it is not the
@@ -33,7 +33,7 @@ fn main() {
         ("cased", |c| *lower(&format!("{c}Σ")).last().unwrap() == 'ς'),
     ];
     println!(
-        "# Rust 1.96.0's char properties, Unicode {}.{}.{}: written by chars.rs, never edited.",
+        "# Rust 1.100.1's char properties, Unicode {}.{}.{}: written by chars.rs, never edited.",
         char::UNICODE_VERSION.0,
         char::UNICODE_VERSION.1,
         char::UNICODE_VERSION.2

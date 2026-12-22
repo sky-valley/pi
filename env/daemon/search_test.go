@@ -355,8 +355,9 @@ func TestSearchStartsFoldedLowersTheNameAsRustDoes(t *testing.T) {
 }
 
 func TestSearchListsADirectoryInRustsLowerCaseOrder(t *testing.T) {
-	// Ɤ (U+A7CB, Unicode 16) lowers to ɤ (U+0264) in Rust 1.96, so Ɤa sorts
-	// before ɥ (U+0265); Go's Unicode 15 tables leave it as it is, last.
-	s := openSettled(t, searchTree(t, "Ɤa", "ɥ", "Ᲊx", "ᲊy"), object{})
-	expectPaths(t, s, "", 10, "Ɤa", "ɥ", "Ᲊx", "ᲊy")
+	// Ɤ (U+A7CB, Unicode 16) lowers to ɤ (U+0264) in Rust 1.100.1, so Ɤa
+	// sorts before ɥ (U+0265), and U+A7DD (Unicode 18) to ɷ (U+0277), before
+	// Ᲊ; Go's Unicode 15 tables leave both as they are, last.
+	s := openSettled(t, searchTree(t, "Ɤa", "ɥ", "\uA7DDb", "Ᲊx", "ᲊy"), object{})
+	expectPaths(t, s, "", 10, "Ɤa", "ɥ", "\uA7DDb", "Ᲊx", "ᲊy")
 }

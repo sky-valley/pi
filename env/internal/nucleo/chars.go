@@ -50,7 +50,7 @@ func isASCIIWhitespace(b byte) bool {
 }
 
 // charClassNonASCII is nucleo's char_class_non_ascii with Rust's char
-// properties (Rust 1.96.0's, the Rust daemon's).
+// properties (Rust 1.100.1's, the Rust daemon's).
 func charClassNonASCII(r rune) charClass {
 	switch {
 	case rustchar.IsLowercase(r):

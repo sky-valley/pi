@@ -1,5 +1,5 @@
 // Package rustchar is Rust's char properties, as the Rust daemon's toolchain
-// (1.96.0, Unicode 17.0.0) has them, for the Go port of the daemon's search:
+// (1.100.1, Unicode 18.0.0) has them, for the Go port of the daemon's search:
 // Go's unicode package is Unicode 15.0.0, and the newer characters would
 // otherwise class, lower and so sort differently. Each property is Go's,
 // corrected where Rust's differs (tables.go, generated from what a Rust

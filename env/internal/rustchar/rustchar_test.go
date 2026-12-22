@@ -113,8 +113,8 @@ func TestMatchesRust(t *testing.T) {
 }
 
 func TestToLowercaseIsRusts(t *testing.T) {
-	// What Rust 1.96.0's str::to_lowercase answers: ʕ is no longer cased in
-	// Unicode 16, and Ɤ (Unicode 16) lowers to ɤ.
+	// What Rust 1.100.1's str::to_lowercase answers: ʕ is no longer cased in
+	// Unicode 16, Ɤ (Unicode 16) lowers to ɤ, and U+A7DD (Unicode 18) to ɷ.
 	for _, c := range []struct{ in, want string }{
 		{"ΟΔΟΣ", "οδος"},
 		{"ΟΔΟΣ.txt", "οδοσ.txt"},
@@ -124,6 +124,7 @@ func TestToLowercaseIsRusts(t *testing.T) {
 		{"Σ", "σ"},
 		{"İ", "i̇"},
 		{"Ɤa", "ɤa"},
+		{"\uA7DDa", "ɷa"},
 		{"README", "readme"},
 	} {
 		if got := ToLowercase(c.in); got != c.want {
