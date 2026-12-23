@@ -1,0 +1,18 @@
+{
+ "version": "v1.9.37",
+ "tag": "v1.9.37 · tracking pi 1.9.1",
+ "posters": [
+  {
+   "name": "01-few-letters",
+   "headline": "A few letters will do."
+  },
+  {
+   "name": "02-step-away",
+   "headline": "Step away. It will wait."
+  },
+  {
+   "name": "03-own-name",
+   "headline": "Please wear your own name."
+  }
+ ]
+}

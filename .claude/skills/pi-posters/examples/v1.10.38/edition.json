@@ -1,0 +1,18 @@
+{
+ "version": "v1.10.38",
+ "tag": "v1.10.38 · tracking pi 1.10.0",
+ "posters": [
+  {
+   "name": "01-original-names",
+   "headline": "Please keep the name you were given."
+  },
+  {
+   "name": "02-really-ready",
+   "headline": "Say ready only when ready."
+  },
+  {
+   "name": "03-one-ticket",
+   "headline": "One ticket, one ride."
+  }
+ ]
+}

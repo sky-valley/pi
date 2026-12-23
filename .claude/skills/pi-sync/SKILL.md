@@ -55,7 +55,8 @@ it demands that everything be committed and pushed.
   running.** Wait for its result. Ending the turn fires the stop hook. On
   2026-11-28 that pushed five ported commits to `main` before either review gate
   had reported, and on 2026-11-27 it pushed a WIP branch.
-- **Push only `main`, and only after §3 and §4 pass.** The proxy can create a
+- **Push only `main`, and only after §3 and §4 pass.** The one exception is
+  `release-posters`, where §5 puts a release's posters. The proxy can create a
   remote branch but not delete one, so any backup or WIP branch pushed from here
   stays on GitHub for good (nine `sync/*` and `wip/*` branches did by 2026-11-28).
 - **Tags can't be pushed from here**, which is why §5 releases by request:
@@ -221,8 +222,8 @@ but no Go home yet" is a Scope queue row, not a `decide`.
   - **The Release body.** Every tag gets a GitHub Release (since 2026-09-21: a
     bare tag notifies nobody; watchers and the repo's "Latest" badge only see
     Release objects). Body = a short plain-language header, then the
-    RELEASES.md Notes entry verbatim. The owner adds the three posters to the
-    Release by hand afterwards; the workflow never touches a Release that
+    RELEASES.md Notes entry verbatim. The owner adds the three posters (drawn
+    below) to the Release by hand afterwards; the workflow never touches a Release that
     exists, so a re-run keeps them.
 
     ```
@@ -248,14 +249,14 @@ but no Go home yet" is a Scope queue row, not a `decide`.
     Every tag from `v0.85.21` on has a Release; older tags are deliberately
     left bare — never write requests for them (it would notify watchers about
     old news).
-  - **Write the poster brief.** The owner illustrates the three changes as
-    posters with another model and attaches them to the Release and the tweet.
-    That model is already set on the style (the Go gopher and the pi mascot in
+  - **Write the poster brief.** It is what the posters are drawn from. The
+    `pi-posters` skill owns the style (the Go gopher and the pi mascot in
     posters modeled on Asian subway etiquette posters), so the brief explains
     the features and never describes style. Write it for an illustrator who
     doesn't code: no identifiers, file names or API terms; say what a user
-    notices, before and after. Surface it with the tweet and don't commit it.
-    Shape (from the v1.7.34 brief the owner used):
+    notices, before and after, and keep every condition (opt-in, automatic,
+    only on some systems). It is saved with the posters as `brief.md`, never on
+    `main`. Shape (from the v1.7.34 brief the owner used):
 
     ```
     # vX.Y.Z poster brief (3 posters)
@@ -280,9 +281,15 @@ but no Go home yet" is a Scope queue row, not a `decide`.
     ## 3. ...
     ```
 
+  - **Draw the posters** (skill: pi-posters), once the Release is confirmed
+    out and the brief is written. Follow that skill to the end: it draws the
+    three posters, has them reviewed, and pushes them to the `release-posters`
+    branch. The release is already done by then, so posters never hold it up:
+    if they can't be finished, report what went wrong, with the brief, and
+    don't touch the Release. Never attach or post them: that is the owner's.
   - **Draft the release tweet** (we tweet on every release cut). Surface it for
     the human to post, with the poster brief — do NOT auto-post (publishing is
-    the owner's action). The owner attaches the posters. Skeleton:
+    the owner's action). The owner attaches the three posters. Skeleton:
 
     ```
     Gophers of @pidotdev!
@@ -318,7 +325,8 @@ but no Go home yet" is a Scope queue row, not a `decide`.
 - Report the **Scope queue** state (entries drained, deltas appended) alongside
   the catalog-only queue. (The durable backlog is entry 8's queued-deltas column.)
 - Report: N changes — X ported (with commits), Y n/a, Z escalated; the release
-  tag if one was cut, with its poster brief and tweet; any test count change;
+  tag if one was cut, with its posters, poster brief and tweet; any test count
+  change;
   any new deliberate divergence added to UPSTREAM.md.
 
 ## Hard rules
