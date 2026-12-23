@@ -791,6 +791,9 @@ func startCommand(command []string, token string, events *TransportEvents, ready
 		return nil, newRemoteError(map[string]any{"code": "spawn_error", "message": err.Error(), "lost": true})
 	}
 	cmd := exec.Command(command[0], append(append([]string(nil), command[1:]...), "serve", "--token", token)...)
+	// A daemon started by a process without a console (Pi's detached worker)
+	// would get a console of its own, which Windows shows as a new window.
+	hideConsoleWindow(cmd)
 	stdin, err := cmd.StdinPipe()
 	if err != nil {
 		return nil, spawnError(err, command[0])

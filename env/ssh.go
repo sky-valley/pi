@@ -306,6 +306,7 @@ func runSSH(ctx context.Context, target SSHTarget, command string, options sshOp
 		timeout = sshTimeout
 	}
 	cmd := exec.Command(target.program(), append(append([]string(nil), args...), command)...)
+	hideConsoleWindow(cmd)
 	cmd.Stdin = bytes.NewReader(options.stdin)
 	var stdout, stderr lockedBuffer
 	cmd.Stdout, cmd.Stderr = &stdout, &stderr
@@ -409,6 +410,7 @@ func ScanHostKey(ctx context.Context, target SSHTarget) (HostKeyScan, error) {
 		return HostKeyScan{}, fmt.Errorf("No host key received from %s", target.Host)
 	}
 	keygen := exec.CommandContext(ctx, "ssh-keygen", "-lf", scanned)
+	hideConsoleWindow(keygen)
 	var output bytes.Buffer
 	keygen.Stdout = &output
 	if err := keygen.Start(); err != nil {
