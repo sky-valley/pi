@@ -190,6 +190,11 @@ type AuthEvent struct {
 	Instructions    string
 	UserCode        string
 	VerificationURI string
+	// VerificationURIComplete (device_code only) is pi's
+	// `verificationUriComplete?` (upstream e11309f658): VerificationURI with
+	// the code filled in, for a link or a QR code, when the provider names
+	// one. Empty means the provider named none.
+	VerificationURIComplete string
 	// OpenBrowserOnConfirm and CopyCodeOnConfirm (device_code only) are pi's
 	// `openBrowserOnConfirm?` and `copyCodeOnConfirm?` (upstream 7151099d0):
 	// whether a client offers to open VerificationURI, best-effort, and to copy
