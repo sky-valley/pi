@@ -1,0 +1,8 @@
+{"version": "v1.11.39", "tag": "v1.11.39 · tracking pi 1.11.0",
+ "posters": [
+  {"name": "01-ask-again-plainly", "headline": "Refused? Ask again, plainly.",
+   "required": ["CLAUDE TOOL CHECK", "Reads a file.", "REFUSED", "ACCEPTED"], "exact_labels": ["read"]},
+  {"name": "02-label-your-pictures", "headline": "Please label your pictures.",
+   "required": ["PICTURES FOR THE AI", "PICTURE CHECK"], "exact_labels": ["pip.png", "mochi.png", "tofu.png"]},
+  {"name": "03-find-the-file", "headline": "Same name? Find the file.",
+   "required": ["SCREENSHOTS"], "exact_labels": ["Screenshot", "9.41", "PM.png"]}]}

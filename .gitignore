@@ -1,0 +1,8 @@
+# Only text is saved here. Images are redrawn from it when needed.
+*.png
+*.jpg
+*.jpeg
+*.webp
+*.zip
+export-manifest.json
+__pycache__/
