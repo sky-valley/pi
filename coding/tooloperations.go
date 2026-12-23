@@ -277,18 +277,14 @@ func localShellOperations(shellName string, resolveShellConfig func() (ShellConf
 			if _, err := os.Stat(cwd); err != nil {
 				return nil, fmt.Errorf("Working directory does not exist: %s\nCannot execute %s commands.", cwd, shellName)
 			}
-			runCtx := ctx
 			timeoutSeconds := 0.0
 			if options.TimeoutSeconds != nil {
 				timeoutSeconds = *options.TimeoutSeconds
 			}
-			if timeoutSeconds > 0 {
-				var cancel context.CancelFunc
-				runCtx, cancel = context.WithTimeout(ctx, time.Duration(timeoutSeconds*float64(time.Second)))
-				defer cancel()
-			}
+			run := newShellRun(ctx, time.Duration(timeoutSeconds*float64(time.Second)))
+			defer run.release()
 			// pi: env ?? getShellEnv(); a nil options.Env inherits.
-			cmd := shellConfig.command(runCtx, command, options.Env)
+			cmd := shellConfig.command(run.ctx, command, options.Env)
 			cmd.Dir = cwd
 			// Own process group, and on cancel/timeout kill the whole tree so
 			// backgrounded grandchildren don't survive (port of pi).
@@ -299,9 +295,9 @@ func localShellOperations(shellName string, resolveShellConfig func() (ShellConf
 			// fds shortly after Wait returns so we never hang.
 			cmd.WaitDelay = time.Second
 
-			exitedBeforeDeadline, runErr := runBashCommand(cmd, onDataWriter(options.OnData), runCtx.Done())
+			exitedBeforeDeadline, runErr := runBashCommand(cmd, onDataWriter(options.OnData), run)
 
-			return classifyShellRun(ctx.Err(), runCtx.Err(), runErr, timeoutSeconds, exitedBeforeDeadline)
+			return classifyShellRun(ctx.Err(), run.err(), runErr, timeoutSeconds, exitedBeforeDeadline)
 		},
 	}
 }

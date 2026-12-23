@@ -388,16 +388,13 @@ func (e *LocalEnv) Exec(ctx context.Context, command string, options *ShellExecO
 // execWith runs command under a resolved shellConfig; Exec resolves it the
 // way the bash tool does, tests hand in one.
 func (e *LocalEnv) execWith(ctx context.Context, shellConfig ShellConfig, command string, options *ShellExecOptions) (ShellResult, error) {
-	runCtx := ctx
-	if options.TimeoutSeconds > 0 {
-		var cancel context.CancelFunc
-		runCtx, cancel = context.WithTimeout(ctx, time.Duration(options.TimeoutSeconds)*time.Second)
-		defer cancel()
-	}
+	// The timeout counts from when the shell started (pi 12bc72fe59).
+	run := newShellRun(ctx, time.Duration(options.TimeoutSeconds)*time.Second)
+	defer run.release()
 
 	// The command reaches the shell the way the bash tool passes it (argv,
 	// stdin or ShellCommandEnvVar), on top of the options' environment.
-	cmd := shellConfig.command(runCtx, command, execEnviron(options))
+	cmd := shellConfig.command(run.ctx, command, execEnviron(options))
 
 	dir := options.Cwd
 	if dir == "" {
@@ -416,7 +413,15 @@ func (e *LocalEnv) execWith(ctx context.Context, shellConfig ShellConfig, comman
 	setProcessGroup(cmd)
 	cmd.Cancel = func() error { return killProcessTree(cmd) }
 
-	runErr := cmd.Run()
+	runErr := startShell(cmd)
+	if runErr == nil {
+		run.started()
+		runErr = cmd.Wait()
+		if errors.Is(runErr, context.Canceled) {
+			// As cmd.Run under context.WithTimeout reported a timeout.
+			runErr = run.err()
+		}
+	}
 	result := ShellResult{Stdout: stdout.String(), Stderr: stderr.String()}
 	if runErr != nil {
 		var exitErr *exec.ExitError

@@ -239,6 +239,27 @@ func TestTimesOutACommandThatProducesNoOutput(t *testing.T) {
 	}
 }
 
+// #11613 (upstream 12bc72fe59). Unix only, as for NodeExecutionEnv: the
+// shell is `sh -c`, which Windows has as Git Bash at best.
+func TestGivesTheExitCodeAndRunTimeOfACommandThatExitedBeforeATimeoutItsBackgroundOutputReached(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("Unix only, as upstream")
+	}
+	env, _ := environment(t)
+	ticker := "(while :; do echo tick; sleep 0.02; done)"
+	_, err := env.RunShell(background(), ticker+" & sleep 0.2; exit 3", &RunOptions{Timeout: 1})
+	var failure *ExecutionError
+	if !errors.As(err, &failure) || failure.Code != ExecTimeout {
+		t.Fatalf("%v, want a timeout", err)
+	}
+	if failure.Exited == nil || failure.Exited.ExitCode != 3 {
+		t.Fatalf("exited %+v, want exit code 3", failure.Exited)
+	}
+	if after := failure.Exited.AfterMs; after < 200 || after >= 1000 {
+		t.Fatalf("exited after %v ms", after)
+	}
+}
+
 func TestFailsRequestsOnHandlesOfALostConnection(t *testing.T) {
 	env, connection := environment(t)
 	mustDo(t, env.WriteFile(background(), "a.txt", []byte("AAA")))

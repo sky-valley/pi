@@ -1194,19 +1194,65 @@ const bashUpdateThrottle = 100 * time.Millisecond
 // reading while a quiet held-open handle still releases after the grace elapses.
 const bashExitStdioGrace = 100 * time.Millisecond
 
+// startShell starts a shell command; tests replace it to make the start
+// slow, as a loaded machine makes it.
+var startShell = (*exec.Cmd).Start
+
+// shellRun is the context a shell command runs under, with its timeout armed
+// only once the command started: the shell runs once the spawn returns, so
+// the deadline counts from there, as the shell's run time does, and not the
+// spawn's own work (pi 12bc72fe59 arms its timer after spawn() returns).
+type shellRun struct {
+	ctx     context.Context
+	cancel  context.CancelCauseFunc
+	timeout time.Duration
+	timer   *time.Timer
+}
+
+// newShellRun is a run under parent; a zero timeout is none.
+func newShellRun(parent context.Context, timeout time.Duration) *shellRun {
+	ctx, cancel := context.WithCancelCause(parent)
+	return &shellRun{ctx: ctx, cancel: cancel, timeout: timeout}
+}
+
+// started arms the timeout; call it right after Start returned.
+func (r *shellRun) started() {
+	if r.timeout > 0 {
+		r.timer = time.AfterFunc(r.timeout, func() { r.cancel(context.DeadlineExceeded) })
+	}
+}
+
+// err is the run's context error, a timeout being context.DeadlineExceeded
+// as under context.WithTimeout.
+func (r *shellRun) err() error {
+	if cause := context.Cause(r.ctx); errors.Is(cause, context.DeadlineExceeded) {
+		return context.DeadlineExceeded
+	}
+	return r.ctx.Err()
+}
+
+// release disarms the timeout and releases the context.
+func (r *shellRun) release() {
+	if r.timer != nil {
+		r.timer.Stop()
+	}
+	r.cancel(nil)
+}
+
 // runBashCommand starts cmd with stdout+stderr merged onto a single pipe (2>&1
 // interleaving, like pi's shared onData handler), streams the merged output into
-// u, and waits for the process. After exit it drains the pipe on a re-arming
+// w, and waits for the process. After exit it drains the pipe on a re-arming
 // idle grace rather than a fixed deadline so output a detached descendant writes
-// past exit is captured (port of 3fa40956). done closes when the command's
-// timeout passes or it is aborted: when that happens after the shell exited,
+// past exit is captured (port of 3fa40956). cmd runs under run, whose timeout
+// is armed once Start returned; its context ends when the command's timeout
+// passes or it is aborted: when that happens after the shell exited,
 // the process group is still killed, so background processes holding the
 // pipe stop writing (pi kills the tree on timeout and on abort whether or not
 // the shell is still there).
 // It returns the same error cmd.Wait would — nil or *exec.ExitError on a
 // non-zero/​signalled exit — and, when the shell itself exited before the
 // deadline, how long after the start it did (pi 06aa6563e's shellExit).
-func runBashCommand(cmd *exec.Cmd, w io.Writer, done <-chan struct{}) (exitedBeforeDeadline *time.Duration, err error) {
+func runBashCommand(cmd *exec.Cmd, w io.Writer, run *shellRun) (exitedBeforeDeadline *time.Duration, err error) {
 	pr, pw, err := os.Pipe()
 	if err != nil {
 		return nil, err
@@ -1215,12 +1261,16 @@ func runBashCommand(cmd *exec.Cmd, w io.Writer, done <-chan struct{}) (exitedBef
 	// with stdout in write order.
 	cmd.Stdout = pw
 	cmd.Stderr = pw
-	if err := cmd.Start(); err != nil {
+	if err := startShell(cmd); err != nil {
 		pw.Close()
 		pr.Close()
 		return nil, err
 	}
+	// The shell runs once Start returns: its run time and the deadline count
+	// from here, not the work of Start itself.
 	started := time.Now()
+	run.started()
+	done := run.ctx.Done()
 	// The parent must drop its write end or pr never sees EOF.
 	pw.Close()
 

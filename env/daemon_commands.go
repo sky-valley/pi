@@ -262,6 +262,13 @@ func (d *daemonCommands) run(ctx context.Context, command object, options *RunOp
 		if spillPath, ok := remote.Fields["spillPath"].(string); ok {
 			failure.SpillPath = spillPath
 		}
+		// This call's own timer may have cancelled the command first, which
+		// the daemon then reports as `aborted`.
+		exitCode, hasExitCode := remote.Fields["exitCode"].(float64)
+		exitedAfterMs, hasExitedAfter := remote.Fields["exitedAfterMs"].(float64)
+		if failure.Code == ExecTimeout && hasExitCode && hasExitedAfter {
+			failure.Exited = &ExecutionExit{ExitCode: int(exitCode), AfterMs: exitedAfterMs}
+		}
 		return RunResult{}, failure
 	}
 	var result struct {

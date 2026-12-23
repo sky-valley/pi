@@ -63,6 +63,47 @@ func TestACommandReportsItsExitCodeAndOutput(t *testing.T) {
 	}
 }
 
+// pi #11613: a timeout after the process exited, while what it left running
+// kept writing, keeps its exit code.
+func TestATimeoutAfterTheProcessExitedReportsItsExitCodeAndRunTime(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("Unix only, as upstream")
+	}
+	script := "(while :; do echo tick; sleep 0.02; done) & sleep 0.2; exit 3"
+	_, fail, _ := execArgv(t, []string{"sh", "-c", script}, tmpdir(), time.Second, newControl())
+	if fail == nil {
+		t.Fatal("the command did not time out")
+	}
+	failure := fail.json()
+	if failure["code"] != "timeout" {
+		t.Fatalf("code %v, want timeout", failure["code"])
+	}
+	if failure["exitCode"] != int64(3) {
+		t.Fatalf("exitCode %v, want 3", failure["exitCode"])
+	}
+	after, ok := failure["exitedAfterMs"].(uint64)
+	if !ok || after < 200 || after >= 1000 {
+		t.Fatalf("exited after %v ms", failure["exitedAfterMs"])
+	}
+}
+
+func TestATimeoutWhileTheProcessRunsReportsNoExit(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("Unix only, as upstream")
+	}
+	_, fail, _ := execArgv(t, []string{"sleep", "5"}, tmpdir(), 200*time.Millisecond, newControl())
+	if fail == nil {
+		t.Fatal("the command did not time out")
+	}
+	failure := fail.json()
+	if failure["code"] != "timeout" {
+		t.Fatalf("code %v, want timeout", failure["code"])
+	}
+	if _, ok := failure["exitCode"]; ok {
+		t.Fatalf("exitCode %v, want none", failure["exitCode"])
+	}
+}
+
 // longRunning starts a program that runs for half a minute, in its group.
 func longRunning(t *testing.T) *command {
 	t.Helper()

@@ -479,6 +479,10 @@ func runExec(id uint32, request execRequest, tmpdir string, out *output, ctl *co
 	if fail != nil {
 		return nil, fail
 	}
+	// The process runs once the spawn returns: its run time and the deadline
+	// count from here, not from after the setup below (writing the command to
+	// its stdin may wait for it to read), and not the work of the spawn itself.
+	started := time.Now()
 	if pipeCommand {
 		// As Rust's `let _ = stdin.write_all(...)`: a shell that exits without
 		// reading its script reports through its exit code.
@@ -488,7 +492,7 @@ func runExec(id uint32, request execRequest, tmpdir string, out *output, ctl *co
 	registered := running.register(command.group)
 	var deadline time.Time
 	if request.hasTimeout {
-		deadline = time.Now().Add(request.timeout)
+		deadline = started.Add(request.timeout)
 	}
 	stop := new(atomic.Bool)
 	done := make(chan struct{})
@@ -542,6 +546,10 @@ func runExec(id uint32, request execRequest, tmpdir string, out *output, ctl *co
 		timedOut  bool
 		aborted   bool
 		killed    bool
+		// When the process exited, if before a timeout or abort: then only
+		// what it left running held the pipes.
+		exitedBeforeInterruption time.Duration
+		exitedBefore             bool
 	)
 	kill := func() {
 		if !killed {
@@ -611,6 +619,9 @@ func runExec(id uint32, request execRequest, tmpdir string, out *output, ctl *co
 				ended[message.stream] = true
 			case message.exited:
 				exited = true
+				if !timedOut && !aborted {
+					exitedBeforeInterruption, exitedBefore = time.Since(started), true
+				}
 				if message.err != nil {
 					waitErr = message.err
 					idleUntil = time.Now()
@@ -647,17 +658,25 @@ func runExec(id uint32, request execRequest, tmpdir string, out *output, ctl *co
 	if held != nil && !held.isEmpty() {
 		deliver()
 	}
-	withSpill := func(f *failure) *failure {
+	// A timeout or abort carries the spill file and, when the process had
+	// exited before it, its exit code and run time.
+	interrupted := func(reason string) *failure {
+		extra := object{}
 		if spilled != nil && spilled.path != "" {
-			return f.withExtra(object{"spillPath": spilled.path})
+			extra["spillPath"] = spilled.path
 		}
-		return f
+		if exitedBefore && reported {
+			extra["exitCode"] = code
+			// As Rust's `as_millis() as u64`: whole milliseconds, truncated.
+			extra["exitedAfterMs"] = uint64(exitedBeforeInterruption.Milliseconds())
+		}
+		return newFailure(reason, reason).withExtra(extra)
 	}
 	if timedOut {
-		return nil, withSpill(newFailure("timeout", "timeout"))
+		return nil, interrupted("timeout")
 	}
 	if aborted {
-		return nil, withSpill(newFailure("aborted", "aborted"))
+		return nil, interrupted("aborted")
 	}
 	if spilled != nil && spilled.failed != "" {
 		return nil, newFailure("unknown", "Failed to preserve complete shell output: "+spilled.failed)

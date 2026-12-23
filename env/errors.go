@@ -79,9 +79,20 @@ type ExecutionError struct {
 	// SpillPath is the spill file of a command that timed out or was aborted
 	// after its output crossed the spill thresholds.
 	SpillPath string
-	Cause     error
+	// Exited is set on a timeout when the command's own process had exited
+	// before the deadline: the call was only still waiting for output from
+	// processes it left running, which kept writing to its stdout or stderr.
+	Exited *ExecutionExit
+	Cause  error
 	// timeout is the command's timeout in seconds, for ShellTimeoutError.
 	timeout float64
+}
+
+// ExecutionExit is how a command's process that exited before its timeout
+// ended: its exit code, and after how many milliseconds from the start.
+type ExecutionExit struct {
+	ExitCode int
+	AfterMs  float64
 }
 
 func (e *ExecutionError) Error() string { return e.Message }
