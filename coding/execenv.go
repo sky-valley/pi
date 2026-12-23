@@ -413,9 +413,8 @@ func (e *LocalEnv) execWith(ctx context.Context, shellConfig ShellConfig, comman
 	setProcessGroup(cmd)
 	cmd.Cancel = func() error { return killProcessTree(cmd) }
 
-	runErr := startShell(cmd)
+	runErr := run.start(cmd)
 	if runErr == nil {
-		run.started()
 		runErr = cmd.Wait()
 		if errors.Is(runErr, context.Canceled) {
 			// As cmd.Run under context.WithTimeout reported a timeout.

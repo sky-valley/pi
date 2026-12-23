@@ -1215,11 +1215,15 @@ func newShellRun(parent context.Context, timeout time.Duration) *shellRun {
 	return &shellRun{ctx: ctx, cancel: cancel, timeout: timeout}
 }
 
-// started arms the timeout; call it right after Start returned.
-func (r *shellRun) started() {
+// start starts cmd and, once it is running, arms the timeout.
+func (r *shellRun) start(cmd *exec.Cmd) error {
+	if err := startShell(cmd); err != nil {
+		return err
+	}
 	if r.timeout > 0 {
 		r.timer = time.AfterFunc(r.timeout, func() { r.cancel(context.DeadlineExceeded) })
 	}
+	return nil
 }
 
 // err is the run's context error, a timeout being context.DeadlineExceeded
@@ -1261,7 +1265,7 @@ func runBashCommand(cmd *exec.Cmd, w io.Writer, run *shellRun) (exitedBeforeDead
 	// with stdout in write order.
 	cmd.Stdout = pw
 	cmd.Stderr = pw
-	if err := startShell(cmd); err != nil {
+	if err := run.start(cmd); err != nil {
 		pw.Close()
 		pr.Close()
 		return nil, err
@@ -1269,7 +1273,6 @@ func runBashCommand(cmd *exec.Cmd, w io.Writer, run *shellRun) (exitedBeforeDead
 	// The shell runs once Start returns: its run time and the deadline count
 	// from here, not the work of Start itself.
 	started := time.Now()
-	run.started()
 	done := run.ctx.Done()
 	// The parent must drop its write end or pr never sees EOF.
 	pw.Close()
