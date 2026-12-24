@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"regexp"
 	"runtime"
@@ -534,6 +535,51 @@ func TestKeptTerminalsFailToOpenInAMissingDirectoryLeavingNothingBehind(t *testi
 	}
 }
 
+func TestKeptTerminalsLiveInMacOSsPerUserTemporaryFolderWhenTMPDIRIsTooLong(t *testing.T) {
+	if runtime.GOOS != "darwin" {
+		t.Skip("macOS only: elsewhere a TMPDIR that is too long is refused")
+	}
+	// A Nix shell's TMPDIR, long enough that the holders' socket paths below
+	// it would not fit in 103 bytes.
+	long := func() *keptPlace {
+		tmpdir, err := os.MkdirTemp("/tmp", "pi-env-kept-"+strings.Repeat("x", 50)+"-")
+		mustDo(t, err)
+		return newKeptPlace(t, tmpdir)
+	}
+	place := long()
+	scope := "long-" + strconv.FormatInt(time.Now().UnixMilli(), 10)
+	output := &collector{}
+	argv := []string{"sh", "-c", "echo ready; exec sleep 100"}
+	terminal, err := OpenTerminal(background(), connectTo(t, place), keptOptions(place, scope, argv, output.onTerminal, nil))
+	mustDo(t, err)
+	output.waitFor(t, "ready")
+	entries, err := os.ReadDir(place.tmpdir)
+	mustDo(t, err)
+	if len(entries) != 0 {
+		t.Fatalf("files below the long TMPDIR: %v", entries)
+	}
+	userTemp, err := exec.Command("/usr/bin/getconf", "DARWIN_USER_TEMP_DIR").Output()
+	mustDo(t, err)
+	sockets, err := filepath.Glob(filepath.Join(strings.TrimSpace(string(userTemp)), "pi-env-"+strconv.Itoa(os.Getuid()), "*", terminal.Kept+".sock"))
+	mustDo(t, err)
+	if len(sockets) != 1 {
+		t.Fatalf("sockets in the per-user temporary folder: %v", sockets)
+	}
+	// A daemon with another TMPDIR finds it, also one too long: both go to
+	// the same folder.
+	other := long()
+	other.scopes[scope] = true
+	elsewhere := connectTo(t, other)
+	if terminals := list(t, elsewhere, scope); len(terminals) != 1 || terminals[0].ID != terminal.Kept {
+		t.Fatalf("listed %+v, want %s", terminals, terminal.Kept)
+	}
+	replay := &collector{}
+	attached, err := AttachTerminal(background(), elsewhere, AttachTerminalOptions{Scope: scope, ID: terminal.Kept, OnData: replay.onTerminal})
+	mustDo(t, err)
+	replay.waitFor(t, "ready")
+	attached.Detach()
+}
+
 func TestKeptTerminalsRefuseAnOpenRuntimeFolderAndSocketPathsThatAreTooLong(t *testing.T) {
 	place := newKeptPlace(t, "")
 	mustDo(t, os.Mkdir(filepath.Join(place.tmpdir, "pi-env-"+strconv.Itoa(os.Getuid())), 0o755))
@@ -546,6 +592,10 @@ func TestKeptTerminalsRefuseAnOpenRuntimeFolderAndSocketPathsThatAreTooLong(t *t
 		t.Fatalf("open in an open runtime folder: %v", err)
 	}
 
+	// macOS goes to its per-user temporary folder instead (the test above).
+	if runtime.GOOS == "darwin" {
+		return
+	}
 	long := newKeptPlace(t, "")
 	deep := filepath.Join(long.tmpdir, strings.Repeat("d", 100))
 	mustDo(t, os.Mkdir(deep, 0o700))

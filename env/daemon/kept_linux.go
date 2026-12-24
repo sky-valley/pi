@@ -21,3 +21,6 @@ func peerUID(fd int) (int, error) {
 	}
 	return int(credentials.Uid), nil
 }
+
+// userTemp is macOS's per-user temporary folder; Linux has none.
+func userTemp() (string, bool) { return "", false }

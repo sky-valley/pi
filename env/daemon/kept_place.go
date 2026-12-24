@@ -31,11 +31,39 @@ const (
 	scopeNameLength = 12
 )
 
-// runtimeFolder is <tmpdir>/pi-env-<uid>, never XDG_RUNTIME_DIR:
+// longestBelow is the longest path a holder binds below the runtime folder:
+// "/<scope name>/<id>.bind" (its socket's ".sock" is as long).
+const longestBelow = 1 + scopeNameLength + 1 + idLength + len(".bind")
+
+// runtimeFolder is pi-env-<uid> in the temporary folder (tempFolder: TMPDIR,
+// or on macOS the per-user one when that is too long), never XDG_RUNTIME_DIR:
 // systemd-logind removes that folder when the user's last session ends (an
 // SSH connection dropping), and the next connection would not find the
 // holders.
-func runtimeFolder() string { return joinPath(tmpdir(), "pi-env-"+strconv.Itoa(os.Getuid())) }
+func runtimeFolder() string {
+	name := "pi-env-" + strconv.Itoa(os.Getuid())
+	return joinPath(tempFolder(1+len(name)+longestBelow), name)
+}
+
+// tempFolder is the temporary folder the runtime folder is in, whose socket
+// paths take at most longest more bytes: TMPDIR's when they fit a socket
+// address; on macOS, where TMPDIR may name a long folder (a Nix shell's), else
+// the per-user temporary folder, short and private whatever the environment
+// says. Elsewhere TMPDIR's also when too long: checkSocketPath then refuses,
+// naming the path.
+func tempFolder(longest int) string { return fittingFolder(tmpdir(), longest, userTemp) }
+
+// fittingFolder is usual when paths longest bytes below it fit a socket
+// address, else short's folder (usual without one).
+func fittingFolder(usual string, longest int, short func() (string, bool)) string {
+	if len(usual)+longest < socketPathLimit {
+		return usual
+	}
+	if folder, ok := short(); ok {
+		return folder
+	}
+	return usual
+}
 
 // scopePath is the path alone, for the holder's arguments; check both
 // folders before using them (scopeFolder).
@@ -157,12 +185,15 @@ func terminalIDs(folder string) []string {
 	return slices.Compact(ids)
 }
 
+// socketPathLimit is the size of a socket address's path (sun_path), its
+// terminating NUL included.
+const socketPathLimit = len(unix.RawSockaddrUnix{}.Path)
+
 // checkSocketPath fails with ENAMETOOLONG when path does not fit a socket
 // address (sun_path with its terminating NUL).
 func checkSocketPath(path string) *failure {
-	limit := len(unix.RawSockaddrUnix{}.Path)
-	if len(path) >= limit {
-		return newFailure("ENAMETOOLONG", "The socket path "+path+" is longer than this system allows ("+strconv.Itoa(limit-1)+" bytes); set a shorter TMPDIR").withPath(path)
+	if len(path) >= socketPathLimit {
+		return newFailure("ENAMETOOLONG", "The socket path "+path+" is longer than this system allows ("+strconv.Itoa(socketPathLimit-1)+" bytes); set a shorter TMPDIR").withPath(path)
 	}
 	return nil
 }
