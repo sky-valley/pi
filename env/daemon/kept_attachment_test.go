@@ -19,10 +19,12 @@ import (
 // started (or attached) event goes out, as pty's terminals are; input sent
 // right after the client learns of the terminal was otherwise dropped.
 func TestKeptAttachmentIsRegisteredBeforeItsEventGoesOut(t *testing.T) {
-	fds, err := unix.Socketpair(unix.AF_UNIX, unix.SOCK_STREAM|unix.SOCK_CLOEXEC, 0)
+	fds, err := unix.Socketpair(unix.AF_UNIX, unix.SOCK_STREAM, 0) // macOS has no SOCK_CLOEXEC
 	if err != nil {
 		t.Fatal(err)
 	}
+	unix.CloseOnExec(fds[0])
+	unix.CloseOnExec(fds[1])
 	conn := os.NewFile(uintptr(fds[0]), "attachment")
 	holder := os.NewFile(uintptr(fds[1]), "holder")
 	defer holder.Close()
