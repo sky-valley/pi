@@ -86,7 +86,7 @@ func TestATerminalsBackgroundJobsEndWhenItsShellExits(t *testing.T) {
 func TestPtyForegroundTellsTheProgramFromAJob(t *testing.T) {
 	bash := lookBash(t)
 	// Short, so the holder's socket path stays under sun_path's limit.
-	tmpdir, err := os.MkdirTemp("", "pf")
+	tmpdir, err := os.MkdirTemp("/tmp", "pf")
 	if err != nil {
 		t.Fatal(err)
 	}

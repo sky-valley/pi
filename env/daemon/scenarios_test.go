@@ -639,6 +639,7 @@ func scenarios() []scenario {
 			// Kept terminals live under the scenario's directory: the daemon's
 			// TMPDIR is its root (HOME's parent).
 			name:   "kept terminals",
+			tmp:    "/tmp", // short: macOS would put the holders in the user's own runtime folder
 			skip:   needsPython,
 			launch: "os.environ['TMPDIR'] = os.path.dirname(os.environ['HOME'])",
 			clean:  []func(string) string{cleanKept, oldForeground},

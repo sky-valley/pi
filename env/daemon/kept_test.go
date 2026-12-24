@@ -122,7 +122,7 @@ func TestTheHolderTakesItsScopesFolderInAnySpelling(t *testing.T) {
 		func(tmpdir string) string { return tmpdir + "//" + runtime + "/./" + scopeName("s") },
 	} {
 		// Short, so the misspelled socket path stays under sun_path's limit.
-		tmpdir, err := os.MkdirTemp("", "pk")
+		tmpdir, err := os.MkdirTemp("/tmp", "pk")
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -140,8 +140,9 @@ func TestTheHolderTakesItsScopesFolderInAnySpelling(t *testing.T) {
 // cleaner of temporary files did) claims the folder again and writes once
 // more, unless the terminal is being closed.
 func TestTheHoldersMetadataWriteClaimsItsFolderAgain(t *testing.T) {
-	// Short, so the folders stay well under any path limit.
-	tmpdir, err := os.MkdirTemp("", "pm")
+	// In /tmp, so the paths fit whatever TMPDIR is: on macOS the runtime
+	// folder, removed below, would otherwise be the user's own.
+	tmpdir, err := os.MkdirTemp("/tmp", "pm")
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -280,8 +280,10 @@ type scenario struct {
 	// launch, when set, is Python run before the daemon starts in its process
 	// (startDaemonPrepared).
 	launch string
-	run    func(r *recorder)
-	clean  []func(string) string
+	// tmp is the folder the scenario\'s root is made in; "" for the usual one.
+	tmp   string
+	run   func(r *recorder)
+	clean []func(string) string
 }
 
 func goldenPath() string {
@@ -313,7 +315,7 @@ func TestOracle(t *testing.T) {
 					t.Skip(reason)
 				}
 			}
-			root, err := os.MkdirTemp("", "pi-env-oracle-")
+			root, err := os.MkdirTemp(sc.tmp, "pi-env-oracle-")
 			if err != nil {
 				t.Fatal(err)
 			}
