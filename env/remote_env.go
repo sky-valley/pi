@@ -867,16 +867,37 @@ func (e *RemoteExecutionEnv) ReadTextLines(ctx context.Context, path string, max
 }
 
 // write is Node's writeFile (abort checked before each 512 KiB write) or
-// appendFile (no checks, one after): the first request creates parents,
-// opens, and writes the first chunk; later chunks go to the same open file.
+// appendFile (no checks, one after). Content of one chunk goes in one request,
+// which the daemon writes only once it has all of it. Larger content of
+// writeFile is staged (feature stagedWrite): the daemon keeps the chunks and
+// writes the file at commit, so a connection lost or a write aborted midway
+// leaves the file as it was. Otherwise, and for appendFile, the first request
+// creates parents, opens, and writes the first chunk; later chunks go to the
+// same open file.
 func (e *RemoteExecutionEnv) write(ctx context.Context, path string, content []byte, appending bool) error {
 	aborted := func() bool { return !appending && ctx.Err() != nil }
 	_, err := fileOp(e, ctx, path, appending, func(resolved string) (struct{}, error) {
 		first := content[:min(len(content), writeChunk)]
-		keep := len(content) > writeChunk
-		fields := object{}.with("path", resolved).with("append", appending).with("keep", keep)
+		fields := object{}.with("path", resolved)
+		if len(content) <= writeChunk {
+			_, err := e.connection.Request(context.Background(), "write", fields.with("append", appending), &RequestOptions{Payload: first})
+			return struct{}{}, err
+		}
+		stage := false
+		if !appending {
+			info, err := e.connection.Info(ctx)
+			if err != nil {
+				return struct{}{}, err
+			}
+			stage = info.hasFeature("stagedWrite")
+		}
+		if stage {
+			fields = fields.with("stage", true).with("size", len(content))
+		} else {
+			fields = fields.with("append", appending).with("keep", true)
+		}
 		reply, err := e.connection.Request(context.Background(), "write", fields, &RequestOptions{Payload: first})
-		if err != nil || !keep {
+		if err != nil {
 			return struct{}{}, err
 		}
 		var opened openReply
@@ -900,7 +921,12 @@ func (e *RemoteExecutionEnv) write(ctx context.Context, path string, content []b
 			inFlight, inFlightErr = nil, nil
 			return first
 		}
-		defer h.close()
+		committed := false
+		defer func() {
+			if !committed {
+				h.close()
+			}
+		}()
 		for offset := writeChunk; offset < len(content); offset += writeChunk {
 			if aborted() {
 				// A chunk that failed before this check fails the write, as it
@@ -910,7 +936,13 @@ func (e *RemoteExecutionEnv) write(ctx context.Context, path string, content []b
 				}
 				return struct{}{}, &FileError{Code: FileAborted, Message: "The operation was aborted", Path: resolved}
 			}
-			c, err := e.connection.begin(context.Background(), "writeChunk", h.fields(nil), &RequestOptions{Session: h.session, Payload: content[offset:min(offset+writeChunk, len(content))]})
+			op, fields := "writeChunk", object{}
+			if stage {
+				// Staged chunks carry their offset, so the daemon may place
+				// them in any order.
+				op, fields = "stageChunk", fields.with("offset", offset)
+			}
+			c, err := e.connection.begin(context.Background(), op, h.fields(fields), &RequestOptions{Session: h.session, Payload: content[offset:min(offset+writeChunk, len(content))]})
 			inFlight = append(inFlight, c)
 			inFlightErr = append(inFlightErr, err)
 			if len(inFlight) >= writeDepth {
@@ -925,9 +957,16 @@ func (e *RemoteExecutionEnv) write(ctx context.Context, path string, content []b
 				}
 			}
 		}
-		// The first failure; later chunks are refused by the daemon, so the
-		// file has no gaps.
-		return struct{}{}, settle()
+		// The first failure. Unstaged, the daemon refuses later chunks, so the
+		// file has no gaps; staged, the write ends before commit and the file
+		// stays as it was.
+		if err := settle(); err != nil || !stage {
+			return struct{}{}, err
+		}
+		// The daemon drops the handle at commit, also when the write fails.
+		committed = true
+		_, err = h.request(context.Background(), "commit", nil, nil)
+		return struct{}{}, err
 	})
 	return err
 }

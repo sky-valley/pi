@@ -80,9 +80,9 @@ func TestHelloReportsTheFeatures(t *testing.T) {
 	// Upstream 4414d73c2 lists pty and keptPty on every system; the Go
 	// daemon has no Windows terminals yet, so its Windows daemon keeps
 	// omitting both (docs/UPSTREAM.md).
-	want := `"features":["listFiles","process","fsyncdir","search","pty","keptPty"]`
+	want := `"features":["listFiles","process","fsyncdir","search","pty","keptPty","stagedWrite"]`
 	if runtime.GOOS == "windows" {
-		want = `"features":["listFiles","process","fsyncdir","search"]`
+		want = `"features":["listFiles","process","fsyncdir","search","stagedWrite"]`
 	}
 	if !strings.Contains(string(reply[0].JSON), want) {
 		t.Fatalf("hello: %s", reply[0].JSON)

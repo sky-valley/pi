@@ -531,11 +531,22 @@ func TestEndedContextsAbortOnlyWhereUpstreamChecks(t *testing.T) {
 // TestWriteChecksForAbortsBetweenChunksAndAppendDoesNot: Node's writeFile
 // checks its signal before each 512 KiB write, appendFile only before and
 // after, so an append aborted midway still writes everything. The first
-// check is the wait for the connection.
+// check is the wait for the connection. The write is staged, so the abort
+// leaves the file as it was; on a daemon without stagedWrite it leaves what was
+// written so far, as Node's.
 func TestWriteChecksForAbortsBetweenChunksAndAppendDoesNot(t *testing.T) {
-	env, _ := environment(t)
+	env, connection := environment(t)
 	content := bytes.Repeat([]byte("0123456789abcdef"), 3*1024*1024/16)
-	err := env.WriteFile(&expiringContext{Context: background(), checks: 2}, "w.bin", content)
+	// The third check is the wait for the daemon's features.
+	err := env.WriteFile(&expiringContext{Context: background(), checks: 3}, "w.bin", content)
+	if errorCode(err) != "aborted" {
+		t.Fatalf("staged write aborted midway: %v", err)
+	}
+	if info, err := os.Stat(filepath.Join(env.Cwd(), "w.bin")); !os.IsNotExist(err) {
+		t.Fatalf("an aborted staged write left %v (%v), want no file", info, err)
+	}
+	withoutStagedWrite(t, connection)
+	err = env.WriteFile(&expiringContext{Context: background(), checks: 3}, "w.bin", content)
 	if errorCode(err) != "aborted" {
 		t.Fatalf("write aborted midway: %v", err)
 	}

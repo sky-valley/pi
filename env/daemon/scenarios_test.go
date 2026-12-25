@@ -358,6 +358,65 @@ func scenarios() []scenario {
 			},
 		},
 		{
+			name: "staged write",
+			skip: unixOnly,
+			run: func(r *recorder) {
+				writeFixture(t(r), r.root, map[string]string{"file": "before", "dir/": "", "reader": "r"})
+				r.do("stage", `{"op":"write","path":"%R/file","stage":true,"size":9}`, []byte("abc")...)
+				r.do("last chunk", `{"op":"stageChunk","handle":1,"offset":6}`, []byte("ghi")...)
+				r.do("over the first", `{"op":"stageChunk","handle":1,"offset":0}`, []byte("ab")...)
+				r.do("into the first", `{"op":"stageChunk","handle":1,"offset":2}`, []byte("x")...)
+				r.do("into the last", `{"op":"stageChunk","handle":1,"offset":5}`, []byte("xy")...)
+				r.do("over both", `{"op":"stageChunk","handle":1,"offset":1}`, []byte("1234567")...)
+				r.do("beyond the size", `{"op":"stageChunk","handle":1,"offset":7}`, []byte("xyz")...)
+				r.do("largest offset", `{"op":"stageChunk","handle":1,"offset":18446744073709551615}`, []byte("x")...)
+				r.do("empty in the gap", `{"op":"stageChunk","handle":1,"offset":4}`)
+				r.do("empty in a chunk", `{"op":"stageChunk","handle":1,"offset":1}`)
+				r.do("empty at a chunk", `{"op":"stageChunk","handle":1,"offset":6}`)
+				r.do("empty at the end", `{"op":"stageChunk","handle":1,"offset":9}`)
+				r.do("empty beyond the end", `{"op":"stageChunk","handle":1,"offset":10}`)
+				r.do("no offset", `{"op":"stageChunk","handle":1}`, []byte("def")...)
+				r.do("no handle", `{"op":"stageChunk","offset":3}`, []byte("def")...)
+				r.do("target untouched", `{"op":"lstat","path":"%R/file"}`)
+				r.do("middle chunk", `{"op":"stageChunk","handle":1,"offset":3}`, []byte("def")...)
+				r.do("commit", `{"op":"commit","handle":1}`)
+				r.do("open", `{"op":"open","path":"%R/file"}`)
+				r.do("content", `{"op":"pread","handle":2,"length":100}`)
+				r.do("commit again", `{"op":"commit","handle":1}`)
+				r.do("chunk after commit", `{"op":"stageChunk","handle":1,"offset":0}`)
+				r.do("commit a reader", `{"op":"commit","handle":2}`)
+				r.do("chunk to a reader", `{"op":"stageChunk","handle":2,"offset":0}`, []byte("x")...)
+				r.do("the reader still reads", `{"op":"pread","handle":2,"length":3,"offset":0}`)
+				r.do("commit without handle", `{"op":"commit"}`)
+				r.do("incomplete", `{"op":"write","path":"%R/file","stage":true,"size":10,"append":true,"keep":true}`, []byte("abc")...)
+				r.do("write chunk to it", `{"op":"writeChunk","handle":3}`, []byte("x")...)
+				r.do("query it", `{"op":"searchQuery","handle":3,"query":"x","limit":1}`)
+				r.do("read it as a folder", `{"op":"readdir","handle":3,"max":1}`)
+				r.do("commit incomplete", `{"op":"commit","handle":3}`)
+				r.do("incomplete is dropped", `{"op":"commit","handle":3}`)
+				r.do("target kept", `{"op":"lstat","path":"%R/file"}`)
+				r.do("closed", `{"op":"write","path":"%R/closed","stage":true,"size":1}`, []byte("x")...)
+				r.do("close", `{"op":"close","handle":4}`)
+				r.do("commit closed", `{"op":"commit","handle":4}`)
+				r.do("closed wrote nothing", `{"op":"lstat","path":"%R/closed"}`)
+				r.do("no size", `{"op":"write","path":"%R/new","stage":true}`, []byte("x")...)
+				r.do("no path", `{"op":"write","stage":true,"size":1}`, []byte("x")...)
+				r.do("first above size", `{"op":"write","path":"%R/new","stage":true,"size":2}`, []byte("abc")...)
+				r.do("too large", `{"op":"write","path":"%R/new","stage":true,"size":18446744073709551615}`)
+				r.do("too large for this machine", `{"op":"write","path":"%R/new","stage":true,"size":4611686018427387904}`)
+				r.do("empty", `{"op":"write","path":"%R/a/b/empty","stage":true,"size":0}`)
+				r.do("commit empty", `{"op":"commit","handle":5}`)
+				r.do("empty written", `{"op":"lstat","path":"%R/a/b/empty"}`)
+				r.do("no parents", `{"op":"write","path":"%R/m/n","stage":true,"size":1,"parents":false}`, []byte("x")...)
+				r.do("commit no parents", `{"op":"commit","handle":6}`)
+				r.do("dropped with the failure", `{"op":"commit","handle":6}`)
+				r.do("onto dir", `{"op":"write","path":"%R/dir","stage":true,"size":1}`, []byte("x")...)
+				r.do("commit onto dir", `{"op":"commit","handle":7}`)
+				r.do("stage false", `{"op":"write","path":"%R/plain","stage":false,"size":5}`, []byte("x")...)
+				r.do("plain size", `{"op":"lstat","path":"%R/plain"}`)
+			},
+		},
+		{
 			name: "truncate-fsync-rename",
 			skip: unixOnly,
 			run: func(r *recorder) {

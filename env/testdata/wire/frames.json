@@ -9,31 +9,31 @@
 		{
 			"type": 1,
 			"id": 2,
-			"json": "{\"path\":\"<root>/a.txt\",\"append\":false,\"keep\":false,\"op\":\"write\"}",
+			"json": "{\"path\":\"<root>/a.txt\",\"append\":false,\"op\":\"write\"}",
 			"payload": "2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824"
 		},
 		{
 			"type": 1,
 			"id": 3,
-			"json": "{\"path\":\"<root>/a.txt\",\"append\":true,\"keep\":false,\"op\":\"write\"}",
+			"json": "{\"path\":\"<root>/a.txt\",\"append\":true,\"op\":\"write\"}",
 			"payload": "045f13dd864bafaad0dd977ac971de549b090cb2836f061d0779b26dd9bb8f4b"
 		},
 		{
 			"type": 1,
 			"id": 4,
-			"json": "{\"path\":\"<root>/big.bin\",\"append\":false,\"keep\":true,\"op\":\"write\"}",
+			"json": "{\"path\":\"<root>/big.bin\",\"stage\":true,\"size\":614400,\"op\":\"write\"}",
 			"payload": "891328d2c85ae65f9af5ea8f4c743af2cf74a09212e1d0e1c46dd2476d4ad99c"
 		},
 		{
 			"type": 1,
 			"id": 5,
-			"json": "{\"handle\":1,\"op\":\"writeChunk\"}",
+			"json": "{\"offset\":524288,\"handle\":1,\"op\":\"stageChunk\"}",
 			"payload": "afb6636a3edb75b5d86e7f6e95c97c4dc2fc454cecdaf6138a9fc19dffb5b6e6"
 		},
 		{
 			"type": 1,
 			"id": 6,
-			"json": "{\"handle\":1,\"op\":\"close\"}",
+			"json": "{\"handle\":1,\"op\":\"commit\"}",
 			"payload": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
 		},
 		{

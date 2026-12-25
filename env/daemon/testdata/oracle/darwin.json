@@ -660,7 +660,7 @@
     {
       "label": "hello",
       "kind": 2,
-      "json": "{\"arch\":\"aarch64\",\"cwd\":\"*\",\"driveCwds\":{},\"features\":[\"listFiles\",\"process\"],\"home\":\"\",\"os\":\"macos\",\"pid\":0,\"protocol\":1,\"separator\":\"/\",\"tmpdir\":\"/second\",\"version\":\"1.11.0\"}"
+      "json": "{\"arch\":\"aarch64\",\"cwd\":\"*\",\"driveCwds\":{},\"features\":[\"listFiles\",\"process\",\"fsyncdir\",\"search\",\"pty\",\"keptPty\",\"stagedWrite\"],\"home\":\"\",\"os\":\"macos\",\"pid\":0,\"protocol\":1,\"separator\":\"/\",\"tmpdir\":\"/second\",\"version\":\"1.11.0\"}"
     },
     {
       "label": "exit",
@@ -799,7 +799,7 @@
     {
       "label": "hello",
       "kind": 2,
-      "json": "{\"arch\":\"aarch64\",\"cwd\":\"*\",\"driveCwds\":{},\"features\":[\"listFiles\",\"process\"],\"home\":\"*\",\"os\":\"macos\",\"pid\":0,\"protocol\":1,\"separator\":\"/\",\"tmpdir\":\"*\",\"version\":\"1.11.0\"}"
+      "json": "{\"arch\":\"aarch64\",\"cwd\":\"*\",\"driveCwds\":{},\"features\":[\"listFiles\",\"process\",\"fsyncdir\",\"search\",\"pty\",\"keptPty\",\"stagedWrite\"],\"home\":\"*\",\"os\":\"macos\",\"pid\":0,\"protocol\":1,\"separator\":\"/\",\"tmpdir\":\"*\",\"version\":\"1.11.0\"}"
     },
     {
       "label": "unknown op",
@@ -1582,6 +1582,270 @@
       "label": "ignored in child",
       "kind": 2,
       "json": "{\"exitCode\":0}"
+    }
+  ],
+  "staged write": [
+    {
+      "label": "stage",
+      "kind": 2,
+      "json": "{\"handle\":1}"
+    },
+    {
+      "label": "last chunk",
+      "kind": 2,
+      "json": "{}"
+    },
+    {
+      "label": "over the first",
+      "kind": 3,
+      "json": "{\"code\":\"EINVAL\",\"message\":\"chunk outside the staged size or over another\",\"path\":\"\u003croot\u003e/file\"}"
+    },
+    {
+      "label": "into the first",
+      "kind": 3,
+      "json": "{\"code\":\"EINVAL\",\"message\":\"chunk outside the staged size or over another\",\"path\":\"\u003croot\u003e/file\"}"
+    },
+    {
+      "label": "into the last",
+      "kind": 3,
+      "json": "{\"code\":\"EINVAL\",\"message\":\"chunk outside the staged size or over another\",\"path\":\"\u003croot\u003e/file\"}"
+    },
+    {
+      "label": "over both",
+      "kind": 3,
+      "json": "{\"code\":\"EINVAL\",\"message\":\"chunk outside the staged size or over another\",\"path\":\"\u003croot\u003e/file\"}"
+    },
+    {
+      "label": "beyond the size",
+      "kind": 3,
+      "json": "{\"code\":\"EINVAL\",\"message\":\"chunk outside the staged size or over another\",\"path\":\"\u003croot\u003e/file\"}"
+    },
+    {
+      "label": "largest offset",
+      "kind": 3,
+      "json": "{\"code\":\"EINVAL\",\"message\":\"chunk outside the staged size or over another\",\"path\":\"\u003croot\u003e/file\"}"
+    },
+    {
+      "label": "empty in the gap",
+      "kind": 2,
+      "json": "{}"
+    },
+    {
+      "label": "empty in a chunk",
+      "kind": 3,
+      "json": "{\"code\":\"EINVAL\",\"message\":\"chunk outside the staged size or over another\",\"path\":\"\u003croot\u003e/file\"}"
+    },
+    {
+      "label": "empty at a chunk",
+      "kind": 3,
+      "json": "{\"code\":\"EINVAL\",\"message\":\"chunk outside the staged size or over another\",\"path\":\"\u003croot\u003e/file\"}"
+    },
+    {
+      "label": "empty at the end",
+      "kind": 2,
+      "json": "{}"
+    },
+    {
+      "label": "empty beyond the end",
+      "kind": 3,
+      "json": "{\"code\":\"EINVAL\",\"message\":\"chunk outside the staged size or over another\",\"path\":\"\u003croot\u003e/file\"}"
+    },
+    {
+      "label": "no offset",
+      "kind": 3,
+      "json": "{\"code\":\"EINVAL\",\"message\":\"missing or invalid field offset\"}"
+    },
+    {
+      "label": "no handle",
+      "kind": 3,
+      "json": "{\"code\":\"EINVAL\",\"message\":\"missing or invalid field handle\"}"
+    },
+    {
+      "label": "target untouched",
+      "kind": 2,
+      "json": "{\"dev\":0,\"ino\":0,\"kind\":\"file\",\"mtimeNsec\":0,\"mtimeSec\":0,\"name\":\"file\",\"size\":6}"
+    },
+    {
+      "label": "middle chunk",
+      "kind": 2,
+      "json": "{}"
+    },
+    {
+      "label": "commit",
+      "kind": 2,
+      "json": "{}"
+    },
+    {
+      "label": "open",
+      "kind": 2,
+      "json": "{\"handle\":2,\"info\":{\"dev\":0,\"ino\":0,\"kind\":\"file\",\"mtimeNsec\":0,\"mtimeSec\":0,\"name\":\"file\",\"size\":9}}"
+    },
+    {
+      "label": "content",
+      "kind": 2,
+      "json": "{}",
+      "payload": "abcdefghi"
+    },
+    {
+      "label": "commit again",
+      "kind": 3,
+      "json": "{\"code\":\"EBADF\",\"message\":\"unknown handle\"}"
+    },
+    {
+      "label": "chunk after commit",
+      "kind": 3,
+      "json": "{\"code\":\"EBADF\",\"message\":\"unknown handle\"}"
+    },
+    {
+      "label": "commit a reader",
+      "kind": 3,
+      "json": "{\"code\":\"EBADF\",\"message\":\"not a staged write handle\"}"
+    },
+    {
+      "label": "chunk to a reader",
+      "kind": 3,
+      "json": "{\"code\":\"EBADF\",\"message\":\"not a staged write handle\"}"
+    },
+    {
+      "label": "the reader still reads",
+      "kind": 2,
+      "json": "{}",
+      "payload": "abc"
+    },
+    {
+      "label": "commit without handle",
+      "kind": 3,
+      "json": "{\"code\":\"EINVAL\",\"message\":\"missing or invalid field handle\"}"
+    },
+    {
+      "label": "incomplete",
+      "kind": 2,
+      "json": "{\"handle\":3}"
+    },
+    {
+      "label": "write chunk to it",
+      "kind": 3,
+      "json": "{\"code\":\"EBADF\",\"message\":\"not a file handle\"}"
+    },
+    {
+      "label": "query it",
+      "kind": 3,
+      "json": "{\"code\":\"EBADF\",\"message\":\"not a search handle\"}"
+    },
+    {
+      "label": "read it as a folder",
+      "kind": 3,
+      "json": "{\"code\":\"EBADF\",\"message\":\"not a directory handle\"}"
+    },
+    {
+      "label": "commit incomplete",
+      "kind": 3,
+      "json": "{\"code\":\"EINVAL\",\"message\":\"staged write is incomplete\",\"path\":\"\u003croot\u003e/file\"}"
+    },
+    {
+      "label": "incomplete is dropped",
+      "kind": 3,
+      "json": "{\"code\":\"EBADF\",\"message\":\"unknown handle\"}"
+    },
+    {
+      "label": "target kept",
+      "kind": 2,
+      "json": "{\"dev\":0,\"ino\":0,\"kind\":\"file\",\"mtimeNsec\":0,\"mtimeSec\":0,\"name\":\"file\",\"size\":9}"
+    },
+    {
+      "label": "closed",
+      "kind": 2,
+      "json": "{\"handle\":4}"
+    },
+    {
+      "label": "close",
+      "kind": 2,
+      "json": "{}"
+    },
+    {
+      "label": "commit closed",
+      "kind": 3,
+      "json": "{\"code\":\"EBADF\",\"message\":\"unknown handle\"}"
+    },
+    {
+      "label": "closed wrote nothing",
+      "kind": 3,
+      "json": "{\"code\":\"ENOENT\",\"message\":\"ENOENT: no such file or directory, lstat '\u003croot\u003e/closed'\",\"path\":\"\u003croot\u003e/closed\",\"syscall\":\"lstat\"}"
+    },
+    {
+      "label": "no size",
+      "kind": 3,
+      "json": "{\"code\":\"EINVAL\",\"message\":\"missing or invalid field size\"}"
+    },
+    {
+      "label": "no path",
+      "kind": 3,
+      "json": "{\"code\":\"EINVAL\",\"message\":\"missing field path\"}"
+    },
+    {
+      "label": "first above size",
+      "kind": 3,
+      "json": "{\"code\":\"EINVAL\",\"message\":\"chunk outside the staged size or over another\",\"path\":\"\u003croot\u003e/new\"}"
+    },
+    {
+      "label": "too large",
+      "kind": 3,
+      "json": "{\"code\":\"ENOMEM\",\"message\":\"ENOMEM: staged write too large for this machine\",\"path\":\"\u003croot\u003e/new\"}"
+    },
+    {
+      "label": "too large for this machine",
+      "kind": 3,
+      "json": "{\"code\":\"ENOMEM\",\"message\":\"ENOMEM: staged write too large for this machine\",\"path\":\"\u003croot\u003e/new\"}"
+    },
+    {
+      "label": "empty",
+      "kind": 2,
+      "json": "{\"handle\":5}"
+    },
+    {
+      "label": "commit empty",
+      "kind": 2,
+      "json": "{}"
+    },
+    {
+      "label": "empty written",
+      "kind": 2,
+      "json": "{\"dev\":0,\"ino\":0,\"kind\":\"file\",\"mtimeNsec\":0,\"mtimeSec\":0,\"name\":\"empty\",\"size\":0}"
+    },
+    {
+      "label": "no parents",
+      "kind": 2,
+      "json": "{\"handle\":6}"
+    },
+    {
+      "label": "commit no parents",
+      "kind": 3,
+      "json": "{\"code\":\"ENOENT\",\"message\":\"ENOENT: no such file or directory, open '\u003croot\u003e/m/n'\",\"path\":\"\u003croot\u003e/m/n\",\"syscall\":\"open\"}"
+    },
+    {
+      "label": "dropped with the failure",
+      "kind": 3,
+      "json": "{\"code\":\"EBADF\",\"message\":\"unknown handle\"}"
+    },
+    {
+      "label": "onto dir",
+      "kind": 2,
+      "json": "{\"handle\":7}"
+    },
+    {
+      "label": "commit onto dir",
+      "kind": 3,
+      "json": "{\"code\":\"EISDIR\",\"message\":\"EISDIR: illegal operation on a directory, open '\u003croot\u003e/dir'\",\"path\":\"\u003croot\u003e/dir\",\"syscall\":\"open\"}"
+    },
+    {
+      "label": "stage false",
+      "kind": 2,
+      "json": "{}"
+    },
+    {
+      "label": "plain size",
+      "kind": 2,
+      "json": "{\"dev\":0,\"ino\":0,\"kind\":\"file\",\"mtimeNsec\":0,\"mtimeSec\":0,\"name\":\"plain\",\"size\":1}"
     }
   ],
   "stat": [

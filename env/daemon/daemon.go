@@ -12,6 +12,7 @@ import (
 	"io"
 	"os"
 	"runtime"
+	"slices"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -44,10 +45,11 @@ const (
 // check hello.features before using them. pty marks terminals on every system
 // (Windows daemons before it answered pty with ENOTSUP), keptPty kept
 // terminals; the Go daemon has neither on Windows (terminalFeatures).
-var features = append([]string{"listFiles", "process", "fsyncdir", "search"}, terminalFeatures...)
+// stagedWrite marks write's stage with stageChunk and commit.
+var features = slices.Concat([]string{"listFiles", "process", "fsyncdir", "search"}, terminalFeatures, []string{"stagedWrite"})
 
-// handle is an open file, directory or search of the connection, valid
-// until close.
+// handle is an open file, directory, search or staged write of the
+// connection, valid until close.
 type handle interface{ close() }
 
 // entry is a handle in the connection's table and its users: the table, until
@@ -257,6 +259,10 @@ func (s *server) run(id uint32, op string, json any, payload []byte, ctl *contro
 		return onPath(func(path string) (object, *failure) { return s.write(path, json, payload) })
 	case "writeChunk":
 		return s.writeChunk(json, payload)
+	case "stageChunk":
+		return s.stageChunk(json, payload)
+	case "commit":
+		return s.commit(json)
 	case "truncate":
 		return onPath(func(path string) (object, *failure) {
 			size, fail := number(json, "size")
@@ -388,11 +394,28 @@ func (s *server) run(id uint32, op string, json any, payload []byte, ctl *contro
 }
 
 // write writes a file (creating its parents unless parents is false), and
-// with keep leaves it open for writeChunk.
+// with keep leaves it open for writeChunk. With stage it writes nothing yet:
+// the payload starts a staged write of size bytes.
 func (s *server) write(path string, json any, payload []byte) (object, *failure) {
 	parents := true
 	if value, ok := asBool(get(json, "parents")); ok {
 		parents = value
+	}
+	if boolField(json, "stage") {
+		size, fail := number(json, "size")
+		if fail != nil {
+			return nil, fail
+		}
+		staged, fail := newStagedWrite(path, parents, size, payload)
+		if fail != nil {
+			return nil, fail
+		}
+		handle, fail := s.insert(staged)
+		if fail != nil {
+			staged.close()
+			return nil, fail
+		}
+		return object{"handle": handle}, nil
 	}
 	f, fail := writeOp(path, boolField(json, "append"), parents, payload)
 	if fail != nil {

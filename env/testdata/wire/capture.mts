@@ -2,10 +2,10 @@
 // the operations of wire_test.go's scenario, in the same order, against a
 // daemon whose input is recorded by a tee in front of it.
 //
-// Copy this file into a checkout of upstream's packages/env at d2e7d8b7c
+// Copy this file into a checkout of upstream's packages/env at 011a543e56
 // (with node_modules) and run, from there,
 //
-//	node capture.mts <daemon> <record file> > <path of testdata/wire>/frames.json
+//	node --conditions=source capture.mts <daemon> <record file> > <path of testdata/wire>/frames.json
 //
 // with any daemon of protocol 1 (the recorded frames are the client's).
 import { createHash } from "node:crypto";
@@ -89,7 +89,7 @@ getOrThrow(await env.listFiles(".", undefined, context));
 const watcher = getOrThrow(
 	await shellEnv.watch([{ path: "w", recursive: true, exclude: { hidden: true, names: ["n"] } }, { path: "b.txt" }], () => {}, context),
 );
-await watcher.close(context);
+await watcher.stop(context);
 const controller = new AbortController();
 const aborted = env.exec(["sleep", "5"], undefined, withAbortSignal(controller.signal, context));
 setTimeout(() => controller.abort(), 100);
