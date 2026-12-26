@@ -27,8 +27,8 @@
 // 705d047cb src capture held came out byte for byte the same, and the model-*
 // cases were added for 9a71cb569. systemprompt-1.10.0.json replaced it: the
 // npm 1.10.0 build's, the same as 1.9.1's but for the version; and
-// systemprompt-1.11.0.json replaces that, the npm 1.11.0 build's, again the
-// same but for the version.
+// systemprompt-1.11.0.json and then systemprompt-1.12.0.json replaced that,
+// each its npm build's and again the same but for the version.
 //
 // Each build case calls buildSystemPrompt, buildSystemPromptSections and
 // buildSystemPromptState on its own, recording the value or the message it

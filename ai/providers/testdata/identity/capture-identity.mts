@@ -2,17 +2,18 @@
 // TestIdentityHeadersMatchPi in package providers.
 //
 //   node --experimental-strip-types capture-identity.mts <pi-ai> <out.json> <label>
-//   e.g. ... capture-identity.mts <node_modules>/@earendil-works/pi-ai identity-1.11.0.json 1.11.0
+//   e.g. ... capture-identity.mts <node_modules>/@earendil-works/pi-ai identity-1.12.0.json 1.12.0
 //
 // <pi-ai> is either an installed npm build of @earendil-works/pi-ai (its dist
 // is loaded) or a src extraction: a directory holding packages/ai at a sha
 // (`git archive <sha> packages/ai` from the upstream clone) and a node_modules
 // resolving pi-ai's dependencies (an npm build's), whose src is loaded. The
-// committed capture is the npm 1.11.0 build's, the first carrying the client
-// token (ad224e730) and its first-party rule (aaf8155f37). The src procedure
-// at ad224e730 with 1.10.0's node_modules reproduced the previous capture
-// (identity-ad224e730.json) byte for byte but for node's version, which is how
-// this script was checked before the pi.dev rows were added.
+// committed capture is the npm 1.12.0 build's, the same as 1.11.0's but for the
+// version; 1.11.0 was the first carrying the client token (ad224e730) and its
+// first-party rule (aaf8155f37). The src procedure at ad224e730 with
+// 1.10.0's node_modules reproduced an earlier capture (identity-ad224e730.json)
+// byte for byte but for node's version, which is how this script was checked
+// before the pi.dev rows were added.
 //
 // Each row is a request, described as data so the Go test replays the same
 // one: the api, the model's provider, base URL and headers, the request's api

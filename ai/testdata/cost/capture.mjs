@@ -2,11 +2,11 @@
 // behind TestCalculateCostMatchesPi in package ai.
 //
 //   node capture.mjs <pi npm dir> <out.json>
-//   e.g. node capture.mjs ~/.cache/pi-npm/1.11.0 calculate-cost-1.11.0.json
+//   e.g. node capture.mjs ~/.cache/pi-npm/1.12.0 calculate-cost-1.12.0.json
 //
 // The capture is from the PUBLISHED build (dist/models.js and the catalog in
 // dist/models.generated.js), which is what the goldens in this repo come from.
-// Each row records the model's cost table as pi's catalog has it, so the Go
+// Each catalog row records the model's cost table as pi has it, so the Go
 // test prices the same rates without depending on the embedded catalog: a regen
 // that moves a price does not stale this file.
 //
@@ -22,7 +22,8 @@
 //     less often than total;
 //   - image output (upstream ccda1f74b): every IMAGE_MODELS entry with an
 //     imageOutput rate, with the provider's image-token split, without it, and
-//     with a split above output; and models-runtime.test.ts's own rates.
+//     with a split above output; models-runtime.test.ts's own rates; and
+//     made-up fractional rates that lock the two output conversions.
 // JSON.stringify prints the shortest text that round-trips a double, so Go's
 // strconv reads back the exact bits pi computed.
 import fs from "node:fs";
@@ -65,7 +66,6 @@ const plain = [
 	{ input: 91264, output: 61184, cacheRead: 243296, cacheWrite: 40544, cacheWrite1h: 40544 },
 ];
 for (const key of [
-	"amazon-bedrock/amazon.nova-2-lite-v1:0",
 	"amazon-bedrock/amazon.nova-micro-v1:0",
 	"anthropic/claude-opus-5-5",
 	"anthropic/claude-sonnet-4-6",
@@ -83,11 +83,6 @@ cases.push(
 	["openai-codex", "gpt-5.6-luna", { input: 70401, output: 35384, cacheRead: 199520, cacheWrite: 2080, cacheWrite1h: 577 }],
 	["openai-codex", "gpt-6-luna", { input: 265984, output: 27648, cacheRead: 5632, cacheWrite: 384, cacheWrite1h: 299 }],
 	["openai-codex", "gpt-6-luna", { input: 113488, output: 31544, cacheRead: 151633, cacheWrite: 6880, cacheWrite1h: 2748 }],
-	// One usage per conversion the rows above leave unlocked: fusing the
-	// cacheRead product into the total, and the short cacheWrite product into
-	// the cacheWrite sum, each land a last bit off pi's here.
-	["amazon-bedrock", "amazon.nova-2-lite-v1:0", { input: 145664, output: 32768, cacheRead: 73248, cacheWrite: 22656, cacheWrite1h: 22092 }],
-	["amazon-bedrock", "amazon.nova-2-lite-v1:0", { input: 115328, output: 29312, cacheRead: 64608, cacheWrite: 46816, cacheWrite1h: 31298 }],
 );
 
 // Image rows: catalog image models carry imageOutput; output = text +
@@ -111,6 +106,12 @@ const testRates = { input: 2, output: 12, imageOutput: 120, cacheRead: 0.2, cach
 for (const usage of imageUsages.slice(0, 3)) imageCases.push(["models-runtime.test.ts", testRates, usage]);
 const { imageOutput: _, ...withoutImageRate } = testRates;
 imageCases.push(["models-runtime.test.ts", withoutImageRate, imageUsages[0]]);
+// One usage per output conversion: fusing the text product into the sum moves
+// the first, fusing the image product moves the second. Neither rate is a whole
+// number: whole-number products are exact, so they fuse to the same sum.
+const fractionalRates = { input: 0.5, output: 0.33, imageOutput: 30.1, cacheRead: 0, cacheWrite: 0 };
+imageCases.push(["fractional output rates", fractionalRates, { input: 10, output: 8072, cacheRead: 0, cacheWrite: 0, imageOutput: 746 }]);
+imageCases.push(["fractional output rates", fractionalRates, { input: 10, output: 2828, cacheRead: 0, cacheWrite: 0, imageOutput: 2584 }]);
 if (imageCases.length < 20) throw new Error(`only ${imageCases.length} image rows: has IMAGE_MODELS lost imageOutput?`);
 
 const price = (label, rates, usage) => {

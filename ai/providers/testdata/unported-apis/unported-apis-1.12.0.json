@@ -1,5 +1,5 @@
 {
-	"version": "1.11.0",
+	"version": "1.12.0",
 	"rows": [
 		{
 			"api": "anthropic-messages",
@@ -67,7 +67,7 @@
 		{
 			"api": "bedrock-converse-stream",
 			"provider": "amazon-bedrock",
-			"model": "amazon.nova-2-lite-v1:0",
+			"model": "amazon.nova-lite-v1:0",
 			"dispatch": "Provider amazon-bedrock has no API implementation for \"bedrock-converse-stream\"",
 			"unregistered": "No API provider registered for api: bedrock-converse-stream"
 		},

@@ -13,13 +13,13 @@ import (
 )
 
 // anthropicStrictFallbackCaptureFile is what testdata/anthropic-strict-fallback/
-// capture.mjs recorded from the pi-ai 1.11.0 build's anthropic-messages stream,
+// capture.mjs recorded from the pi-ai 1.12.0 build's anthropic-messages stream,
 // replaying upstream's anthropic-strict-tool-fallback.test.ts. The schema
 // keyword and schema_enforcement_failed rows, and each result's rawStopReason
 // and retryable, are upstream 0f4cef67b's; the script without them reproduces
-// the file this one supersedes (strict-fallback-1.6.1.json) but for the source
-// label, with the 1.10.0 build and with the 1.11.0 build.
-const anthropicStrictFallbackCaptureFile = "testdata/anthropic-strict-fallback/strict-fallback-1.11.0.json"
+// strict-fallback-1.6.1.json, the last capture before those rows, but for the
+// source label, with the 1.10.0 build and with the 1.11.0 build.
+const anthropicStrictFallbackCaptureFile = "testdata/anthropic-strict-fallback/strict-fallback-1.12.0.json"
 
 // When Anthropic rejects strict tools for its own limits — a 400
 // invalid_request_error saying the compiled grammar is too large, or there are

@@ -47,17 +47,17 @@ func TestCalculateCostAppliesInputTiers(t *testing.T) {
 
 // calculateCostCaptureFile is written by testdata/cost/capture.mjs from the
 // published pi-ai build's calculateCost and catalog.
-const calculateCostCaptureFile = "testdata/cost/calculate-cost-1.11.0.json"
+const calculateCostCaptureFile = "testdata/cost/calculate-cost-1.12.0.json"
 
 // TestCalculateCostMatchesPi prices every captured usage at the captured rates
 // and requires pi's exact doubles, not a tolerance: usage.cost is persisted in
 // sessions and sent over the protocol, so the last bit is visible. The rows sit
 // at and just above each catalog pricing tier with 1h cache writes, where a
 // fused multiply-add (one rounding where V8 rounds twice) moves the result,
-// plus rows for models without tiers (amazon.nova-2-lite-v1), the only ones
-// that lock the cacheRead and short cache-write conversions. Each float64()
-// conversion in CalculateCost has at least one row that fails when it is
-// removed, so no row may be pruned as redundant. Only a target the compiler
+// plus rows for models without tiers and for image output. Each float64()
+// conversion in CalculateCost whose product is summed has a row that fails when
+// it is removed (few do for cacheRead, the short cache write and the two output
+// products), so check that before pruning or replacing rows. Only a target the compiler
 // fuses on can show that (arm64; amd64 at GOAMD64=v3); baseline amd64 never
 // fuses, so there this pins the rest.
 func TestCalculateCostMatchesPi(t *testing.T) {

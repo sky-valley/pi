@@ -1,7 +1,7 @@
 {
-	"sha": "1.11.0",
+	"sha": "1.12.0",
 	"runtime": "node/v22.24.0",
-	"piAiVersion": "1.11.0",
+	"piAiVersion": "1.12.0",
 	"piAttribution": {
 		"name": "pi",
 		"url": "https://pi.dev",
@@ -2050,7 +2050,7 @@
 					"baseUrl": "not-a-url-openrouter.ai"
 				},
 				"headers": {
-					"User-Agent": "pi/1.11.0 (linux; node/v22.24.0; x64)"
+					"User-Agent": "pi/1.12.0 (linux; node/v22.24.0; x64)"
 				}
 			},
 			{
@@ -2135,7 +2135,7 @@
 					"baseUrl": "not a url opencode.ai"
 				},
 				"headers": {
-					"User-Agent": "pi/1.11.0 (linux; node/v22.24.0; x64)"
+					"User-Agent": "pi/1.12.0 (linux; node/v22.24.0; x64)"
 				}
 			},
 			{
@@ -2217,7 +2217,7 @@
 					"baseUrl": "https://OPENCODE.AI/zen"
 				},
 				"headers": {
-					"User-Agent": "pi/1.11.0 (linux; node/v22.24.0; x64)"
+					"User-Agent": "pi/1.12.0 (linux; node/v22.24.0; x64)"
 				}
 			},
 			{
@@ -2300,7 +2300,7 @@
 					"baseUrl": "https://opencode.ai:8443/zen"
 				},
 				"headers": {
-					"User-Agent": "pi/1.11.0 (linux; node/v22.24.0; x64)"
+					"User-Agent": "pi/1.12.0 (linux; node/v22.24.0; x64)"
 				}
 			},
 			{
@@ -2383,7 +2383,7 @@
 					"baseUrl": "https://user@integrate.api.nvidia.com/v1"
 				},
 				"headers": {
-					"User-Agent": "pi/1.11.0 (linux; node/v22.24.0; x64)"
+					"User-Agent": "pi/1.12.0 (linux; node/v22.24.0; x64)"
 				}
 			},
 			{
@@ -2466,7 +2466,7 @@
 					"baseUrl": "HTTPS://INTEGRATE.API.NVIDIA.COM/v1"
 				},
 				"headers": {
-					"User-Agent": "pi/1.11.0 (linux; node/v22.24.0; x64)"
+					"User-Agent": "pi/1.12.0 (linux; node/v22.24.0; x64)"
 				}
 			},
 			{
@@ -2549,7 +2549,7 @@
 					"baseUrl": "foo://OPENCODE.AI/x"
 				},
 				"headers": {
-					"User-Agent": "pi/1.11.0 (linux; node/v22.24.0; x64)"
+					"User-Agent": "pi/1.12.0 (linux; node/v22.24.0; x64)"
 				}
 			},
 			{
@@ -2631,7 +2631,7 @@
 					"baseUrl": "foo://opencode.ai/x"
 				},
 				"headers": {
-					"User-Agent": "pi/1.11.0 (linux; node/v22.24.0; x64)"
+					"User-Agent": "pi/1.12.0 (linux; node/v22.24.0; x64)"
 				}
 			},
 			{
@@ -2714,7 +2714,7 @@
 					"baseUrl": "https://opencode.ai./zen"
 				},
 				"headers": {
-					"User-Agent": "pi/1.11.0 (linux; node/v22.24.0; x64)"
+					"User-Agent": "pi/1.12.0 (linux; node/v22.24.0; x64)"
 				}
 			},
 			{
@@ -2796,7 +2796,7 @@
 					"baseUrl": "integrate.api.nvidia.com/v1"
 				},
 				"headers": {
-					"User-Agent": "pi/1.11.0 (linux; node/v22.24.0; x64)"
+					"User-Agent": "pi/1.12.0 (linux; node/v22.24.0; x64)"
 				}
 			},
 			{
@@ -2878,7 +2878,7 @@
 					"baseUrl": " https://opencode.ai/zen"
 				},
 				"headers": {
-					"User-Agent": "pi/1.11.0 (linux; node/v22.24.0; x64)"
+					"User-Agent": "pi/1.12.0 (linux; node/v22.24.0; x64)"
 				}
 			},
 			{
@@ -2961,7 +2961,7 @@
 					"baseUrl": "https://opencode.ai/zen\n"
 				},
 				"headers": {
-					"User-Agent": "pi/1.11.0 (linux; node/v22.24.0; x64)"
+					"User-Agent": "pi/1.12.0 (linux; node/v22.24.0; x64)"
 				}
 			},
 			{
@@ -3044,7 +3044,7 @@
 					"baseUrl": "https://open\tcode.ai/zen"
 				},
 				"headers": {
-					"User-Agent": "pi/1.11.0 (linux; node/v22.24.0; x64)"
+					"User-Agent": "pi/1.12.0 (linux; node/v22.24.0; x64)"
 				}
 			},
 			{
@@ -3127,7 +3127,7 @@
 					"baseUrl": "https:\\\\opencode.ai\\zen"
 				},
 				"headers": {
-					"User-Agent": "pi/1.11.0 (linux; node/v22.24.0; x64)"
+					"User-Agent": "pi/1.12.0 (linux; node/v22.24.0; x64)"
 				}
 			},
 			{
@@ -3210,7 +3210,7 @@
 					"baseUrl": "HTTPS:\\\\OPENCODE.AI"
 				},
 				"headers": {
-					"User-Agent": "pi/1.11.0 (linux; node/v22.24.0; x64)"
+					"User-Agent": "pi/1.12.0 (linux; node/v22.24.0; x64)"
 				}
 			},
 			{
@@ -3293,7 +3293,7 @@
 					"baseUrl": "foo:\\\\opencode.ai"
 				},
 				"headers": {
-					"User-Agent": "pi/1.11.0 (linux; node/v22.24.0; x64)"
+					"User-Agent": "pi/1.12.0 (linux; node/v22.24.0; x64)"
 				}
 			},
 			{
@@ -3375,7 +3375,7 @@
 					"baseUrl": "\u0000https://opencode.ai/zen"
 				},
 				"headers": {
-					"User-Agent": "pi/1.11.0 (linux; node/v22.24.0; x64)"
+					"User-Agent": "pi/1.12.0 (linux; node/v22.24.0; x64)"
 				}
 			},
 			{
@@ -3458,7 +3458,7 @@
 					"baseUrl": ""
 				},
 				"headers": {
-					"User-Agent": "pi/1.11.0 (linux; node/v22.24.0; x64)"
+					"User-Agent": "pi/1.12.0 (linux; node/v22.24.0; x64)"
 				}
 			},
 			{
@@ -3541,7 +3541,7 @@
 					"baseUrl": ""
 				},
 				"headers": {
-					"User-Agent": "pi/1.11.0 (linux; node/v22.24.0; x64)"
+					"User-Agent": "pi/1.12.0 (linux; node/v22.24.0; x64)"
 				}
 			},
 			{
@@ -3623,7 +3623,7 @@
 					"baseUrl": "https://pi.dev/api"
 				},
 				"headers": {
-					"User-Agent": "pi/1.11.0 (linux; node/v22.24.0; x64) pi-ai"
+					"User-Agent": "pi/1.12.0 (linux; node/v22.24.0; x64) pi-ai"
 				}
 			},
 			{
@@ -3705,7 +3705,7 @@
 					"baseUrl": "https://radius.pi.dev/v1"
 				},
 				"headers": {
-					"User-Agent": "pi/1.11.0 (linux; node/v22.24.0; x64) pi-ai"
+					"User-Agent": "pi/1.12.0 (linux; node/v22.24.0; x64) pi-ai"
 				}
 			},
 			{
@@ -3787,7 +3787,7 @@
 					"baseUrl": "http://a.b.pi.dev"
 				},
 				"headers": {
-					"User-Agent": "pi/1.11.0 (linux; node/v22.24.0; x64) pi-ai"
+					"User-Agent": "pi/1.12.0 (linux; node/v22.24.0; x64) pi-ai"
 				}
 			},
 			{
@@ -3869,7 +3869,7 @@
 					"baseUrl": "https://PI.DEV/x"
 				},
 				"headers": {
-					"User-Agent": "pi/1.11.0 (linux; node/v22.24.0; x64) pi-ai"
+					"User-Agent": "pi/1.12.0 (linux; node/v22.24.0; x64) pi-ai"
 				}
 			},
 			{
@@ -3951,7 +3951,7 @@
 					"baseUrl": "HTTPS://RADIUS.PI.DEV"
 				},
 				"headers": {
-					"User-Agent": "pi/1.11.0 (linux; node/v22.24.0; x64) pi-ai"
+					"User-Agent": "pi/1.12.0 (linux; node/v22.24.0; x64) pi-ai"
 				}
 			},
 			{
@@ -4033,7 +4033,7 @@
 					"baseUrl": "https://pi.dev:8443/x"
 				},
 				"headers": {
-					"User-Agent": "pi/1.11.0 (linux; node/v22.24.0; x64) pi-ai"
+					"User-Agent": "pi/1.12.0 (linux; node/v22.24.0; x64) pi-ai"
 				}
 			},
 			{
@@ -4115,7 +4115,7 @@
 					"baseUrl": "https://user@pi.dev/x"
 				},
 				"headers": {
-					"User-Agent": "pi/1.11.0 (linux; node/v22.24.0; x64) pi-ai"
+					"User-Agent": "pi/1.12.0 (linux; node/v22.24.0; x64) pi-ai"
 				}
 			},
 			{
@@ -4197,7 +4197,7 @@
 					"baseUrl": "https://pi.dev./x"
 				},
 				"headers": {
-					"User-Agent": "pi/1.11.0 (linux; node/v22.24.0; x64)"
+					"User-Agent": "pi/1.12.0 (linux; node/v22.24.0; x64)"
 				}
 			},
 			{
@@ -4279,7 +4279,7 @@
 					"baseUrl": "https://pi.dev@evil.example/x"
 				},
 				"headers": {
-					"User-Agent": "pi/1.11.0 (linux; node/v22.24.0; x64)"
+					"User-Agent": "pi/1.12.0 (linux; node/v22.24.0; x64)"
 				}
 			},
 			{
@@ -4361,7 +4361,7 @@
 					"baseUrl": "https://evil.example/pi.dev"
 				},
 				"headers": {
-					"User-Agent": "pi/1.11.0 (linux; node/v22.24.0; x64)"
+					"User-Agent": "pi/1.12.0 (linux; node/v22.24.0; x64)"
 				}
 			},
 			{
@@ -4443,7 +4443,7 @@
 					"baseUrl": "https://evil.example/?.pi.dev"
 				},
 				"headers": {
-					"User-Agent": "pi/1.11.0 (linux; node/v22.24.0; x64)"
+					"User-Agent": "pi/1.12.0 (linux; node/v22.24.0; x64)"
 				}
 			},
 			{
@@ -4525,7 +4525,7 @@
 					"baseUrl": "https://notpi.dev/v1"
 				},
 				"headers": {
-					"User-Agent": "pi/1.11.0 (linux; node/v22.24.0; x64)"
+					"User-Agent": "pi/1.12.0 (linux; node/v22.24.0; x64)"
 				}
 			},
 			{
@@ -4607,7 +4607,7 @@
 					"baseUrl": "https://pi.dev.example.com/v1"
 				},
 				"headers": {
-					"User-Agent": "pi/1.11.0 (linux; node/v22.24.0; x64)"
+					"User-Agent": "pi/1.12.0 (linux; node/v22.24.0; x64)"
 				}
 			},
 			{
@@ -4689,7 +4689,7 @@
 					"baseUrl": "https://pi.devx/v1"
 				},
 				"headers": {
-					"User-Agent": "pi/1.11.0 (linux; node/v22.24.0; x64)"
+					"User-Agent": "pi/1.12.0 (linux; node/v22.24.0; x64)"
 				}
 			},
 			{
@@ -4771,7 +4771,7 @@
 					"baseUrl": "foo://pi.dev/x"
 				},
 				"headers": {
-					"User-Agent": "pi/1.11.0 (linux; node/v22.24.0; x64) pi-ai"
+					"User-Agent": "pi/1.12.0 (linux; node/v22.24.0; x64) pi-ai"
 				}
 			},
 			{
@@ -4853,7 +4853,7 @@
 					"baseUrl": "foo://PI.DEV/x"
 				},
 				"headers": {
-					"User-Agent": "pi/1.11.0 (linux; node/v22.24.0; x64)"
+					"User-Agent": "pi/1.12.0 (linux; node/v22.24.0; x64)"
 				}
 			},
 			{
@@ -4935,7 +4935,7 @@
 					"baseUrl": " https://pi.dev/api"
 				},
 				"headers": {
-					"User-Agent": "pi/1.11.0 (linux; node/v22.24.0; x64) pi-ai"
+					"User-Agent": "pi/1.12.0 (linux; node/v22.24.0; x64) pi-ai"
 				}
 			},
 			{
@@ -5017,7 +5017,7 @@
 					"baseUrl": "https://pi.\tdev/api"
 				},
 				"headers": {
-					"User-Agent": "pi/1.11.0 (linux; node/v22.24.0; x64) pi-ai"
+					"User-Agent": "pi/1.12.0 (linux; node/v22.24.0; x64) pi-ai"
 				}
 			},
 			{
@@ -5099,7 +5099,7 @@
 					"baseUrl": "https:\\\\radius.pi.dev\\v1"
 				},
 				"headers": {
-					"User-Agent": "pi/1.11.0 (linux; node/v22.24.0; x64) pi-ai"
+					"User-Agent": "pi/1.12.0 (linux; node/v22.24.0; x64) pi-ai"
 				}
 			},
 			{
@@ -5181,7 +5181,7 @@
 					"baseUrl": "pi.dev"
 				},
 				"headers": {
-					"User-Agent": "pi/1.11.0 (linux; node/v22.24.0; x64)"
+					"User-Agent": "pi/1.12.0 (linux; node/v22.24.0; x64)"
 				}
 			},
 			{
@@ -5263,7 +5263,7 @@
 					"baseUrl": "not a url"
 				},
 				"headers": {
-					"User-Agent": "pi/1.11.0 (linux; node/v22.24.0; x64)"
+					"User-Agent": "pi/1.12.0 (linux; node/v22.24.0; x64)"
 				}
 			},
 			{
@@ -5345,7 +5345,7 @@
 					"baseUrl": ""
 				},
 				"headers": {
-					"User-Agent": "pi/1.11.0 (linux; node/v22.24.0; x64)"
+					"User-Agent": "pi/1.12.0 (linux; node/v22.24.0; x64)"
 				}
 			},
 			{
@@ -5427,7 +5427,7 @@
 					"baseUrl": "https://pi%2Edev/x"
 				},
 				"headers": {
-					"User-Agent": "pi/1.11.0 (linux; node/v22.24.0; x64) pi-ai"
+					"User-Agent": "pi/1.12.0 (linux; node/v22.24.0; x64) pi-ai"
 				}
 			},
 			{
@@ -5509,7 +5509,7 @@
 					"baseUrl": "https://pi．dev/x"
 				},
 				"headers": {
-					"User-Agent": "pi/1.11.0 (linux; node/v22.24.0; x64) pi-ai"
+					"User-Agent": "pi/1.12.0 (linux; node/v22.24.0; x64) pi-ai"
 				}
 			},
 			{
@@ -5591,7 +5591,7 @@
 					"baseUrl": "https://pi。dev/x"
 				},
 				"headers": {
-					"User-Agent": "pi/1.11.0 (linux; node/v22.24.0; x64) pi-ai"
+					"User-Agent": "pi/1.12.0 (linux; node/v22.24.0; x64) pi-ai"
 				}
 			},
 			{
@@ -5673,7 +5673,7 @@
 					"baseUrl": "https://pi­.dev/x"
 				},
 				"headers": {
-					"User-Agent": "pi/1.11.0 (linux; node/v22.24.0; x64) pi-ai"
+					"User-Agent": "pi/1.12.0 (linux; node/v22.24.0; x64) pi-ai"
 				}
 			},
 			{
@@ -5755,7 +5755,7 @@
 					"baseUrl": "https:pi.dev"
 				},
 				"headers": {
-					"User-Agent": "pi/1.11.0 (linux; node/v22.24.0; x64) pi-ai"
+					"User-Agent": "pi/1.12.0 (linux; node/v22.24.0; x64) pi-ai"
 				}
 			},
 			{
@@ -5837,7 +5837,7 @@
 					"baseUrl": "http://pi.dev/%zz"
 				},
 				"headers": {
-					"User-Agent": "pi/1.11.0 (linux; node/v22.24.0; x64) pi-ai"
+					"User-Agent": "pi/1.12.0 (linux; node/v22.24.0; x64) pi-ai"
 				}
 			},
 			{
@@ -5919,7 +5919,7 @@
 					"baseUrl": "https://pi.dev:99999/"
 				},
 				"headers": {
-					"User-Agent": "pi/1.11.0 (linux; node/v22.24.0; x64)"
+					"User-Agent": "pi/1.12.0 (linux; node/v22.24.0; x64)"
 				}
 			},
 			{
@@ -6001,7 +6001,7 @@
 					"baseUrl": "https://evil.com%2Fpi.dev/"
 				},
 				"headers": {
-					"User-Agent": "pi/1.11.0 (linux; node/v22.24.0; x64)"
+					"User-Agent": "pi/1.12.0 (linux; node/v22.24.0; x64)"
 				}
 			},
 			{
@@ -6083,7 +6083,7 @@
 					"baseUrl": "https://RADIUS.PI%2EDEV/v1"
 				},
 				"headers": {
-					"User-Agent": "pi/1.11.0 (linux; node/v22.24.0; x64) pi-ai"
+					"User-Agent": "pi/1.12.0 (linux; node/v22.24.0; x64) pi-ai"
 				}
 			},
 			{
@@ -6165,7 +6165,7 @@
 					"baseUrl": "https://ＰＩ.dev/x"
 				},
 				"headers": {
-					"User-Agent": "pi/1.11.0 (linux; node/v22.24.0; x64) pi-ai"
+					"User-Agent": "pi/1.12.0 (linux; node/v22.24.0; x64) pi-ai"
 				}
 			},
 			{
@@ -6247,7 +6247,7 @@
 					"baseUrl": "https://opencode%2Eai/zen"
 				},
 				"headers": {
-					"User-Agent": "pi/1.11.0 (linux; node/v22.24.0; x64)"
+					"User-Agent": "pi/1.12.0 (linux; node/v22.24.0; x64)"
 				}
 			},
 			{
@@ -6330,7 +6330,7 @@
 					"baseUrl": "https://opencode。ai/zen"
 				},
 				"headers": {
-					"User-Agent": "pi/1.11.0 (linux; node/v22.24.0; x64)"
+					"User-Agent": "pi/1.12.0 (linux; node/v22.24.0; x64)"
 				}
 			},
 			{
@@ -6413,7 +6413,7 @@
 					"baseUrl": "https:opencode.ai/zen"
 				},
 				"headers": {
-					"User-Agent": "pi/1.11.0 (linux; node/v22.24.0; x64)"
+					"User-Agent": "pi/1.12.0 (linux; node/v22.24.0; x64)"
 				}
 			},
 			{
@@ -6496,7 +6496,7 @@
 					"baseUrl": "https://opencode.ai:99999/zen"
 				},
 				"headers": {
-					"User-Agent": "pi/1.11.0 (linux; node/v22.24.0; x64)"
+					"User-Agent": "pi/1.12.0 (linux; node/v22.24.0; x64)"
 				}
 			},
 			{
@@ -6578,7 +6578,7 @@
 					"baseUrl": "https://integrate.api.nvidia.com/%zz"
 				},
 				"headers": {
-					"User-Agent": "pi/1.11.0 (linux; node/v22.24.0; x64)"
+					"User-Agent": "pi/1.12.0 (linux; node/v22.24.0; x64)"
 				}
 			},
 			{
@@ -6661,7 +6661,7 @@
 					"baseUrl": "https://evil.com%2Fopencode.ai/"
 				},
 				"headers": {
-					"User-Agent": "pi/1.11.0 (linux; node/v22.24.0; x64)"
+					"User-Agent": "pi/1.12.0 (linux; node/v22.24.0; x64)"
 				}
 			},
 			{
@@ -6743,7 +6743,7 @@
 					"baseUrl": "http://[::1]:9/v1"
 				},
 				"headers": {
-					"User-Agent": "pi/1.11.0 (linux; node/v22.24.0; x64)"
+					"User-Agent": "pi/1.12.0 (linux; node/v22.24.0; x64)"
 				}
 			},
 			{
@@ -6825,7 +6825,7 @@
 					"baseUrl": "http://0x7f.1/v1"
 				},
 				"headers": {
-					"User-Agent": "pi/1.11.0 (linux; node/v22.24.0; x64)"
+					"User-Agent": "pi/1.12.0 (linux; node/v22.24.0; x64)"
 				}
 			},
 			{
@@ -7441,7 +7441,7 @@
 			"provider": "plain",
 			"baseUrl": "https://api.example.test/v1",
 			"sent": {
-				"user-agent": "pi/1.11.0 (linux; node/v22.24.0; x64)"
+				"user-agent": "pi/1.12.0 (linux; node/v22.24.0; x64)"
 			}
 		},
 		{
@@ -7452,7 +7452,7 @@
 			"baseUrl": "https://api.example.test/v1",
 			"identity": {},
 			"sent": {
-				"user-agent": "pi/1.11.0 (linux; node/v22.24.0; x64)"
+				"user-agent": "pi/1.12.0 (linux; node/v22.24.0; x64)"
 			}
 		},
 		{
@@ -7577,7 +7577,7 @@
 			"provider": "openrouter",
 			"baseUrl": "https://openrouter.ai/api/v1",
 			"sent": {
-				"user-agent": "pi/1.11.0 (linux; node/v22.24.0; x64)"
+				"user-agent": "pi/1.12.0 (linux; node/v22.24.0; x64)"
 			}
 		},
 		{
@@ -7597,7 +7597,7 @@
 			},
 			"sent": {
 				"http-referer": "https://pi.dev",
-				"user-agent": "pi/1.11.0 (linux; node/v22.24.0; x64)",
+				"user-agent": "pi/1.12.0 (linux; node/v22.24.0; x64)",
 				"x-openrouter-categories": "cli-agent",
 				"x-openrouter-title": "pi"
 			}
@@ -7616,7 +7616,7 @@
 			},
 			"sent": {
 				"http-referer": "https://acme.example",
-				"user-agent": "pi/1.11.0 (linux; node/v22.24.0; x64)",
+				"user-agent": "pi/1.12.0 (linux; node/v22.24.0; x64)",
 				"x-openrouter-title": "acme"
 			}
 		},
@@ -7635,7 +7635,7 @@
 			},
 			"sent": {
 				"http-referer": "https://acme.example",
-				"user-agent": "pi/1.11.0 (linux; node/v22.24.0; x64)",
+				"user-agent": "pi/1.12.0 (linux; node/v22.24.0; x64)",
 				"x-openrouter-title": "acme"
 			}
 		},
@@ -7657,7 +7657,7 @@
 			},
 			"sent": {
 				"http-referer": "https://acme.example",
-				"user-agent": "pi/1.11.0 (linux; node/v22.24.0; x64)",
+				"user-agent": "pi/1.12.0 (linux; node/v22.24.0; x64)",
 				"x-openrouter-categories": "cli-agent,cloud-agent",
 				"x-openrouter-title": "acme"
 			}
@@ -7672,7 +7672,7 @@
 				"attribution": null
 			},
 			"sent": {
-				"user-agent": "pi/1.11.0 (linux; node/v22.24.0; x64)"
+				"user-agent": "pi/1.12.0 (linux; node/v22.24.0; x64)"
 			}
 		},
 		{
@@ -7691,7 +7691,7 @@
 				}
 			},
 			"sent": {
-				"user-agent": "pi/1.11.0 (linux; node/v22.24.0; x64)",
+				"user-agent": "pi/1.12.0 (linux; node/v22.24.0; x64)",
 				"x-billing-invoke-origin": "Pi"
 			}
 		},
@@ -7708,7 +7708,7 @@
 				}
 			},
 			"sent": {
-				"user-agent": "pi/1.11.0 (linux; node/v22.24.0; x64)",
+				"user-agent": "pi/1.12.0 (linux; node/v22.24.0; x64)",
 				"x-billing-invoke-origin": "SSeta"
 			}
 		},
@@ -7725,7 +7725,7 @@
 				}
 			},
 			"sent": {
-				"user-agent": "pi/1.11.0 (linux; node/v22.24.0; x64)",
+				"user-agent": "pi/1.12.0 (linux; node/v22.24.0; x64)",
 				"x-billing-invoke-origin": "Über"
 			}
 		},
@@ -7745,7 +7745,7 @@
 				}
 			},
 			"sent": {
-				"user-agent": "pi/1.11.0 (linux; node/v22.24.0; x64)",
+				"user-agent": "pi/1.12.0 (linux; node/v22.24.0; x64)",
 				"x-opencode-client": "pi"
 			}
 		},
@@ -7765,7 +7765,7 @@
 				}
 			},
 			"sent": {
-				"user-agent": "pi/1.11.0 (linux; node/v22.24.0; x64)"
+				"user-agent": "pi/1.12.0 (linux; node/v22.24.0; x64)"
 			}
 		},
 		{
@@ -7784,7 +7784,7 @@
 				}
 			},
 			"sent": {
-				"user-agent": "pi/1.11.0 (linux; node/v22.24.0; x64)"
+				"user-agent": "pi/1.12.0 (linux; node/v22.24.0; x64)"
 			}
 		},
 		{
@@ -7825,7 +7825,7 @@
 			},
 			"sent": {
 				"http-referer": "https://pi.dev",
-				"user-agent": "pi/1.11.0 (linux; node/v22.24.0; x64)",
+				"user-agent": "pi/1.12.0 (linux; node/v22.24.0; x64)",
 				"x-openrouter-categories": "cli-agent",
 				"x-openrouter-title": "model-title"
 			}
@@ -7899,7 +7899,7 @@
 			"provider": "plain",
 			"baseUrl": "https://api.example.test/v1",
 			"sent": {
-				"user-agent": "pi/1.11.0 (linux; node/v22.24.0; x64)"
+				"user-agent": "pi/1.12.0 (linux; node/v22.24.0; x64)"
 			}
 		},
 		{
@@ -7910,7 +7910,7 @@
 			"baseUrl": "https://api.example.test/v1",
 			"identity": {},
 			"sent": {
-				"user-agent": "pi/1.11.0 (linux; node/v22.24.0; x64)"
+				"user-agent": "pi/1.12.0 (linux; node/v22.24.0; x64)"
 			}
 		},
 		{
@@ -8035,7 +8035,7 @@
 			"provider": "openrouter",
 			"baseUrl": "https://openrouter.ai/api/v1",
 			"sent": {
-				"user-agent": "pi/1.11.0 (linux; node/v22.24.0; x64)"
+				"user-agent": "pi/1.12.0 (linux; node/v22.24.0; x64)"
 			}
 		},
 		{
@@ -8055,7 +8055,7 @@
 			},
 			"sent": {
 				"http-referer": "https://pi.dev",
-				"user-agent": "pi/1.11.0 (linux; node/v22.24.0; x64)",
+				"user-agent": "pi/1.12.0 (linux; node/v22.24.0; x64)",
 				"x-openrouter-categories": "cli-agent",
 				"x-openrouter-title": "pi"
 			}
@@ -8074,7 +8074,7 @@
 			},
 			"sent": {
 				"http-referer": "https://acme.example",
-				"user-agent": "pi/1.11.0 (linux; node/v22.24.0; x64)",
+				"user-agent": "pi/1.12.0 (linux; node/v22.24.0; x64)",
 				"x-openrouter-title": "acme"
 			}
 		},
@@ -8093,7 +8093,7 @@
 			},
 			"sent": {
 				"http-referer": "https://acme.example",
-				"user-agent": "pi/1.11.0 (linux; node/v22.24.0; x64)",
+				"user-agent": "pi/1.12.0 (linux; node/v22.24.0; x64)",
 				"x-openrouter-title": "acme"
 			}
 		},
@@ -8115,7 +8115,7 @@
 			},
 			"sent": {
 				"http-referer": "https://acme.example",
-				"user-agent": "pi/1.11.0 (linux; node/v22.24.0; x64)",
+				"user-agent": "pi/1.12.0 (linux; node/v22.24.0; x64)",
 				"x-openrouter-categories": "cli-agent,cloud-agent",
 				"x-openrouter-title": "acme"
 			}
@@ -8130,7 +8130,7 @@
 				"attribution": null
 			},
 			"sent": {
-				"user-agent": "pi/1.11.0 (linux; node/v22.24.0; x64)"
+				"user-agent": "pi/1.12.0 (linux; node/v22.24.0; x64)"
 			}
 		},
 		{
@@ -8149,7 +8149,7 @@
 				}
 			},
 			"sent": {
-				"user-agent": "pi/1.11.0 (linux; node/v22.24.0; x64)",
+				"user-agent": "pi/1.12.0 (linux; node/v22.24.0; x64)",
 				"x-billing-invoke-origin": "Pi"
 			}
 		},
@@ -8166,7 +8166,7 @@
 				}
 			},
 			"sent": {
-				"user-agent": "pi/1.11.0 (linux; node/v22.24.0; x64)",
+				"user-agent": "pi/1.12.0 (linux; node/v22.24.0; x64)",
 				"x-billing-invoke-origin": "SSeta"
 			}
 		},
@@ -8183,7 +8183,7 @@
 				}
 			},
 			"sent": {
-				"user-agent": "pi/1.11.0 (linux; node/v22.24.0; x64)",
+				"user-agent": "pi/1.12.0 (linux; node/v22.24.0; x64)",
 				"x-billing-invoke-origin": "Über"
 			}
 		},
@@ -8203,7 +8203,7 @@
 				}
 			},
 			"sent": {
-				"user-agent": "pi/1.11.0 (linux; node/v22.24.0; x64)",
+				"user-agent": "pi/1.12.0 (linux; node/v22.24.0; x64)",
 				"x-opencode-client": "pi"
 			}
 		},
@@ -8223,7 +8223,7 @@
 				}
 			},
 			"sent": {
-				"user-agent": "pi/1.11.0 (linux; node/v22.24.0; x64)"
+				"user-agent": "pi/1.12.0 (linux; node/v22.24.0; x64)"
 			}
 		},
 		{
@@ -8242,7 +8242,7 @@
 				}
 			},
 			"sent": {
-				"user-agent": "pi/1.11.0 (linux; node/v22.24.0; x64)"
+				"user-agent": "pi/1.12.0 (linux; node/v22.24.0; x64)"
 			}
 		},
 		{
@@ -8283,7 +8283,7 @@
 			},
 			"sent": {
 				"http-referer": "https://pi.dev",
-				"user-agent": "pi/1.11.0 (linux; node/v22.24.0; x64)",
+				"user-agent": "pi/1.12.0 (linux; node/v22.24.0; x64)",
 				"x-openrouter-categories": "cli-agent",
 				"x-openrouter-title": "model-title"
 			}
@@ -8357,7 +8357,7 @@
 			"provider": "plain",
 			"baseUrl": "https://api.example.test/v1",
 			"sent": {
-				"user-agent": "pi/1.11.0 (linux; node/v22.24.0; x64)"
+				"user-agent": "pi/1.12.0 (linux; node/v22.24.0; x64)"
 			}
 		},
 		{
@@ -8368,7 +8368,7 @@
 			"baseUrl": "https://api.example.test/v1",
 			"identity": {},
 			"sent": {
-				"user-agent": "pi/1.11.0 (linux; node/v22.24.0; x64)"
+				"user-agent": "pi/1.12.0 (linux; node/v22.24.0; x64)"
 			}
 		},
 		{
@@ -8493,7 +8493,7 @@
 			"provider": "openrouter",
 			"baseUrl": "https://openrouter.ai/api/v1",
 			"sent": {
-				"user-agent": "pi/1.11.0 (linux; node/v22.24.0; x64)"
+				"user-agent": "pi/1.12.0 (linux; node/v22.24.0; x64)"
 			}
 		},
 		{
@@ -8513,7 +8513,7 @@
 			},
 			"sent": {
 				"http-referer": "https://pi.dev",
-				"user-agent": "pi/1.11.0 (linux; node/v22.24.0; x64)",
+				"user-agent": "pi/1.12.0 (linux; node/v22.24.0; x64)",
 				"x-openrouter-categories": "cli-agent",
 				"x-openrouter-title": "pi"
 			}
@@ -8532,7 +8532,7 @@
 			},
 			"sent": {
 				"http-referer": "https://acme.example",
-				"user-agent": "pi/1.11.0 (linux; node/v22.24.0; x64)",
+				"user-agent": "pi/1.12.0 (linux; node/v22.24.0; x64)",
 				"x-openrouter-title": "acme"
 			}
 		},
@@ -8551,7 +8551,7 @@
 			},
 			"sent": {
 				"http-referer": "https://acme.example",
-				"user-agent": "pi/1.11.0 (linux; node/v22.24.0; x64)",
+				"user-agent": "pi/1.12.0 (linux; node/v22.24.0; x64)",
 				"x-openrouter-title": "acme"
 			}
 		},
@@ -8573,7 +8573,7 @@
 			},
 			"sent": {
 				"http-referer": "https://acme.example",
-				"user-agent": "pi/1.11.0 (linux; node/v22.24.0; x64)",
+				"user-agent": "pi/1.12.0 (linux; node/v22.24.0; x64)",
 				"x-openrouter-categories": "cli-agent,cloud-agent",
 				"x-openrouter-title": "acme"
 			}
@@ -8588,7 +8588,7 @@
 				"attribution": null
 			},
 			"sent": {
-				"user-agent": "pi/1.11.0 (linux; node/v22.24.0; x64)"
+				"user-agent": "pi/1.12.0 (linux; node/v22.24.0; x64)"
 			}
 		},
 		{
@@ -8607,7 +8607,7 @@
 				}
 			},
 			"sent": {
-				"user-agent": "pi/1.11.0 (linux; node/v22.24.0; x64)",
+				"user-agent": "pi/1.12.0 (linux; node/v22.24.0; x64)",
 				"x-billing-invoke-origin": "Pi"
 			}
 		},
@@ -8624,7 +8624,7 @@
 				}
 			},
 			"sent": {
-				"user-agent": "pi/1.11.0 (linux; node/v22.24.0; x64)",
+				"user-agent": "pi/1.12.0 (linux; node/v22.24.0; x64)",
 				"x-billing-invoke-origin": "SSeta"
 			}
 		},
@@ -8641,7 +8641,7 @@
 				}
 			},
 			"sent": {
-				"user-agent": "pi/1.11.0 (linux; node/v22.24.0; x64)",
+				"user-agent": "pi/1.12.0 (linux; node/v22.24.0; x64)",
 				"x-billing-invoke-origin": "Über"
 			}
 		},
@@ -8661,7 +8661,7 @@
 				}
 			},
 			"sent": {
-				"user-agent": "pi/1.11.0 (linux; node/v22.24.0; x64)",
+				"user-agent": "pi/1.12.0 (linux; node/v22.24.0; x64)",
 				"x-opencode-client": "pi"
 			}
 		},
@@ -8681,7 +8681,7 @@
 				}
 			},
 			"sent": {
-				"user-agent": "pi/1.11.0 (linux; node/v22.24.0; x64)"
+				"user-agent": "pi/1.12.0 (linux; node/v22.24.0; x64)"
 			}
 		},
 		{
@@ -8700,7 +8700,7 @@
 				}
 			},
 			"sent": {
-				"user-agent": "pi/1.11.0 (linux; node/v22.24.0; x64)"
+				"user-agent": "pi/1.12.0 (linux; node/v22.24.0; x64)"
 			}
 		},
 		{
@@ -8741,7 +8741,7 @@
 			},
 			"sent": {
 				"http-referer": "https://pi.dev",
-				"user-agent": "pi/1.11.0 (linux; node/v22.24.0; x64)",
+				"user-agent": "pi/1.12.0 (linux; node/v22.24.0; x64)",
 				"x-openrouter-categories": "cli-agent",
 				"x-openrouter-title": "model-title"
 			}
@@ -8815,7 +8815,7 @@
 			"provider": "plain",
 			"baseUrl": "https://api.example.test/v1",
 			"sent": {
-				"user-agent": "pi/1.11.0 (linux; node/v22.24.0; x64)"
+				"user-agent": "pi/1.12.0 (linux; node/v22.24.0; x64)"
 			}
 		},
 		{
@@ -8826,7 +8826,7 @@
 			"baseUrl": "https://api.example.test/v1",
 			"identity": {},
 			"sent": {
-				"user-agent": "pi/1.11.0 (linux; node/v22.24.0; x64)"
+				"user-agent": "pi/1.12.0 (linux; node/v22.24.0; x64)"
 			}
 		},
 		{
@@ -8951,7 +8951,7 @@
 			"provider": "openrouter",
 			"baseUrl": "https://openrouter.ai/api/v1",
 			"sent": {
-				"user-agent": "pi/1.11.0 (linux; node/v22.24.0; x64)"
+				"user-agent": "pi/1.12.0 (linux; node/v22.24.0; x64)"
 			}
 		},
 		{
@@ -8971,7 +8971,7 @@
 			},
 			"sent": {
 				"http-referer": "https://pi.dev",
-				"user-agent": "pi/1.11.0 (linux; node/v22.24.0; x64)",
+				"user-agent": "pi/1.12.0 (linux; node/v22.24.0; x64)",
 				"x-openrouter-categories": "cli-agent",
 				"x-openrouter-title": "pi"
 			}
@@ -8990,7 +8990,7 @@
 			},
 			"sent": {
 				"http-referer": "https://acme.example",
-				"user-agent": "pi/1.11.0 (linux; node/v22.24.0; x64)",
+				"user-agent": "pi/1.12.0 (linux; node/v22.24.0; x64)",
 				"x-openrouter-title": "acme"
 			}
 		},
@@ -9009,7 +9009,7 @@
 			},
 			"sent": {
 				"http-referer": "https://acme.example",
-				"user-agent": "pi/1.11.0 (linux; node/v22.24.0; x64)",
+				"user-agent": "pi/1.12.0 (linux; node/v22.24.0; x64)",
 				"x-openrouter-title": "acme"
 			}
 		},
@@ -9031,7 +9031,7 @@
 			},
 			"sent": {
 				"http-referer": "https://acme.example",
-				"user-agent": "pi/1.11.0 (linux; node/v22.24.0; x64)",
+				"user-agent": "pi/1.12.0 (linux; node/v22.24.0; x64)",
 				"x-openrouter-categories": "cli-agent,cloud-agent",
 				"x-openrouter-title": "acme"
 			}
@@ -9046,7 +9046,7 @@
 				"attribution": null
 			},
 			"sent": {
-				"user-agent": "pi/1.11.0 (linux; node/v22.24.0; x64)"
+				"user-agent": "pi/1.12.0 (linux; node/v22.24.0; x64)"
 			}
 		},
 		{
@@ -9065,7 +9065,7 @@
 				}
 			},
 			"sent": {
-				"user-agent": "pi/1.11.0 (linux; node/v22.24.0; x64)",
+				"user-agent": "pi/1.12.0 (linux; node/v22.24.0; x64)",
 				"x-billing-invoke-origin": "Pi"
 			}
 		},
@@ -9082,7 +9082,7 @@
 				}
 			},
 			"sent": {
-				"user-agent": "pi/1.11.0 (linux; node/v22.24.0; x64)",
+				"user-agent": "pi/1.12.0 (linux; node/v22.24.0; x64)",
 				"x-billing-invoke-origin": "SSeta"
 			}
 		},
@@ -9099,7 +9099,7 @@
 				}
 			},
 			"sent": {
-				"user-agent": "pi/1.11.0 (linux; node/v22.24.0; x64)",
+				"user-agent": "pi/1.12.0 (linux; node/v22.24.0; x64)",
 				"x-billing-invoke-origin": "Über"
 			}
 		},
@@ -9119,7 +9119,7 @@
 				}
 			},
 			"sent": {
-				"user-agent": "pi/1.11.0 (linux; node/v22.24.0; x64)",
+				"user-agent": "pi/1.12.0 (linux; node/v22.24.0; x64)",
 				"x-opencode-client": "pi"
 			}
 		},
@@ -9139,7 +9139,7 @@
 				}
 			},
 			"sent": {
-				"user-agent": "pi/1.11.0 (linux; node/v22.24.0; x64)"
+				"user-agent": "pi/1.12.0 (linux; node/v22.24.0; x64)"
 			}
 		},
 		{
@@ -9158,7 +9158,7 @@
 				}
 			},
 			"sent": {
-				"user-agent": "pi/1.11.0 (linux; node/v22.24.0; x64)"
+				"user-agent": "pi/1.12.0 (linux; node/v22.24.0; x64)"
 			}
 		},
 		{
@@ -9199,7 +9199,7 @@
 			},
 			"sent": {
 				"http-referer": "https://pi.dev",
-				"user-agent": "pi/1.11.0 (linux; node/v22.24.0; x64)",
+				"user-agent": "pi/1.12.0 (linux; node/v22.24.0; x64)",
 				"x-openrouter-categories": "cli-agent",
 				"x-openrouter-title": "pi"
 			}
@@ -9273,7 +9273,7 @@
 			"provider": "plain",
 			"baseUrl": "http://127.0.0.1:9",
 			"sent": {
-				"user-agent": "pi/1.11.0 (linux; node/v22.24.0; x64)"
+				"user-agent": "pi/1.12.0 (linux; node/v22.24.0; x64)"
 			}
 		},
 		{
@@ -9284,7 +9284,7 @@
 			"baseUrl": "http://127.0.0.1:9",
 			"identity": {},
 			"sent": {
-				"user-agent": "pi/1.11.0 (linux; node/v22.24.0; x64)"
+				"user-agent": "pi/1.12.0 (linux; node/v22.24.0; x64)"
 			}
 		},
 		{
@@ -9409,7 +9409,7 @@
 			"provider": "openrouter",
 			"baseUrl": "http://127.0.0.1:9",
 			"sent": {
-				"user-agent": "pi/1.11.0 (linux; node/v22.24.0; x64)"
+				"user-agent": "pi/1.12.0 (linux; node/v22.24.0; x64)"
 			}
 		},
 		{
@@ -9429,7 +9429,7 @@
 			},
 			"sent": {
 				"http-referer": "https://pi.dev",
-				"user-agent": "pi/1.11.0 (linux; node/v22.24.0; x64)",
+				"user-agent": "pi/1.12.0 (linux; node/v22.24.0; x64)",
 				"x-openrouter-categories": "cli-agent",
 				"x-openrouter-title": "pi"
 			}
@@ -9448,7 +9448,7 @@
 			},
 			"sent": {
 				"http-referer": "https://acme.example",
-				"user-agent": "pi/1.11.0 (linux; node/v22.24.0; x64)",
+				"user-agent": "pi/1.12.0 (linux; node/v22.24.0; x64)",
 				"x-openrouter-title": "acme"
 			}
 		},
@@ -9467,7 +9467,7 @@
 			},
 			"sent": {
 				"http-referer": "https://acme.example",
-				"user-agent": "pi/1.11.0 (linux; node/v22.24.0; x64)",
+				"user-agent": "pi/1.12.0 (linux; node/v22.24.0; x64)",
 				"x-openrouter-title": "acme"
 			}
 		},
@@ -9489,7 +9489,7 @@
 			},
 			"sent": {
 				"http-referer": "https://acme.example",
-				"user-agent": "pi/1.11.0 (linux; node/v22.24.0; x64)",
+				"user-agent": "pi/1.12.0 (linux; node/v22.24.0; x64)",
 				"x-openrouter-categories": "cli-agent,cloud-agent",
 				"x-openrouter-title": "acme"
 			}
@@ -9504,7 +9504,7 @@
 				"attribution": null
 			},
 			"sent": {
-				"user-agent": "pi/1.11.0 (linux; node/v22.24.0; x64)"
+				"user-agent": "pi/1.12.0 (linux; node/v22.24.0; x64)"
 			}
 		},
 		{
@@ -9523,7 +9523,7 @@
 				}
 			},
 			"sent": {
-				"user-agent": "pi/1.11.0 (linux; node/v22.24.0; x64)",
+				"user-agent": "pi/1.12.0 (linux; node/v22.24.0; x64)",
 				"x-billing-invoke-origin": "Pi"
 			}
 		},
@@ -9540,7 +9540,7 @@
 				}
 			},
 			"sent": {
-				"user-agent": "pi/1.11.0 (linux; node/v22.24.0; x64)",
+				"user-agent": "pi/1.12.0 (linux; node/v22.24.0; x64)",
 				"x-billing-invoke-origin": "SSeta"
 			}
 		},
@@ -9557,7 +9557,7 @@
 				}
 			},
 			"sent": {
-				"user-agent": "pi/1.11.0 (linux; node/v22.24.0; x64)",
+				"user-agent": "pi/1.12.0 (linux; node/v22.24.0; x64)",
 				"x-billing-invoke-origin": "Über"
 			}
 		},
@@ -9577,7 +9577,7 @@
 				}
 			},
 			"sent": {
-				"user-agent": "pi/1.11.0 (linux; node/v22.24.0; x64)",
+				"user-agent": "pi/1.12.0 (linux; node/v22.24.0; x64)",
 				"x-opencode-client": "pi"
 			}
 		},
@@ -9597,7 +9597,7 @@
 				}
 			},
 			"sent": {
-				"user-agent": "pi/1.11.0 (linux; node/v22.24.0; x64)"
+				"user-agent": "pi/1.12.0 (linux; node/v22.24.0; x64)"
 			}
 		},
 		{
@@ -9616,7 +9616,7 @@
 				}
 			},
 			"sent": {
-				"user-agent": "pi/1.11.0 (linux; node/v22.24.0; x64)"
+				"user-agent": "pi/1.12.0 (linux; node/v22.24.0; x64)"
 			}
 		},
 		{
@@ -9657,7 +9657,7 @@
 			},
 			"sent": {
 				"http-referer": "https://pi.dev",
-				"user-agent": "pi/1.11.0 (linux; node/v22.24.0; x64)",
+				"user-agent": "pi/1.12.0 (linux; node/v22.24.0; x64)",
 				"x-openrouter-categories": "cli-agent",
 				"x-openrouter-title": "model-title"
 			}
@@ -9743,7 +9743,7 @@
 			},
 			"sent": {
 				"http-referer": "https://pi.dev",
-				"user-agent": "pi/1.11.0 (linux; node/v22.24.0; x64)",
+				"user-agent": "pi/1.12.0 (linux; node/v22.24.0; x64)",
 				"x-openrouter-categories": "cli-agent",
 				"x-openrouter-title": "pi"
 			}
@@ -9761,7 +9761,7 @@
 				}
 			},
 			"sent": {
-				"user-agent": "pi/1.11.0 (linux; node/v22.24.0; x64)",
+				"user-agent": "pi/1.12.0 (linux; node/v22.24.0; x64)",
 				"x-billing-invoke-origin": "Acme"
 			}
 		},
@@ -9778,7 +9778,7 @@
 				}
 			},
 			"sent": {
-				"user-agent": "pi/1.11.0 (linux; node/v22.24.0; x64)",
+				"user-agent": "pi/1.12.0 (linux; node/v22.24.0; x64)",
 				"x-opencode-client": "acme"
 			}
 		},
@@ -9798,7 +9798,7 @@
 				}
 			},
 			"sent": {
-				"user-agent": "pi/1.11.0 (linux; node/v22.24.0; x64)"
+				"user-agent": "pi/1.12.0 (linux; node/v22.24.0; x64)"
 			}
 		},
 		{
@@ -9817,7 +9817,7 @@
 				}
 			},
 			"sent": {
-				"user-agent": "pi/1.11.0 (linux; node/v22.24.0; x64)"
+				"user-agent": "pi/1.12.0 (linux; node/v22.24.0; x64)"
 			}
 		},
 		{
@@ -9982,7 +9982,7 @@
 			},
 			"sent": {
 				"http-referer": "https://pi.dev",
-				"user-agent": "pi/1.11.0 (linux; node/v22.24.0; x64)",
+				"user-agent": "pi/1.12.0 (linux; node/v22.24.0; x64)",
 				"x-openrouter-categories": "cli-agent",
 				"x-openrouter-title": "pi"
 			}
@@ -10007,7 +10007,7 @@
 			},
 			"sent": {
 				"http-referer": "https://pi.dev",
-				"user-agent": "pi/1.11.0 (linux; node/v22.24.0; x64)",
+				"user-agent": "pi/1.12.0 (linux; node/v22.24.0; x64)",
 				"x-openrouter-categories": "cli-agent",
 				"x-openrouter-title": "pi"
 			}
@@ -10078,7 +10078,7 @@
 			},
 			"sent": {
 				"http-referer": "https://pi.dev",
-				"user-agent": "pi/1.11.0 (linux; node/v22.24.0; x64)",
+				"user-agent": "pi/1.12.0 (linux; node/v22.24.0; x64)",
 				"x-openrouter-categories": "cli-agent",
 				"x-openrouter-title": "pi"
 			}
@@ -10165,7 +10165,7 @@
 			},
 			"sent": {
 				"http-referer": "https://pi.dev",
-				"user-agent": "pi/1.11.0 (linux; node/v22.24.0; x64)",
+				"user-agent": "pi/1.12.0 (linux; node/v22.24.0; x64)",
 				"x-openrouter-categories": "cli-agent",
 				"x-openrouter-title": "M"
 			}
@@ -10266,7 +10266,7 @@
 			},
 			"sent": {
 				"http-referer": "https://pi.dev",
-				"user-agent": "pi/1.11.0 (linux; node/v22.24.0; x64)",
+				"user-agent": "pi/1.12.0 (linux; node/v22.24.0; x64)",
 				"x-openrouter-categories": "cli-agent",
 				"x-openrouter-title": "M"
 			}
@@ -10367,7 +10367,7 @@
 			},
 			"sent": {
 				"http-referer": "https://pi.dev",
-				"user-agent": "pi/1.11.0 (linux; node/v22.24.0; x64)",
+				"user-agent": "pi/1.12.0 (linux; node/v22.24.0; x64)",
 				"x-openrouter-categories": "cli-agent",
 				"x-openrouter-title": "M"
 			}
@@ -10468,7 +10468,7 @@
 			},
 			"sent": {
 				"http-referer": "https://pi.dev",
-				"user-agent": "pi/1.11.0 (linux; node/v22.24.0; x64)",
+				"user-agent": "pi/1.12.0 (linux; node/v22.24.0; x64)",
 				"x-openrouter-categories": "cli-agent",
 				"x-openrouter-title": "O"
 			}
@@ -10567,7 +10567,7 @@
 			},
 			"sent": {
 				"http-referer": "https://pi.dev",
-				"user-agent": "pi/1.11.0 (linux; node/v22.24.0; x64)",
+				"user-agent": "pi/1.12.0 (linux; node/v22.24.0; x64)",
 				"x-openrouter-categories": "cli-agent",
 				"x-openrouter-title": "O"
 			}
@@ -10593,7 +10593,7 @@
 			"provider": "plain",
 			"baseUrl": "https://pi.dev/api",
 			"sent": {
-				"user-agent": "pi/1.11.0 (linux; node/v22.24.0; x64) pi-ai"
+				"user-agent": "pi/1.12.0 (linux; node/v22.24.0; x64) pi-ai"
 			}
 		},
 		{
@@ -10726,7 +10726,7 @@
 			"provider": "plain",
 			"baseUrl": "https://pi.dev/api",
 			"sent": {
-				"user-agent": "pi/1.11.0 (linux; node/v22.24.0; x64) pi-ai"
+				"user-agent": "pi/1.12.0 (linux; node/v22.24.0; x64) pi-ai"
 			}
 		},
 		{
@@ -10859,7 +10859,7 @@
 			"provider": "plain",
 			"baseUrl": "https://pi.dev/api",
 			"sent": {
-				"user-agent": "pi/1.11.0 (linux; node/v22.24.0; x64) pi-ai"
+				"user-agent": "pi/1.12.0 (linux; node/v22.24.0; x64) pi-ai"
 			}
 		},
 		{
@@ -10992,7 +10992,7 @@
 			"provider": "plain",
 			"baseUrl": "https://pi.dev/api",
 			"sent": {
-				"user-agent": "pi/1.11.0 (linux; node/v22.24.0; x64) pi-ai"
+				"user-agent": "pi/1.12.0 (linux; node/v22.24.0; x64) pi-ai"
 			}
 		},
 		{
@@ -11128,7 +11128,7 @@
 				"accept": null
 			},
 			"sent": {
-				"user-agent": "pi/1.11.0 (linux; node/v22.24.0; x64)"
+				"user-agent": "pi/1.12.0 (linux; node/v22.24.0; x64)"
 			}
 		},
 		{
@@ -11148,7 +11148,7 @@
 				}
 			},
 			"sent": {
-				"user-agent": "pi/1.11.0 (linux; node/v22.24.0; x64)",
+				"user-agent": "pi/1.12.0 (linux; node/v22.24.0; x64)",
 				"x-opencode-client": "pi"
 			}
 		},
@@ -11160,7 +11160,7 @@
 			"apiKey": "key",
 			"via": "models",
 			"sent": {
-				"user-agent": "pi/1.11.0 (linux; node/v22.24.0; x64)"
+				"user-agent": "pi/1.12.0 (linux; node/v22.24.0; x64)"
 			}
 		},
 		{
@@ -11289,7 +11289,7 @@
 				"client": ""
 			},
 			"sent": {
-				"user-agent": "pi/1.11.0 (linux; node/v22.24.0; x64)"
+				"user-agent": "pi/1.12.0 (linux; node/v22.24.0; x64)"
 			}
 		},
 		{
@@ -11376,7 +11376,7 @@
 			"via": "models",
 			"sessionId": "session-1",
 			"sent": {
-				"user-agent": "pi/1.11.0 (linux; node/v22.24.0; x64)",
+				"user-agent": "pi/1.12.0 (linux; node/v22.24.0; x64)",
 				"x-opencode-session": "session-1"
 			}
 		},
@@ -11389,7 +11389,7 @@
 			"via": "models",
 			"sessionId": "session-1",
 			"sent": {
-				"user-agent": "pi/1.11.0 (linux; node/v22.24.0; x64)",
+				"user-agent": "pi/1.12.0 (linux; node/v22.24.0; x64)",
 				"x-opencode-session": "session-1"
 			}
 		},
@@ -11405,7 +11405,7 @@
 				"X-OpenCode-Session": "model"
 			},
 			"sent": {
-				"user-agent": "pi/1.11.0 (linux; node/v22.24.0; x64)",
+				"user-agent": "pi/1.12.0 (linux; node/v22.24.0; x64)",
 				"x-opencode-session": "model"
 			}
 		},
@@ -11421,7 +11421,7 @@
 				"X-OpenCode-Session": "request"
 			},
 			"sent": {
-				"user-agent": "pi/1.11.0 (linux; node/v22.24.0; x64)",
+				"user-agent": "pi/1.12.0 (linux; node/v22.24.0; x64)",
 				"x-opencode-session": "request"
 			}
 		},
@@ -11437,7 +11437,7 @@
 				"x-opencode-session": null
 			},
 			"sent": {
-				"user-agent": "pi/1.11.0 (linux; node/v22.24.0; x64)"
+				"user-agent": "pi/1.12.0 (linux; node/v22.24.0; x64)"
 			}
 		},
 		{
@@ -11449,7 +11449,7 @@
 			"via": "models",
 			"sessionId": "session-1",
 			"sent": {
-				"user-agent": "pi/1.11.0 (linux; node/v22.24.0; x64)"
+				"user-agent": "pi/1.12.0 (linux; node/v22.24.0; x64)"
 			}
 		},
 		{
@@ -11470,7 +11470,7 @@
 				}
 			},
 			"sent": {
-				"user-agent": "pi/1.11.0 (linux; node/v22.24.0; x64)",
+				"user-agent": "pi/1.12.0 (linux; node/v22.24.0; x64)",
 				"x-opencode-client": "pi",
 				"x-opencode-session": "session-1"
 			}
@@ -11483,7 +11483,7 @@
 			"apiKey": "sk-ant-api-test",
 			"via": "models",
 			"sent": {
-				"user-agent": "pi/1.11.0 (linux; node/v22.24.0; x64)"
+				"user-agent": "pi/1.12.0 (linux; node/v22.24.0; x64)"
 			}
 		},
 		{
@@ -11612,7 +11612,7 @@
 				"client": ""
 			},
 			"sent": {
-				"user-agent": "pi/1.11.0 (linux; node/v22.24.0; x64)"
+				"user-agent": "pi/1.12.0 (linux; node/v22.24.0; x64)"
 			}
 		},
 		{
@@ -11699,7 +11699,7 @@
 			"via": "models",
 			"sessionId": "session-1",
 			"sent": {
-				"user-agent": "pi/1.11.0 (linux; node/v22.24.0; x64)",
+				"user-agent": "pi/1.12.0 (linux; node/v22.24.0; x64)",
 				"x-opencode-session": "session-1"
 			}
 		},
@@ -11712,7 +11712,7 @@
 			"via": "models",
 			"sessionId": "session-1",
 			"sent": {
-				"user-agent": "pi/1.11.0 (linux; node/v22.24.0; x64)",
+				"user-agent": "pi/1.12.0 (linux; node/v22.24.0; x64)",
 				"x-opencode-session": "session-1"
 			}
 		},
@@ -11728,7 +11728,7 @@
 				"X-OpenCode-Session": "model"
 			},
 			"sent": {
-				"user-agent": "pi/1.11.0 (linux; node/v22.24.0; x64)",
+				"user-agent": "pi/1.12.0 (linux; node/v22.24.0; x64)",
 				"x-opencode-session": "model"
 			}
 		},
@@ -11744,7 +11744,7 @@
 				"X-OpenCode-Session": "request"
 			},
 			"sent": {
-				"user-agent": "pi/1.11.0 (linux; node/v22.24.0; x64)",
+				"user-agent": "pi/1.12.0 (linux; node/v22.24.0; x64)",
 				"x-opencode-session": "request"
 			}
 		},
@@ -11760,7 +11760,7 @@
 				"x-opencode-session": null
 			},
 			"sent": {
-				"user-agent": "pi/1.11.0 (linux; node/v22.24.0; x64)"
+				"user-agent": "pi/1.12.0 (linux; node/v22.24.0; x64)"
 			}
 		},
 		{
@@ -11772,7 +11772,7 @@
 			"via": "models",
 			"sessionId": "session-1",
 			"sent": {
-				"user-agent": "pi/1.11.0 (linux; node/v22.24.0; x64)"
+				"user-agent": "pi/1.12.0 (linux; node/v22.24.0; x64)"
 			}
 		},
 		{
@@ -11793,7 +11793,7 @@
 				}
 			},
 			"sent": {
-				"user-agent": "pi/1.11.0 (linux; node/v22.24.0; x64)",
+				"user-agent": "pi/1.12.0 (linux; node/v22.24.0; x64)",
 				"x-opencode-client": "pi",
 				"x-opencode-session": "session-1"
 			}
@@ -11806,7 +11806,7 @@
 			"apiKey": "key",
 			"via": "models",
 			"sent": {
-				"user-agent": "pi/1.11.0 (linux; node/v22.24.0; x64)"
+				"user-agent": "pi/1.12.0 (linux; node/v22.24.0; x64)"
 			}
 		},
 		{
@@ -11935,7 +11935,7 @@
 				"client": ""
 			},
 			"sent": {
-				"user-agent": "pi/1.11.0 (linux; node/v22.24.0; x64)"
+				"user-agent": "pi/1.12.0 (linux; node/v22.24.0; x64)"
 			}
 		},
 		{
@@ -12022,7 +12022,7 @@
 			"via": "models",
 			"sessionId": "session-1",
 			"sent": {
-				"user-agent": "pi/1.11.0 (linux; node/v22.24.0; x64)"
+				"user-agent": "pi/1.12.0 (linux; node/v22.24.0; x64)"
 			}
 		},
 		{
@@ -12034,7 +12034,7 @@
 			"via": "models",
 			"sessionId": "session-1",
 			"sent": {
-				"user-agent": "pi/1.11.0 (linux; node/v22.24.0; x64)",
+				"user-agent": "pi/1.12.0 (linux; node/v22.24.0; x64)",
 				"x-opencode-session": "session-1"
 			}
 		},
@@ -12050,7 +12050,7 @@
 				"X-OpenCode-Session": "model"
 			},
 			"sent": {
-				"user-agent": "pi/1.11.0 (linux; node/v22.24.0; x64)",
+				"user-agent": "pi/1.12.0 (linux; node/v22.24.0; x64)",
 				"x-opencode-session": "model"
 			}
 		},
@@ -12066,7 +12066,7 @@
 				"X-OpenCode-Session": "request"
 			},
 			"sent": {
-				"user-agent": "pi/1.11.0 (linux; node/v22.24.0; x64)",
+				"user-agent": "pi/1.12.0 (linux; node/v22.24.0; x64)",
 				"x-opencode-session": "request"
 			}
 		},
@@ -12082,7 +12082,7 @@
 				"x-opencode-session": null
 			},
 			"sent": {
-				"user-agent": "pi/1.11.0 (linux; node/v22.24.0; x64)"
+				"user-agent": "pi/1.12.0 (linux; node/v22.24.0; x64)"
 			}
 		},
 		{
@@ -12094,7 +12094,7 @@
 			"via": "models",
 			"sessionId": "session-1",
 			"sent": {
-				"user-agent": "pi/1.11.0 (linux; node/v22.24.0; x64)"
+				"user-agent": "pi/1.12.0 (linux; node/v22.24.0; x64)"
 			}
 		},
 		{
@@ -12115,7 +12115,7 @@
 				}
 			},
 			"sent": {
-				"user-agent": "pi/1.11.0 (linux; node/v22.24.0; x64)",
+				"user-agent": "pi/1.12.0 (linux; node/v22.24.0; x64)",
 				"x-opencode-client": "pi",
 				"x-opencode-session": "session-1"
 			}
@@ -12128,7 +12128,7 @@
 			"apiKey": "key",
 			"via": "models",
 			"sent": {
-				"user-agent": "pi/1.11.0 (linux; node/v22.24.0; x64)"
+				"user-agent": "pi/1.12.0 (linux; node/v22.24.0; x64)"
 			}
 		},
 		{
@@ -12257,7 +12257,7 @@
 				"client": ""
 			},
 			"sent": {
-				"user-agent": "pi/1.11.0 (linux; node/v22.24.0; x64)"
+				"user-agent": "pi/1.12.0 (linux; node/v22.24.0; x64)"
 			}
 		},
 		{
@@ -12344,7 +12344,7 @@
 			"via": "models",
 			"sessionId": "session-1",
 			"sent": {
-				"user-agent": "pi/1.11.0 (linux; node/v22.24.0; x64)",
+				"user-agent": "pi/1.12.0 (linux; node/v22.24.0; x64)",
 				"x-opencode-session": "session-1"
 			}
 		},
@@ -12357,7 +12357,7 @@
 			"via": "models",
 			"sessionId": "session-1",
 			"sent": {
-				"user-agent": "pi/1.11.0 (linux; node/v22.24.0; x64)",
+				"user-agent": "pi/1.12.0 (linux; node/v22.24.0; x64)",
 				"x-opencode-session": "session-1"
 			}
 		},
@@ -12373,7 +12373,7 @@
 				"X-OpenCode-Session": "model"
 			},
 			"sent": {
-				"user-agent": "pi/1.11.0 (linux; node/v22.24.0; x64)",
+				"user-agent": "pi/1.12.0 (linux; node/v22.24.0; x64)",
 				"x-opencode-session": "model"
 			}
 		},
@@ -12389,7 +12389,7 @@
 				"X-OpenCode-Session": "request"
 			},
 			"sent": {
-				"user-agent": "pi/1.11.0 (linux; node/v22.24.0; x64)",
+				"user-agent": "pi/1.12.0 (linux; node/v22.24.0; x64)",
 				"x-opencode-session": "request"
 			}
 		},
@@ -12405,7 +12405,7 @@
 				"x-opencode-session": null
 			},
 			"sent": {
-				"user-agent": "pi/1.11.0 (linux; node/v22.24.0; x64)"
+				"user-agent": "pi/1.12.0 (linux; node/v22.24.0; x64)"
 			}
 		},
 		{
@@ -12417,7 +12417,7 @@
 			"via": "models",
 			"sessionId": "session-1",
 			"sent": {
-				"user-agent": "pi/1.11.0 (linux; node/v22.24.0; x64)"
+				"user-agent": "pi/1.12.0 (linux; node/v22.24.0; x64)"
 			}
 		},
 		{
@@ -12438,7 +12438,7 @@
 				}
 			},
 			"sent": {
-				"user-agent": "pi/1.11.0 (linux; node/v22.24.0; x64)",
+				"user-agent": "pi/1.12.0 (linux; node/v22.24.0; x64)",
 				"x-opencode-client": "pi",
 				"x-opencode-session": "session-1"
 			}

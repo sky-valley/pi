@@ -1,5 +1,5 @@
 {
-	"source": "pi-ai 1.11.0",
+	"source": "pi-ai 1.12.0",
 	"rows": [
 		{
 			"name": "retries compiled grammar with prefer non-strict",

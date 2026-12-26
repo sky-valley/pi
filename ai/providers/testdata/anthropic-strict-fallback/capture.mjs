@@ -8,7 +8,7 @@
 // TestAnthropicStrictToolFallbackMatchesPi.
 //
 //   node capture.mjs <pi-ai package dir | src extraction> <out.json>
-//   e.g. node capture.mjs .../npm-1.11.0/node_modules/@earendil-works/pi-ai strict-fallback-1.11.0.json
+//   e.g. node capture.mjs .../npm-1.12.0/node_modules/@earendil-works/pi-ai strict-fallback-1.12.0.json
 //
 // The rows replay upstream's anthropic-strict-tool-fallback.test.ts: its model,
 // tools and responses (served through options.fetch, one per request, the last
@@ -32,7 +32,7 @@
 // records the reply's rawStopReason and isRetryableAssistantError of it.
 //
 // Control: this script before 0f4cef67b's rows and result fields were added
-// reproduced strict-fallback-1.6.1.json, which this file supersedes, but for
+// reproduced strict-fallback-1.6.1.json, the last capture before them, but for
 // the source label, with both the 1.10.0 and the 1.11.0 build.
 import fs from "node:fs";
 import path from "node:path";

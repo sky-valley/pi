@@ -4,7 +4,7 @@
 // oracle behind TestCloudflareAuthMatchesPi.
 //
 //   node capture.mjs <pi npm dir> <out.json>
-//   e.g. node capture.mjs ~/.cache/pi-npm/1.11.0 cloudflare-auth-1.11.0.json
+//   e.g. node capture.mjs ~/.cache/pi-npm/1.12.0 cloudflare-auth-1.12.0.json
 //
 // Every row runs under one ambient environment (CLOUDFLARE_* in process.env,
 // which pi's default auth context reads) and, for the Models rows, one stored

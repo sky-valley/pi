@@ -11,11 +11,11 @@
 // build's node_modules beside it, read from its .ts files and labelled
 // "src <dir name>".
 //
-// readimagenote-1.11.0.json is the capture on the 1.11.0 build, the first
-// that ships d1c51309e, which names the file in the note (`Read image file
-// pixel.png [image/png]`). Its rows are byte for byte those of the capture on
-// src at d1c51309e that it replaces, but for the version label; that one's
-// control, src at 4cccadc95, had in turn reproduced the 1.6.0 build's capture,
+// readimagenote-1.12.0.json is the capture on the 1.12.0 build. Its rows are
+// byte for byte those of the 1.11.0 build's capture, the first build that ships
+// d1c51309e, which names the file in the note (`Read image file pixel.png
+// [image/png]`). The 1.11.0 rows were in turn those of a capture on src at
+// d1c51309e, whose control, src at 4cccadc95, reproduced the 1.6.0 build's,
 // the first build that ships 4be4cb4f5 (the non-vision note leaves the text
 // and details.imageUnsupportedByModel is set instead).
 //

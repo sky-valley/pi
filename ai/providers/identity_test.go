@@ -20,9 +20,9 @@ import (
 // identityCaptureFile is written by testdata/identity/capture-identity.mts,
 // which sends each request through upstream's own adapters and Models under
 // node and records the identity headers that reach fetch. It is captured from
-// the npm 1.11.0 build, the first carrying the client token (upstream
+// the npm 1.12.0 build; 1.11.0 was the first carrying the client token (upstream
 // ad224e730) and its first-party rule (aaf8155f37).
-const identityCaptureFile = "testdata/identity/identity-1.11.0.json"
+const identityCaptureFile = "testdata/identity/identity-1.12.0.json"
 
 type identityTargetJSON struct {
 	Provider string `json:"provider"`
