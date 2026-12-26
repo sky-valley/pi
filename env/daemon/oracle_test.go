@@ -25,11 +25,12 @@ import (
 // a daemon binary and compare every reply, byte for byte after normalizing
 // what differs between runs (temporary paths, times, inodes, pids), with
 // replies the Rust daemon gave to the same requests. Those replies live in
-// testdata/oracle/<GOOS>.json and are captured, never edited:
+// testdata/oracle/<GOOS>.json and are captured, never edited (but for hello's
+// version, which a release regen substitutes):
 //
 //	go test ./daemon -run TestOracle -oracle=/path/to/rust/pi-env
 //
-// (the Rust daemon of @earendil-works/pi-env 1.11.0, from its npm bin/ or a
+// (the Rust daemon of @earendil-works/pi-env 1.12.0, from its npm bin/ or a
 // cargo build of upstream packages/env/daemon; the search scenarios were
 // captured from 1.9.1's, the first with searchOpen, with -run
 // 'TestOracle/search', and recaptured from a cargo build at 3b8c1b768, whose
