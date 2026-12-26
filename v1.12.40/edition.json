@@ -1,0 +1,8 @@
+{"version": "v1.12.40", "tag": "v1.12.40 · tracking pi 1.12.0",
+ "posters": [
+  {"name": "01-all-here", "headline": "All here? Now save.",
+   "required": ["REMOTE FILES", "SAVED", "OLD COPY", "SAVED ONLY WHEN COMPLETE"], "exact_labels": ["trip.mov"]},
+  {"name": "02-your-windows", "headline": "Keep your windows to yourself.",
+   "required": ["YOUR SCREEN", "ON WINDOWS"], "exact_labels": ["notes.txt"]},
+  {"name": "03-start-the-clock", "headline": "Start the clock at the start.",
+   "required": ["COMMAND STARTS HERE", "TIME LIMIT", "0:00"], "exact_labels": ["go test"]}]}
