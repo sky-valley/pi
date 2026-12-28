@@ -1,6 +1,7 @@
 package coding
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"io"
@@ -193,6 +194,71 @@ func TestReadToolLocalEnvMatchesDirectRead(t *testing.T) {
 	if resultText(a) != resultText(b) {
 		t.Fatalf("LocalEnv diverged from the direct read:\n--- wrapper ---\n%s\n--- env ---\n%s",
 			resultText(a), resultText(b))
+	}
+}
+
+// abortedAfterChecks is a context that reports cancellation from its
+// (checks+1)th Err call on: an abort landing between two abort checks.
+type abortedAfterChecks struct {
+	context.Context
+	checks int
+}
+
+func (c *abortedAfterChecks) Err() error {
+	if c.checks == 0 {
+		return context.Canceled
+	}
+	c.checks--
+	return nil
+}
+
+// pi #13228 (upstream 7b169fb991): an abort while WriteFile creates the parent
+// directories leaves the file as it was.
+func TestLocalEnvWriteFileAbortedBeforeTheWriteLeavesTheFile(t *testing.T) {
+	env := NewLocalEnv(t.TempDir())
+	if err := env.WriteFile(context.Background(), "f.txt", []byte("old")); err != nil {
+		t.Fatal(err)
+	}
+	ctx := &abortedAfterChecks{Context: context.Background(), checks: 1}
+	if err := env.WriteFile(ctx, "f.txt", []byte("new")); !errors.Is(err, context.Canceled) {
+		t.Errorf("WriteFile = %v, want context.Canceled", err)
+	}
+	if got, err := env.ReadTextFile(context.Background(), "f.txt"); err != nil || got != "old" {
+		t.Errorf("file = %q, %v; want it as it was", got, err)
+	}
+}
+
+// Characterization of the other half of #13228: a write that has emptied the
+// file finishes, whatever happens to the context. LocalEnv never passed the
+// context to the write, so this held before the port of 7b169fb991.
+func TestLocalEnvWriteFileFinishesAWriteAbortedAfterItEmptiedTheFile(t *testing.T) {
+	dir := t.TempDir()
+	env := NewLocalEnv(dir)
+	file := filepath.Join(dir, "f.txt")
+	if err := os.WriteFile(file, []byte("old"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	content := bytes.Repeat([]byte("n"), 32*1024*1024)
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	written := make(chan error, 1)
+	go func() { written <- env.WriteFile(ctx, "f.txt", content) }()
+	for {
+		info, err := os.Stat(file)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if info.Size() != 3 {
+			break
+		}
+		runtime.Gosched()
+	}
+	cancel()
+	if err := <-written; err != nil {
+		t.Fatalf("WriteFile = %v, want the write to finish", err)
+	}
+	if got, err := os.ReadFile(file); err != nil || !bytes.Equal(got, content) {
+		t.Fatalf("file holds %d bytes, %v; want all %d", len(got), err, len(content))
 	}
 }
 

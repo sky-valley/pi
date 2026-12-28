@@ -241,7 +241,8 @@ func (e *LocalEnv) ReadBinaryFile(ctx context.Context, path string) ([]byte, err
 	return os.ReadFile(e.resolve(path))
 }
 
-// WriteFile implements FileSystem.
+// WriteFile implements FileSystem. An abort before the write leaves the file as
+// it was; a write that has started finishes.
 func (e *LocalEnv) WriteFile(ctx context.Context, path string, content []byte) error {
 	if err := ctx.Err(); err != nil {
 		return err
@@ -250,6 +251,11 @@ func (e *LocalEnv) WriteFile(ctx context.Context, path string, content []byte) e
 	if err := os.MkdirAll(filepath.Dir(abs), 0o755); err != nil {
 		return err
 	}
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	// No abort from here on: the open empties the file, so stopping after it
+	// would leave the file empty or cut short.
 	return os.WriteFile(abs, content, 0o644)
 }
 
