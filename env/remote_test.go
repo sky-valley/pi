@@ -255,7 +255,9 @@ func TestGivesTheExitCodeAndRunTimeOfACommandThatExitedBeforeATimeoutItsBackgrou
 	if failure.Exited == nil || failure.Exited.ExitCode != 3 {
 		t.Fatalf("exited %+v, want exit code 3", failure.Exited)
 	}
-	if after := failure.Exited.AfterMs; after < 200 || after >= 1000 {
+	// Below the sleep: the shell already runs while the daemon's start returns,
+	// and the clock starts after that (upstream 5af5d4a76c).
+	if after := failure.Exited.AfterMs; after < 100 || after >= 1000 {
 		t.Fatalf("exited after %v ms", after)
 	}
 }

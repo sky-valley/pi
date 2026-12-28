@@ -82,7 +82,9 @@ func TestATimeoutAfterTheProcessExitedReportsItsExitCodeAndRunTime(t *testing.T)
 		t.Fatalf("exitCode %v, want 3", failure["exitCode"])
 	}
 	after, ok := failure["exitedAfterMs"].(uint64)
-	if !ok || after < 200 || after >= 1000 {
+	// From 100: the shell already runs while Start returns, and the clock starts
+	// after that (upstream 5af5d4a76c).
+	if !ok || after < 100 || after >= 1000 {
 		t.Fatalf("exited after %v ms", failure["exitedAfterMs"])
 	}
 }
