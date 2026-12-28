@@ -259,13 +259,17 @@ func (e *LocalEnv) WriteFile(ctx context.Context, path string, content []byte) e
 	return os.WriteFile(abs, content, 0o644)
 }
 
-// AppendFile implements FileSystem.
+// AppendFile implements FileSystem. An append that has started finishes; an
+// abort meanwhile is still reported.
 func (e *LocalEnv) AppendFile(ctx context.Context, path string, content []byte) error {
 	if err := ctx.Err(); err != nil {
 		return err
 	}
 	abs := e.resolve(path)
 	if err := os.MkdirAll(filepath.Dir(abs), 0o755); err != nil {
+		return err
+	}
+	if err := ctx.Err(); err != nil {
 		return err
 	}
 	f, err := os.OpenFile(abs, os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0o644)
@@ -276,7 +280,10 @@ func (e *LocalEnv) AppendFile(ctx context.Context, path string, content []byte) 
 		f.Close()
 		return err
 	}
-	return f.Close()
+	if err := f.Close(); err != nil {
+		return err
+	}
+	return ctx.Err()
 }
 
 // RenameFile implements FileSystem.

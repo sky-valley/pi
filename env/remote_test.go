@@ -535,7 +535,7 @@ func TestEndedContextsAbortOnlyWhereUpstreamChecks(t *testing.T) {
 // after, so an append aborted midway still writes everything. The first
 // check is the wait for the connection. The write is staged, so the abort
 // leaves the file as it was; on a daemon without stagedWrite it leaves what was
-// written so far, as Node's.
+// written so far.
 func TestWriteChecksForAbortsBetweenChunksAndAppendDoesNot(t *testing.T) {
 	env, connection := environment(t)
 	content := bytes.Repeat([]byte("0123456789abcdef"), 3*1024*1024/16)

@@ -600,11 +600,22 @@ func writeToolOps(cwd string, custom *WriteOperations) agent.AgentTool {
 			content := argStr(params, "content")
 			abs := resolveToCwd(path, cwd)
 			return withFileMutationQueue(abs, func() (agent.AgentToolResult, error) {
+				// Checking ctx after each step observes aborts while keeping the
+				// queue locked until the current operation has settled.
+				if ctx.Err() != nil {
+					return agent.AgentToolResult{}, errWriteAborted
+				}
 				if err := ops.Mkdir(ctx, filepath.Dir(abs)); err != nil {
 					return agent.AgentToolResult{}, err
 				}
+				if ctx.Err() != nil {
+					return agent.AgentToolResult{}, errWriteAborted
+				}
 				if err := ops.WriteFile(ctx, abs, content); err != nil {
 					return agent.AgentToolResult{}, err
+				}
+				if ctx.Err() != nil {
+					return agent.AgentToolResult{}, errWriteAborted
 				}
 				// pi dropped the count from this message (write.ts:87): it was
 				// reporting `content.length` — UTF-16 code units — as bytes.
@@ -613,6 +624,9 @@ func writeToolOps(cwd string, custom *WriteOperations) agent.AgentTool {
 		},
 	}
 }
+
+// errWriteAborted is pi write's rejection once its signal has aborted.
+var errWriteAborted = errors.New("Operation aborted")
 
 // ---------------------------------------------------------------------------
 // edit

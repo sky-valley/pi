@@ -55,6 +55,48 @@ func TestReadToolAccessFailureStopsTheRead(t *testing.T) {
 	}
 }
 
+// pi's write checks its signal before mkdir, after it and after the write
+// (write.ts throwIfAborted), so an abort seen before the write leaves the file
+// alone and one seen after it is still reported.
+func TestWriteToolChecksForAbortsAroundEachStep(t *testing.T) {
+	for _, tc := range []struct {
+		name    string
+		abortIn string
+		want    string
+	}{
+		{"before the call", "", ""},
+		{"during mkdir", "mkdir", "mkdir"},
+		{"during the write", "write", "mkdir write"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			ctx, cancel := context.WithCancel(context.Background())
+			defer cancel()
+			var steps []string
+			step := func(name string) error {
+				steps = append(steps, name)
+				if name == tc.abortIn {
+					cancel()
+				}
+				return nil
+			}
+			if tc.abortIn == "" {
+				cancel()
+			}
+			tool := writeToolOps(t.TempDir(), &WriteOperations{
+				Mkdir:     func(context.Context, string) error { return step("mkdir") },
+				WriteFile: func(context.Context, string, string) error { return step("write") },
+			})
+			_, err := tool.Execute(ctx, "1", map[string]any{"path": "f.txt", "content": "new"}, nil)
+			if err == nil || err.Error() != "Operation aborted" {
+				t.Errorf("err = %v, want Operation aborted", err)
+			}
+			if got := strings.Join(steps, " "); got != tc.want {
+				t.Errorf("steps = %q, want %q", got, tc.want)
+			}
+		})
+	}
+}
+
 func TestWriteToolOperationsAreConsulted(t *testing.T) {
 	var wrotePath, wroteContent, madeDir string
 	ops := WriteOperations{

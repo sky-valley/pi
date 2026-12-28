@@ -243,14 +243,13 @@ func TestLocalEnvWriteFileFinishesAWriteAbortedAfterItEmptiedTheFile(t *testing.
 	defer cancel()
 	written := make(chan error, 1)
 	go func() { written <- env.WriteFile(ctx, "f.txt", content) }()
-	for {
+	for settled := false; !settled; {
 		info, err := os.Stat(file)
 		if err != nil {
 			t.Fatal(err)
 		}
-		if info.Size() != 3 {
-			break
-		}
+		// A write that failed before it opened the file leaves the size alone.
+		settled = info.Size() != 3 || len(written) > 0
 		runtime.Gosched()
 	}
 	cancel()
@@ -259,6 +258,33 @@ func TestLocalEnvWriteFileFinishesAWriteAbortedAfterItEmptiedTheFile(t *testing.
 	}
 	if got, err := os.ReadFile(file); err != nil || !bytes.Equal(got, content) {
 		t.Fatalf("file holds %d bytes, %v; want all %d", len(got), err, len(content))
+	}
+}
+
+// pi's appendFile checks for an abort after creating the parent directories and
+// again after the append, which it never interrupts.
+func TestLocalEnvAppendFileChecksForAbortsAroundTheAppend(t *testing.T) {
+	for _, tc := range []struct {
+		name   string
+		checks int
+		want   string
+	}{
+		{"during mkdir", 1, "old"},
+		{"during the append", 2, "oldnew"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			env := NewLocalEnv(t.TempDir())
+			if err := env.WriteFile(context.Background(), "f.txt", []byte("old")); err != nil {
+				t.Fatal(err)
+			}
+			ctx := &abortedAfterChecks{Context: context.Background(), checks: tc.checks}
+			if err := env.AppendFile(ctx, "f.txt", []byte("new")); !errors.Is(err, context.Canceled) {
+				t.Errorf("AppendFile = %v, want context.Canceled", err)
+			}
+			if got, err := env.ReadTextFile(context.Background(), "f.txt"); err != nil || got != tc.want {
+				t.Errorf("file = %q, %v; want %q", got, err, tc.want)
+			}
+		})
 	}
 }
 
