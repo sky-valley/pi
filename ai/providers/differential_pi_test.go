@@ -630,10 +630,12 @@ func TestDiffDeepseekThinkingOffGate(t *testing.T) {
 // ported), so this replaces the former TestDeepseekCatalogNoOffNull tripwire with
 // a live gate, mirroring TestFable5DisabledThinkingGateLive. If a future regen
 // drops off:null, the first assertion fails — the signal to re-confirm intent.
+// It reads Moonshot China's entry: the global provider delisted K2.7 Code
+// (upstream a4aa08c576), so the next catalog regen drops it from that provider.
 func TestDeepseekDisabledThinkingGateLive(t *testing.T) {
-	m := ai.GetModel("moonshotai", "kimi-k2.7-code")
+	m := ai.GetModel("moonshotai-cn", "kimi-k2.7-code")
 	if m == nil {
-		t.Fatal("moonshotai/kimi-k2.7-code missing from catalog")
+		t.Fatal("moonshotai-cn/kimi-k2.7-code missing from catalog")
 	}
 	if got := getOpenAICompat(m).ThinkingFormat; got != "deepseek" {
 		t.Fatalf("expected kimi-k2.7-code thinkingFormat=deepseek, got %q", got)
