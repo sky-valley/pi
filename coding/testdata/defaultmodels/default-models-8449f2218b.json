@@ -1,5 +1,5 @@
 {
-	"pi-coding-agent": "1.12.0",
+	"sha": "8449f2218b",
 	"defaultModelPerProvider": {
 		"amazon-bedrock": "us.anthropic.claude-opus-5-5",
 		"ant-ling": "Ling-3.1-flash",
@@ -24,7 +24,7 @@
 		"mistral": "mistral-medium-latest",
 		"minimax": "MiniMax-M3",
 		"minimax-cn": "MiniMax-M3",
-		"moonshotai": "kimi-k2.7-code",
+		"moonshotai": "kimi-k3.1-pro",
 		"moonshotai-cn": "kimi-k2.7-code",
 		"huggingface": "moonshotai/Kimi-K2.7-Code",
 		"fireworks": "accounts/fireworks/models/kimi-k3",

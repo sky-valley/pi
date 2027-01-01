@@ -264,7 +264,7 @@ func TestResolveModelCustomIDFallbackInvalidSuffix(t *testing.T) {
 // still has passes TestDefaultModelsExistInCatalog. Re-capture at every
 // re-pin, and point file at the capture for the new pin.
 func TestDefaultModelPerProviderMatchesPi(t *testing.T) {
-	const file = "testdata/defaultmodels/default-models-1.12.0.json"
+	const file = "testdata/defaultmodels/default-models-8449f2218b.json"
 	data, err := os.ReadFile(file)
 	if err != nil {
 		t.Fatalf("read %s: %v (regenerate it with testdata/defaultmodels/capture.mjs)", file, err)
@@ -368,6 +368,29 @@ func TestResolveModelXaiFallbackDefault(t *testing.T) {
 	got := buildFallbackModel(models, "my-custom-grok")
 	if got == nil || got.ID != "my-custom-grok" || got.ContextWindow != 470_000 || got.MaxTokens != 47_000 {
 		t.Fatalf("fallback must be templated from grok-4.7 (cw=470000 mt=47000), got %+v", got)
+	}
+}
+
+// pi 0bf1039d21 moved the global Moonshot default off the delisted
+// kimi-k2.7-code; Moonshot China still lists that model and keeps it. A custom
+// id under each provider must be templated from that provider's own default.
+func TestBuildFallbackModelMoonshotDefaults(t *testing.T) {
+	for provider, want := range map[ai.ProviderId]string{
+		"moonshotai":    "kimi-k3.1-pro",
+		"moonshotai-cn": "kimi-k2.7-code",
+	} {
+		t.Run(string(provider), func(t *testing.T) {
+			limits := map[string]int{"kimi-k3": 300_000, "kimi-k2.7-code": 270_000, "kimi-k3.1-pro": 310_000}
+			var models []*ai.Model
+			for _, id := range []string{"kimi-k3", "kimi-k2.7-code", "kimi-k3.1-pro"} {
+				models = append(models, &ai.Model{ID: id, Provider: provider, ContextWindow: limits[id]})
+			}
+			got := buildFallbackModel(models, "my-custom-kimi")
+			if got.ID != "my-custom-kimi" || got.ContextWindow != limits[want] {
+				t.Fatalf("fallback = %s with context window %d, want my-custom-kimi with %s's %d",
+					got.ID, got.ContextWindow, want, limits[want])
+			}
+		})
 	}
 }
 
